@@ -1,0 +1,23 @@
+name: Jueshen Deterministic Verification & Latency SLA
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Adversarial Chaos Stress Engine
+        run: python -m tests.chaos_stress_engine
+      - name: Run Sub-Millisecond Latency SLA Benchmark (5,000 ticks)
+        run: python -m benchmarks.latency_benchmark
+      - name: Run Commercial SDK Integration Check
+        run: python examples_integration.py

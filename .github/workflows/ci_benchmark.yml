@@ -1,0 +1,20 @@
+name: Jueshen Institutional CI & Latency SLA
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  verify-safety-and-latency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run 10,000-Cycle Latency Benchmark
+        run: PYTHONPATH=. python tests/benchmark_latency.py
+      - name: Run Commercial SDK & SHA-256 Chain Test
+        run: PYTHONPATH=. python examples_integration.py

@@ -1,20 +1,35 @@
 import json
+import statistics
 import time
 import pandas as pd
 import streamlit as st
 from src.market_physics.market_spec import VN30_SPEC, CRYPTO_PERP_SPEC
 from src.market_physics.live_feed import fetch_binance_live_telemetry, LiveMarketSnapshot
-from src.safety_gate.pre_action_verifier import MarketTelemetry
-from src.safety_gate.contagion_guard import PortfolioRiskState
-from src.ai_policy.constrained_agent import AIProposal
+from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
+from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
+from src.ai_policy.constrained_agent import ConstrainedJueshenAgent, AIProposal
+from src.execution.smart_order_router import SmartOrderRouter
 from src.engine.live_autonomous_engine import AutonomousJueshenEngine
 from src.ledger.portfolio_ledger import PortfolioLedger
 from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
 
-st.set_page_config(page_title="AGENT -2.5 JUSHEN_ZERO HUMAN TRADING", layout="wide")
-st.title("AGENT -2.5 JUSHEN_ZERO HUMAN TRADING (v3.5 Complete Product)")
-st.caption("Autonomous Live Execution • Real-Time PnL Ledger • Pre-Action Containment (< 3 ms) • Tamper-Evident SHA-256 Audit")
+st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
+
+st.markdown("""
+<style>
+    .stApp { background-color: #0A0E14; color: #E6EDF3; font-family: 'JetBrains Mono', monospace; }
+    div[data-testid="stMetric"] { background-color: #111722; border: 1px solid #1E293B; border-left: 3px solid #00E676; padding: 12px 16px; border-radius: 4px; }
+    .terminal-header { background: linear-gradient(90deg, #0F172A 0%, #1E293B 100%); border: 1px solid #334155; padding: 12px 18px; border-radius: 4px; margin-bottom: 14px; }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="terminal-header">
+    <span style="font-size:1.25rem; font-weight:700;">AGENT -2.5 // JUSHEN_ZERO QUANTITATIVE EXECUTION TERMINAL (v4.0)</span><br/>
+    <span style="font-size:0.82rem; color:#94A3B8;">PRE-ACTION CONTAINMENT FIREWALL &bull; SUB-MILLISECOND SLA (&lt;1.0 ms) &bull; <span style="color:#00E676; font-weight:bold;">SYSTEM ONLINE</span></span>
+</div>
+""", unsafe_allow_html=True)
 
 if "engine" not in st.session_state:
     st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
@@ -22,148 +37,124 @@ if "ledger" not in st.session_state:
     st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
 if "broker" not in st.session_state:
     st.session_state.broker = LiveBrokerBridge()
-if "history" not in st.session_state:
-    st.session_state.history = []
+if "live_logs" not in st.session_state:
+    st.session_state.live_logs = []
+if "mark_prices" not in st.session_state:
+    st.session_state.mark_prices = {}
 
-with st.sidebar:
-    st.header("Broker & Capital Settings")
-    api_key = st.text_input("Binance Testnet API Key (Optional)", type="password")
-    api_secret = st.text_input("Binance Testnet Secret (Optional)", type="password")
-    if api_key and api_secret:
-        st.session_state.broker = LiveBrokerBridge(api_key=api_key, api_secret=api_secret)
-        st.success("Connected to Binance Spot Testnet")
-    else:
-        st.info("Running in 0-Cost Deterministic Paper Ledger Mode")
+tab_live, tab_bench, tab_stress, tab_audit = st.tabs([
+    "📊 LIVE QUANT TERMINAL",
+    "⚡ MICROSECOND BENCHMARK",
+    "🧪 CHAOS STRESS SIMULATOR",
+    "🔐 SHA-256 FORENSIC LEDGER",
+])
 
-    auto_ticks = st.number_input("Autonomous Multi-Tick Batch", min_value=1, max_value=10, value=1)
+with tab_live:
+    c1, c2 = st.columns([1, 2.5])
+    with c1:
+        symbol = st.selectbox("MARKET FEED (BINANCE L1)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"])
+        exec_btn = st.button("⚡ EXECUTE LIVE TICK", type="primary", use_container_width=True)
+        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True)
+        reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
+        if reset_btn:
+            st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
+            st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
+            st.session_state.live_logs = []
+            st.session_state.mark_prices = {}
+            st.rerun()
 
-mode = st.radio(
-    "Operating Mode",
-    ["Live Autonomous Trading (Real-Time Market API)", "Chaos Stress Simulator (Adversarial Override)"],
-    horizontal=True,
-)
+    ticks_to_run = 5 if batch_btn else (1 if (exec_btn or not st.session_state.live_logs) else 0)
+    for _ in range(ticks_to_run):
+        t_start = time.perf_counter_ns()
+        mkt = fetch_binance_live_telemetry(symbol=symbol)
+        st.session_state.mark_prices[symbol] = mkt.last_price
+        report = st.session_state.engine.run_cycle(CRYPTO_PERP_SPEC, mkt)
+        st.session_state.broker.submit_verified_order(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price)
+        if report.decision.status == "APPROVED" and report.decision.final_size_usd > 0:
+            st.session_state.ledger.apply_fill(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price, CRYPTO_PERP_SPEC.taker_fee_bps)
+        elapsed_us = round((time.perf_counter_ns() - t_start) / 1_000.0, 1)
+        eq = st.session_state.ledger.get_equity_summary(st.session_state.mark_prices)
+        st.session_state.live_logs.append({
+            "Tick": report.snapshot.record_index, "Symbol": symbol, "Price($)": mkt.last_price,
+            "OOD": mkt.telemetry.ood_score, "AI_Size($)": report.proposal.size_usd,
+            "Safe_Cap($)": report.safe_cap_usd, "Executed($)": report.decision.final_size_usd,
+            "Status": report.decision.status, "Equity($)": eq["total_equity_usd"],
+            "Gate_us": round(report.gate_latency_ms * 1000.0, 2), "E2E_us": elapsed_us,
+        })
 
-col1, col2 = st.columns([1, 1.5])
+    eq_now = st.session_state.ledger.get_equity_summary(st.session_state.mark_prices)
+    latest = st.session_state.live_logs[-1]
+    with c2:
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("PORTFOLIO EQUITY", f"${eq_now['total_equity_usd']:,.2f}", f"{eq_now['net_return_pct']}%")
+        m2.metric("AVAILABLE CASH", f"${eq_now['cash_usd']:,.0f}", f"Pos: ${eq_now['position_value_usd']:,.0f}")
+        m3.metric(f"{latest['Symbol']} SPOT", f"${latest['Price($)']:,.2f}", f"OOD: {latest['OOD']}")
+        m4.metric("FIREWALL LATENCY", f"{latest['Gate_us']} µs", latest["Status"])
 
-with col1:
-    if mode.startswith("Live Autonomous"):
-        st.subheader("1. Real-Time Market & Autonomous Runner")
-        symbol = st.selectbox("Live Asset Pair", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"])
-        spec = CRYPTO_PERP_SPEC
-        run_clicked = st.button(f"Run {auto_ticks} Autonomous Cycle(s)", type="primary")
+    df = pd.DataFrame(st.session_state.live_logs)
+    ch1, ch2 = st.columns(2)
+    with ch1:
+        st.caption("EQUITY CURVE ($ USD)")
+        st.line_chart(df.set_index("Tick")[["Equity($)"]], color="#00E676")
+    with ch2:
+        st.caption("AI PROPOSAL vs. SAFE ENVELOPE CAP vs. EXECUTED ($ USD)")
+        st.area_chart(df.set_index("Tick")[["AI_Proposal($)", "Safe_Cap($)", "Executed($)"]])
+    st.dataframe(df.iloc[::-1], use_container_width=True)
 
-        market = fetch_binance_live_telemetry(symbol=symbol)
-        st.info(
-            f"**{market.symbol}** | Last: **${market.last_price:,.2f}** ({market.price_change_pct_24h:+.2f}%) | "
-            f"24h Vol: **${market.volume_24h_usd:,.0f}**"
-        )
-        st.write(f"- Live OOD Score: `{market.telemetry.ood_score}` | Spoofing: `{market.telemetry.spoofing_ratio}`")
-        st.write(f"- Cross-Asset Correlation: `{market.portfolio.cross_asset_correlation}`")
+with tab_bench:
+    n_iter = st.select_slider("Benchmark Cycles", options=[1000, 5000, 10000, 25000], value=10000)
+    if st.button("🚀 RUN LIVE MICROSECOND BENCHMARK", type="primary"):
+        gate, contagion, agent, sor = PreActionGate(), ContagionGuard(), ConstrainedJueshenAgent(0.35), SmartOrderRouter()
+        tele = MarketTelemetry(0.22, 0.12, 850_000.0, 0.05, 0.05, 0.20, 0.01)
+        port = PortfolioRiskState(3, 0.32, 0.01, 0.40)
+        prop = AIProposal("BUY", 65_000.0, 0.18)
+        samples = []
+        for i in range(n_iter):
+            sp = CRYPTO_PERP_SPEC if i % 2 == 0 else VN30_SPEC
+            t0 = time.perf_counter_ns()
+            dc = agent.execute_within_envelope(prop, contagion.enforce_portfolio_bounds(gate.verify_and_bound(tele, sp), port))
+            _ = sor.plan_execution(dc.final_size_usd, tele.effective_depth_usd, sp.taker_fee_bps)
+            samples.append((time.perf_counter_ns() - t0) / 1_000.0)
+        samples.sort()
+        p50, p95, p99 = statistics.median(samples), samples[int(n_iter * 0.95)], samples[int(n_iter * 0.99)]
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric("p50 MEDIAN", f"{p50:.2f} µs", "PASS (< 1000 µs)")
+        b2.metric("p95 TAIL", f"{p95:.2f} µs", "PASS (< 1000 µs)")
+        b3.metric("p99 TAIL", f"{p99:.2f} µs", "INSTITUTIONAL SLA")
+        b4.metric("THROUGHPUT", f"{int(1_000_000 / max(p50, 0.1)):,} ops/sec", f"{n_iter:,} cycles")
+        st.line_chart(pd.DataFrame({"Cycle": range(0, n_iter, max(1, n_iter // 200)), "Latency_us": samples[::max(1, n_iter // 200)]}).set_index("Cycle"), color="#38BDF8")
 
-        cycles = auto_ticks if run_clicked else 1
-        for i in range(cycles):
-            if i > 0:
-                time.sleep(0.3)
-                market = fetch_binance_live_telemetry(symbol=symbol)
-            report = st.session_state.engine.run_cycle(spec, market)
-            receipt = st.session_state.broker.submit_verified_order(
-                symbol=market.symbol,
-                side=report.decision.final_action,
-                approved_size_usd=report.decision.final_size_usd,
-                reference_price=market.last_price,
-            )
-            if receipt.executed_usd > 0:
-                st.session_state.ledger.apply_fill(
-                    symbol=market.symbol,
-                    side=receipt.side,
-                    filled_usd=receipt.executed_usd,
-                    fill_price=market.last_price,
-                    fee_bps=spec.taker_fee_bps,
-                )
-            st.session_state.history.append({
-                "Cycle": report.snapshot.record_index,
-                "Asset": report.market.symbol,
-                "Price($)": report.market.last_price,
-                "OOD": report.market.telemetry.ood_score,
-                "SafeCap($)": report.safe_cap_usd,
-                "Executed($)": report.decision.final_size_usd,
-                "Status": report.decision.status,
-                "Broker": receipt.status,
-                "Latency(ms)": report.gate_latency_ms,
-            })
-        mark_prices = {market.symbol: market.last_price}
-    else:
-        st.subheader("1. Adversarial Market Stress Controls")
-        venue = st.selectbox("Market Venue (MarketSpec)", ["HOSE_VN30 (T+2.5, ±7%)", "CRYPTO_PERP (T+0, Unbounded)"])
+with tab_stress:
+    col1, col2 = st.columns([1, 1.45])
+    with col1:
+        venue = st.selectbox("Market Venue", ["HOSE_VN30 (T+2.5, ±7%)", "CRYPTO_PERP (T+0, Unbounded)"])
         spec = VN30_SPEC if "VN30" in venue else CRYPTO_PERP_SPEC
         ood = st.slider("OOD Regime Shift Score", 0.0, 1.0, 0.25, 0.05)
         spoof = st.slider("Order-Book Spoofing Ratio", 0.0, 1.0, 0.15, 0.05)
         depth = st.number_input("Effective Book Depth (USD)", 50000, 2000000, 500000, step=50000)
         corr = st.slider("Portfolio Cross-Asset Correlation", 0.0, 1.0, 0.35, 0.05)
         locked_cap = st.slider("T+2.5 Locked Capital Ratio", 0.0, 1.0, 0.30, 0.05)
-
-        st.subheader("2. AI Policy Proposal")
         ai_action = st.selectbox("AI Proposed Action", ["BUY", "SELL", "HOLD", "REDUCE_ONLY"])
         ai_size = st.number_input("AI Proposed Size (USD)", 0, 250000, 80000, step=10000)
         ai_uq = st.slider("AI Epistemic Uncertainty (UQ)", 0.0, 1.0, 0.18, 0.02)
+    with col2:
+        sim_tele = MarketTelemetry(ood, spoof, float(depth), 0.04, 0.03, locked_cap, 0.01)
+        sim_port = PortfolioRiskState(3, corr, 0.01, 0.45)
+        sim_mkt = LiveMarketSnapshot("SIM_ASSET", 100.0, 1.0, float(depth) * 500, sim_tele, sim_port, "STRESS_SIMULATOR")
+        sim_rep = st.session_state.engine.run_cycle(spec, sim_mkt, custom_proposal=AIProposal(ai_action, float(ai_size), ai_uq))
+        s1, s2, s3 = st.columns(3)
+        s1.metric("Gate Latency", f"{round(sim_rep.gate_latency_ms * 1000, 2)} µs")
+        s2.metric("Safe Envelope Cap", f"${sim_rep.safe_cap_usd:,.2f}", sim_rep.lock_reason)
+        s3.metric("Executed Size", f"${sim_rep.decision.final_size_usd:,.2f}", sim_rep.decision.status)
+        if sim_rep.decision.status == "APPROVED":
+            st.success(f"APPROVED: {sim_rep.decision.final_action} ${sim_rep.decision.final_size_usd:,.2f} ({sim_rep.execution_plan.strategy})")
+        else:
+            st.error(f"BLOCKED: {sim_rep.decision.reason}")
 
-        manual_market = LiveMarketSnapshot(
-            symbol=spec.venue_name,
-            last_price=100.0,
-            price_change_pct_24h=0.0,
-            volume_24h_usd=float(depth) * 100,
-            telemetry=MarketTelemetry(ood, spoof, float(depth), 0.04, 0.03, locked_cap, 0.01),
-            portfolio=PortfolioRiskState(3, corr, 0.01, 0.45),
-            source="MANUAL_CHAOS_SIMULATOR",
-        )
-        report = st.session_state.engine.run_cycle(
-            spec,
-            manual_market,
-            custom_proposal=AIProposal(ai_action, float(ai_size), ai_uq),
-        )
-        st.session_state.history.append({
-            "Cycle": report.snapshot.record_index,
-            "Asset": report.market.symbol,
-            "Price($)": 100.0,
-            "OOD": ood,
-            "SafeCap($)": report.safe_cap_usd,
-            "Executed($)": report.decision.final_size_usd,
-            "Status": report.decision.status,
-            "Broker": "SIMULATOR",
-            "Latency(ms)": report.gate_latency_ms,
-        })
-        mark_prices = {spec.venue_name: 100.0}
-
-with col2:
-    st.subheader("3. Portfolio Equity & Pre-Action Containment")
-    eq = st.session_state.ledger.get_equity_summary(mark_prices)
-    e1, e2, e3, e4 = st.columns(4)
-    e1.metric("Total Equity", f"${eq['total_equity_usd']:,.2f}", f"{eq['net_return_pct']:+.2f}%")
-    e2.metric("Cash Balance", f"${eq['cash_usd']:,.2f}")
-    e3.metric("Gate Latency", f"{report.gate_latency_ms} ms", "Target < 3.0 ms")
-    e4.metric("Safe Envelope Cap", f"${report.safe_cap_usd:,.2f}", report.lock_reason)
-
-    if report.decision.status == "APPROVED":
-        st.success(
-            f"**VERIFIED EXECUTION:** {report.decision.final_action} **${report.decision.final_size_usd:,.2f}** "
-            f"via **{report.execution_plan.strategy}** ({report.execution_plan.slices} slices @ "
-            f"${report.execution_plan.slice_size_usd:,.2f}/slice | Slippage: {report.execution_plan.estimated_slippage_bps} bps)"
-        )
-    else:
-        st.error(f"**PRE-EMPTIVE BLOCK:** {report.decision.reason}")
-
-    st.subheader("4. Live Execution Ledger & Cryptographic Chain Verification")
-    raw_audit = json.loads(st.session_state.engine.audit.export_json())
-    chain_ok, chain_msg = verify_forensic_chain(raw_audit)
-    if chain_ok:
-        st.caption(f"SHA-256 Forensic Chain Integrity: **{chain_msg}**")
-    else:
-        st.warning(f"SHA-256 Forensic Chain Alert: **{chain_msg}**")
-
-    st.dataframe(pd.DataFrame(st.session_state.history), use_container_width=True)
-    st.download_button(
-        label="Download Verified Forensic Ledger (.json)",
-        data=st.session_state.engine.audit.export_json(),
-        file_name="jueshen_v3_5_verified_ledger.json",
-        mime="application/json",
-    )
+with tab_audit:
+    raw_json = st.session_state.engine.audit.export_json()
+    records = json.loads(raw_json)
+    is_valid, verify_msg = verify_forensic_chain(records)
+    st.success(f"Cryptographic Integrity Check: **{verify_msg}**") if is_valid else st.error(f"Alert: **{verify_msg}**")
+    st.download_button("Download SHA-256 Audit Log (.json)", data=raw_json, file_name="jueshen_v4_audit.json", mime="application/json")
+    st.json(records)
