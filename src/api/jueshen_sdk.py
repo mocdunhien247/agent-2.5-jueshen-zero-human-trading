@@ -1,24 +1,58 @@
+from dataclasses import dataclass
+from typing import Optional
 from src.market_physics.market_spec import MarketSpec
 from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
 from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
 from src.ai_policy.constrained_agent import ConstrainedJueshenAgent, AIProposal, ExecutedDecision
+from src.execution.smart_order_router import SmartOrderRouter, ExecutionPlan
+from src.audit.forensic_logger import ForensicAuditLogger, ForensicSnapshot
+
+
+@dataclass
+class SDKVerificationResult:
+    decision: ExecutedDecision
+    execution_plan: ExecutionPlan
+    lock_reason: str
+    gate_latency_ms: float
+    safe_cap_usd: float
+    audit_snapshot: ForensicSnapshot
 
 
 class JueshenSafetySDK:
-    """Plug-and-play middleware SDK (< 3 ms) for external trading bots."""
+    """Plug-and-play commercial safety middleware (< 3 ms) for external trading bots."""
 
-    def __init__(self, max_allowed_uq: float = 0.35):
+    def __init__(
+        self,
+        max_allowed_uq: float = 0.35,
+        audit_persist_path: Optional[str] = "audit_trail_log.json",
+    ):
         self.gate = PreActionGate()
         self.contagion = ContagionGuard()
         self.agent = ConstrainedJueshenAgent(max_allowed_uq=max_allowed_uq)
+        self.router = SmartOrderRouter()
+        self.audit_logger = ForensicAuditLogger(persist_path=audit_persist_path)
 
-    def verify_order(
+    def verify_and_route_order(
         self,
         spec: MarketSpec,
         telemetry: MarketTelemetry,
         portfolio: PortfolioRiskState,
         proposal: AIProposal,
-    ) -> ExecutedDecision:
+    ) -> SDKVerificationResult:
         env1 = self.gate.verify_and_bound(telemetry, spec)
         env2 = self.contagion.enforce_portfolio_bounds(env1, portfolio)
-        return self.agent.execute_within_envelope(proposal, env2)
+        decision = self.agent.execute_within_envelope(proposal, env2)
+        plan = self.router.plan_execution(
+            decision.final_size_usd,
+            telemetry.effective_depth_usd,
+            spec.taker_fee_bps,
+        )
+        snap = self.audit_logger.capture(spec.venue_name, telemetry, env2, proposal, decision)
+        return SDKVerificationResult(
+            decision=decision,
+            execution_plan=plan,
+            lock_reason=env2.lock_reason,
+            gate_latency_ms=env2.latency_ms,
+            safe_cap_usd=env2.max_position_usd,
+            audit_snapshot=snap,
+        )

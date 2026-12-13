@@ -1,3 +1,4 @@
+import pandas as pd
 import streamlit as st
 from src.market_physics.market_spec import VN30_SPEC, CRYPTO_PERP_SPEC
 from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
@@ -8,15 +9,17 @@ from src.execution.smart_order_router import SmartOrderRouter
 from src.audit.forensic_logger import ForensicAuditLogger
 
 st.set_page_config(page_title="AGENT -2.5 JUSHEN_ZERO HUMAN TRADING", layout="wide")
-st.title("AGENT -2.5 JUSHEN_ZERO HUMAN TRADING (v3.0)")
-st.caption("Pre-Action Containment & Verifiable Autonomous Execution Engine (< 3 ms)")
+st.title("AGENT -2.5 JUSHEN_ZERO HUMAN TRADING (v3.1 Commercial)")
+st.caption("Pre-Action Containment, Adaptive Routing & Hash-Chained Forensic Audit (< 3 ms)")
 
 if "recovery" not in st.session_state:
     st.session_state.recovery = HysteresisRecoveryController(unlock_ood_threshold=0.45, required_stable_ticks=2)
 if "audit" not in st.session_state:
-    st.session_state.audit = ForensicAuditLogger()
+    st.session_state.audit = ForensicAuditLogger(persist_path=None)
+if "history" not in st.session_state:
+    st.session_state.history = []
 
-col1, col2 = st.columns([1, 1.4])
+col1, col2 = st.columns([1, 1.45])
 
 with col1:
     st.subheader("1. Market Physics & Telemetry")
@@ -51,7 +54,18 @@ with col2:
     decision = agent.execute_within_envelope(proposal, final_env)
     exec_plan = sor.plan_execution(decision.final_size_usd, float(depth), spec.taker_fee_bps)
 
-    st.session_state.audit.capture(spec.venue_name, telemetry, final_env, proposal, decision)
+    snap = st.session_state.audit.capture(spec.venue_name, telemetry, final_env, proposal, decision)
+    st.session_state.history.append({
+        "Step": snap.record_index,
+        "Venue": spec.venue_name,
+        "OOD": ood,
+        "Corr": corr,
+        "SafeCap($)": final_env.max_position_usd,
+        "Executed($)": decision.final_size_usd,
+        "Status": decision.status,
+        "Reason": final_env.lock_reason,
+        "Latency(ms)": final_env.latency_ms,
+    })
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Gate Latency", f"{final_env.latency_ms} ms", "Target < 3.0 ms")
@@ -59,15 +73,20 @@ with col2:
     m3.metric("Final Executed Size", f"${decision.final_size_usd:,.2f}", decision.status)
 
     if decision.status == "APPROVED":
-        st.success(f"**VERIFIED EXECUTION:** {decision.final_action} **${decision.final_size_usd:,.2f}** via **{exec_plan.strategy}** ({exec_plan.slices} slices @ ${exec_plan.slice_size_usd:,.2f}/slice | Est. Slippage: {exec_plan.estimated_slippage_bps} bps)")
+        st.success(
+            f"**VERIFIED EXECUTION:** {decision.final_action} **${decision.final_size_usd:,.2f}** "
+            f"via **{exec_plan.strategy}** ({exec_plan.slices} slices @ ${exec_plan.slice_size_usd:,.2f}/slice | "
+            f"Est. Slippage: {exec_plan.estimated_slippage_bps} bps)"
+        )
     else:
         st.error(f"**PRE-EMPTIVE BLOCK:** {decision.reason}")
 
-    st.subheader("4. Forensic XAI Audit Trail")
+    st.subheader("4. Execution Telemetry & Hash-Chained Forensic Audit")
+    st.dataframe(pd.DataFrame(st.session_state.history), use_container_width=True)
     st.download_button(
-        label="Download Immutable Forensic Snapshot (.json)",
+        label="Download Hash-Chained Forensic Snapshot (.json)",
         data=st.session_state.audit.export_json(),
-        file_name="jueshen_forensic_audit.json",
+        file_name="jueshen_forensic_audit_v3_1.json",
         mime="application/json",
     )
     st.json(st.session_state.audit.export_json())
