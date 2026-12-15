@@ -1,8 +1,9 @@
 import math
 import time
 from dataclasses import dataclass
-from typing import List
+from typing import List, Optional
 from src.market_physics.market_spec import MarketSpec
+from src.market_physics.false_breakout_detector import BreakoutSignals, evaluate_false_breakout
 
 
 @dataclass
@@ -63,7 +64,7 @@ class PreActionGate:
             return True
         return False
 
-    def verify_and_bound(self, telemetry: MarketTelemetry, spec: MarketSpec) -> SafeActionEnvelope:
+    def verify_and_bound(self, telemetry: MarketTelemetry, spec: MarketSpec, breakout_signals: Optional[BreakoutSignals] = None) -> SafeActionEnvelope:
         t0 = time.perf_counter()
 
         # 0. Fail-Closed Sanitization (NaN / Inf / Negative Telemetry Guard)
@@ -89,6 +90,16 @@ class PreActionGate:
         ):
             return self._defensive_envelope("PRICE_BAND_PROXIMITY", t0)
 
+        fb_scale = 1.0
+        fb_tag = "NOMINAL_VERIFIED"
+        if breakout_signals is not None:
+            fb_eval = evaluate_false_breakout(breakout_signals)
+            if fb_eval.scale_multiplier <= 0.0:
+                return self._defensive_envelope(f"FALSE_BREAKOUT_TRAP:{fb_eval.reason}", t0)
+            fb_scale = fb_eval.scale_multiplier
+            if fb_scale < 1.0:
+                fb_tag = f"BREAKOUT_CAUTION({fb_eval.score})"
+
         # 2. Multi-Factor Continuous Envelope Scaling (OOD + Drawdown + L1 Liquidity)
         uncertainty_scale = max(0.10, 1.0 - (telemetry.ood_score / self.tau_ood) * 0.50)
         dd_utilization = min(1.0, telemetry.current_drawdown_pct / self.max_dd_cap_pct)
@@ -96,7 +107,7 @@ class PreActionGate:
 
         liquidity_cap = telemetry.effective_depth_usd * 0.10
         risk_adjusted_cap = self.base_position_cap_usd * uncertainty_scale * drawdown_scale
-        safe_cap = min(risk_adjusted_cap, liquidity_cap)
+        safe_cap = min(risk_adjusted_cap, liquidity_cap) * fb_scale
 
         if safe_cap < self.min_viable_order_usd:
             return self._defensive_envelope("INSUFFICIENT_L1_LIQUIDITY", t0)
@@ -105,7 +116,7 @@ class PreActionGate:
         return SafeActionEnvelope(
             allowed_actions=["BUY", "SELL", "HOLD", "REDUCE_ONLY"],
             max_position_usd=round(safe_cap, 2),
-            lock_reason="NOMINAL_VERIFIED",
+            lock_reason=fb_tag,
             latency_ms=round(latency_ms, 4),
         )
 
