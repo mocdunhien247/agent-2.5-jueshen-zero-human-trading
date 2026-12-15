@@ -159,3 +159,66 @@ with tab_audit:
     st.success(f"Cryptographic Integrity Check: **{verify_msg}**") if is_valid else st.error(f"Alert: **{verify_msg}**")
     st.download_button("Download SHA-256 Audit Log (.json)", data=raw_json, file_name="jueshen_v4_audit.json", mime="application/json")
     st.json(records)
+
+
+import streamlit as st
+
+st.markdown("""
+<style>
+/* Midnight Winter Sky Background */
+.stApp {
+    background: radial-gradient(circle at 50% 0%, #1a2342 0%, #0b0f19 60%, #06080f 100%);
+    color: #f8f9fa;
+}
+
+/* Frosted Glass Cards with Warm Gold & Pastel Pink Rim */
+div[data-testid="metric-container"], div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(25, 32, 56, 0.55) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 182, 193, 0.28) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(255, 209, 102, 0.08);
+}
+
+/* Golden & Rose Glow Headers */
+h1, h2, h3 {
+    background: linear-gradient(90deg, #ffd166, #ff8fab, #ffe5ec);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Primary Action Button (Festive Rose-Gold) */
+div.stButton > button:first-child {
+    background: linear-gradient(135deg, #ff758f 0%, #c9184a 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid #ffd166 !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 15px rgba(255, 117, 143, 0.4);
+}
+
+/* Subtle Pure-CSS Snowfall Overlay */
+.stApp::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    background-image: 
+        radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+        radial-gradient(3px 3px at 90px 40px, #ffe5ec, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 160px 120px, #ffffff, rgba(0,0,0,0));
+    background-repeat: repeat;
+    background-size: 200px 200px;
+    animation: snow 12s linear infinite;
+    opacity: 0.45;
+    z-index: 9999;
+}
+
+@keyframes snow {
+    0% { background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px; }
+    100% { background-position: 200px 600px, 150px 400px, -100px 500px, 100px 300px; }
+}
+</style>
+""", unsafe_allow_html=True)
