@@ -14,7 +14,9 @@ from src.ledger.portfolio_ledger import PortfolioLedger
 from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
+from src.reporting.session_report import SessionReporter
 from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_row
+from src.market_physics.false_breakout_detector import evaluate_false_breakout
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
 st.markdown('<meta name="google" content="notranslate"><script>document.documentElement.setAttribute("translate", "no");document.documentElement.classList.add("notranslate");</script>', unsafe_allow_html=True)
@@ -68,6 +70,8 @@ if "ledger" not in st.session_state:
     st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
 if "breaker" not in st.session_state:
     st.session_state.breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=250_000.0)
+if "session_reporter" not in st.session_state:
+    st.session_state.session_reporter = SessionReporter()
 if "broker" not in st.session_state:
     st.session_state.broker = LiveBrokerBridge()
 if "live_logs" not in st.session_state:
@@ -174,6 +178,22 @@ with tab_live:
             st.warning(f"BREAKER: TRIPPED ({cb_state.trip_reason}) | Blocks: {cb_state.consecutive_blocks} | Allocated: ${cb_state.cumulative_allocated_usd:,.2f}")
         else:
             st.success(f"BREAKER: NOMINAL | Blocks: {cb_state.consecutive_blocks} | Allocated: ${cb_state.cumulative_allocated_usd:,.2f}")
+        fb_board = evaluate_false_breakout(board_row.to_breakout_signals())
+        st.session_state.session_reporter.add_record(
+            cycle_index=len(st.session_state.session_reporter.records) + 1,
+            symbol=board_row.symbol,
+            exchange=board_row.exchange,
+            match_price=board_row.match_price,
+            bid_ask_imbalance=board_row.bid_ask_imbalance(),
+            dist_to_ceiling_pct=board_row.dist_to_ceiling_pct(),
+            dist_to_floor_pct=board_row.dist_to_floor_pct(),
+            trap_is_false_breakout=(fb_board.regime != "NORMAL"),
+            trap_score=fb_board.score,
+            breaker_tripped=cb_state.tripped,
+            breaker_reason=cb_state.trip_reason,
+            decision_status=report.decision.status,
+            executed_usd=report.decision.final_size_usd,
+        )
         st.session_state.broker.submit_verified_order(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price)
         if report.decision.status == "APPROVED" and report.decision.final_size_usd > 0:
             st.session_state.ledger.apply_fill(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price, active_spec.taker_fee_bps)
@@ -188,6 +208,25 @@ with tab_live:
         })
 
     eq_now = st.session_state.ledger.get_equity_summary(st.session_state.mark_prices)
+    if st.session_state.session_reporter.records:
+        st.subheader("BÁO CÁO PHIÊN & CHU KỲ (BREAKER + BẪY PHÁ VỠ GIẢ)")
+        rep_rows = st.session_state.session_reporter.to_rows()
+        st.dataframe(rep_rows, width='stretch', hide_index=True)
+        col_dl1, col_dl2 = st.columns(2)
+        with col_dl1:
+            st.download_button(
+                label="Tải báo cáo JSON",
+                data=st.session_state.session_reporter.to_json(),
+                file_name="jueshen_session_report.json",
+                mime="application/json",
+            )
+        with col_dl2:
+            st.download_button(
+                label="Tải báo cáo CSV",
+                data=st.session_state.session_reporter.to_csv(),
+                file_name="jueshen_session_report.csv",
+                mime="text/csv",
+            )
     latest = st.session_state.live_logs[-1]
     with c2:
         chain_recs = json.loads(st.session_state.engine.audit.export_json())

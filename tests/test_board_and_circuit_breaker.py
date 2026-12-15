@@ -1,6 +1,8 @@
+import json
 import unittest
 
-from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_row
+from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_row, get_board_rows
+from src.reporting.session_report import SessionReporter
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 
 
@@ -13,6 +15,19 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertLess(row.floor, row.tc)
         imb = row.bid_ask_imbalance()
         self.assertAlmostEqual(imb, 0.0822, places=4)
+
+    def test_expanded_symbols_and_aliases(self):
+        all_rows = get_board_rows()
+        self.assertGreaterEqual(len(all_rows), 15)
+        for sym in ["MBB.VN", "FPT.VN", "HPG.VN", "VIC.VN", "VCB.VN", "VNM.VN", "MWG.VN", "VIX.VN", "BTCUSDT", "ETHUSDT", "SPY", "QQQ"]:
+            row = get_board_row(sym)
+            self.assertIsNotNone(row, f"Missing board row for {sym}")
+            self.assertGreater(row.ceiling, row.tc)
+            self.assertLess(row.floor, row.tc)
+        # Kiểm tra tra cứu khớp cả khi bỏ .VN
+        mbb_alias = get_board_row("MBB")
+        self.assertIsNotNone(mbb_alias)
+        self.assertEqual(mbb_alias.symbol, "MBB.VN")
 
     def test_ceiling_and_floor_distances(self):
         row = ElectronicBoardRow(
@@ -56,11 +71,12 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertLess(floor_row.bid_ask_imbalance(), -0.5)
 
     def test_telemetry_and_breakout_mapping(self):
-        row = get_board_row("ACB")
+        row = get_board_row("MBB.VN")
+        self.assertIsNotNone(row)
         tele = row.to_telemetry()
         signals = row.to_breakout_signals()
         self.assertGreater(tele.effective_depth_usd, 0.0)
-        self.assertAlmostEqual(signals.breakout_move_pct, 0.005, places=5)
+        self.assertAlmostEqual(signals.breakout_move_pct, 0.0041, places=5)
         self.assertEqual(signals.session_phase, "CONTINUOUS")
 
     def test_circuit_breaker_trips_on_consecutive_blocks_and_budget(self):
@@ -71,13 +87,11 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertFalse(s2.tripped)
         self.assertEqual(s2.consecutive_blocks, 2)
 
-        # Một lệnh APPROVED dương tiền sẽ reset chuỗi block liên tiếp
         s_ok = breaker.record_outcome("APPROVED", 10_000.0)
         self.assertFalse(s_ok.tripped)
         self.assertEqual(s_ok.consecutive_blocks, 0)
         self.assertAlmostEqual(s_ok.cumulative_allocated_usd, 10_000.0)
 
-        # 3 lần BLOCKED_PRE_ACTION liên tiếp kích hoạt ngắt mạch
         breaker.record_outcome("BLOCKED_PRE_ACTION", 0.0)
         breaker.record_outcome("BLOCKED_PRE_ACTION", 0.0)
         s3 = breaker.record_outcome("BLOCKED_PRE_ACTION", 0.0)
@@ -85,11 +99,54 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertEqual(s3.consecutive_blocks, 3)
         self.assertIn("TOXIC_STREAK_HALT(3_CONSECUTIVE_BLOCKS)", s3.trip_reason)
 
-        # Kiểm tra ngắt mạch khi vượt hạn mức phân bổ phiên
         budget_breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=20_000.0)
         sb = budget_breaker.record_outcome("APPROVED", 25_000.0)
         self.assertTrue(sb.tripped)
         self.assertIn("SESSION_BUDGET_CAP_BREACH", sb.trip_reason)
+
+    def test_session_reporter_summary_and_exports(self):
+        reporter = SessionReporter()
+        reporter.add_record(
+            cycle_index=1,
+            symbol="MBB.VN",
+            exchange="HOSE",
+            match_price=24.3,
+            bid_ask_imbalance=0.18,
+            dist_to_ceiling_pct=6.54,
+            dist_to_floor_pct=7.37,
+            trap_is_false_breakout=False,
+            trap_score=0.12,
+            breaker_tripped=False,
+            breaker_reason="NOMINAL",
+            decision_status="APPROVED",
+            executed_usd=5000.0,
+        )
+        reporter.add_record(
+            cycle_index=2,
+            symbol="HPG.VN",
+            exchange="HOSE",
+            match_price=26.7,
+            bid_ask_imbalance=-0.11,
+            dist_to_ceiling_pct=7.38,
+            dist_to_floor_pct=6.63,
+            trap_is_false_breakout=True,
+            trap_score=0.78,
+            breaker_tripped=True,
+            breaker_reason="TOXIC_STREAK_HALT(3_CONSECUTIVE_BLOCKS)",
+            decision_status="BLOCKED_PRE_ACTION",
+            executed_usd=0.0,
+        )
+        summary = reporter.summary()
+        self.assertEqual(summary["total_cycles"], 2)
+        self.assertEqual(summary["false_breakout_cycles"], 1)
+        self.assertEqual(summary["breaker_tripped_cycles"], 1)
+        self.assertAlmostEqual(summary["total_executed_usd"], 5000.0)
+
+        parsed = json.loads(reporter.to_json())
+        self.assertEqual(parsed["summary"]["total_cycles"], 2)
+        csv_text = reporter.to_csv()
+        self.assertIn("MBB.VN", csv_text)
+        self.assertIn("TOXIC_STREAK_HALT(3_CONSECUTIVE_BLOCKS)", csv_text)
 
 
 if __name__ == "__main__":
