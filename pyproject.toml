@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jueshen-zero-trading"
+version = "4.0.0"
+description = "Deterministic Pre-Action Containment Firewall, Sub-Millisecond Execution Router & SHA-256 Forensic Audit Engine"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "mocdunhien247" }
+]
+keywords = ["algorithmic-trading", "ai-safety", "risk-management", "quantitative-finance", "pre-action-verification"]
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.32.0", "pandas>=2.0.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

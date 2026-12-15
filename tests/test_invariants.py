@@ -1,14 +1,18 @@
 import copy
 import json
-from src.market_physics.market_spec import CRYPTO_PERP_SPEC
+from src.market_physics.market_spec import CRYPTO_PERP_SPEC, VN30_SPEC
+from src.market_physics.live_feed import fetch_global_market_telemetry
 from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
+from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
 from src.ai_policy.constrained_agent import ConstrainedJueshenAgent, AIProposal
 from src.ledger.portfolio_ledger import PortfolioLedger
 from src.audit.forensic_logger import ForensicAuditLogger
 from src.audit.chain_verifier import verify_forensic_chain
 
+
 def run_invariant_tests():
     gate = PreActionGate()
+    contagion = ContagionGuard()
     agent = ConstrainedJueshenAgent()
 
     # 1. Fail-closed on NaN / Corrupted Telemetry
@@ -47,7 +51,32 @@ def run_invariant_tests():
     ok_tamper, msg_tamper = verify_forensic_chain(tampered)
     assert not ok_tamper and "TAMPER_DETECTED_AT_INDEX_1" in msg_tamper
 
-    print("=== ALL MATHEMATICAL, ACCOUNTING & CRYPTOGRAPHIC INVARIANTS PASSED (4/4) ===")
+    # 5. VN30 T+2.5 Settlement Lockup & Price Band Proximity Containment
+    vn_locked_tel = MarketTelemetry(0.15, 0.10, 500_000.0, 0.05, 0.05, 0.85, 0.01)
+    env_vn_locked = gate.verify_and_bound(vn_locked_tel, VN30_SPEC)
+    assert env_vn_locked.max_position_usd == 0.0
+    assert env_vn_locked.lock_reason == "T+2.5_LIQUIDITY_LOCKUP"
+
+    vn_band_tel = MarketTelemetry(0.15, 0.10, 500_000.0, 0.005, 0.06, 0.20, 0.01)
+    env_vn_band = gate.verify_and_bound(vn_band_tel, VN30_SPEC)
+    assert env_vn_band.max_position_usd == 0.0
+    assert env_vn_band.lock_reason == "PRICE_BAND_PROXIMITY"
+
+    # 6. Portfolio Contagion Correlation Spike Lock
+    nominal_tel = MarketTelemetry(0.15, 0.10, 800_000.0, 0.05, 0.05, 0.20, 0.01)
+    env_nominal = gate.verify_and_bound(nominal_tel, CRYPTO_PERP_SPEC)
+    panic_portfolio = PortfolioRiskState(active_positions_count=4, cross_asset_correlation=0.92, total_portfolio_drawdown=0.01, gross_exposure_ratio=0.50)
+    env_contagion = contagion.enforce_portfolio_bounds(env_nominal, panic_portfolio)
+    assert env_contagion.max_position_usd == 0.0
+    assert "CORRELATION_SPIKE" in env_contagion.lock_reason
+
+    # 7. Multi-Market Telemetry Routing & Fail-Safe Fallback
+    snap = fetch_global_market_telemetry("FPT.VN")
+    assert snap.symbol == "FPT.VN" and snap.last_price > 0.0
+    assert 0.0 <= snap.telemetry.ood_score <= 1.0
+
+    print("=== ALL 7 MATHEMATICAL, ACCOUNTING, MULTI-MARKET & CRYPTOGRAPHIC INVARIANTS PASSED ===")
+
 
 if __name__ == "__main__":
     run_invariant_tests()
