@@ -13,6 +13,7 @@ from src.engine.live_autonomous_engine import AutonomousJueshenEngine
 from src.ledger.portfolio_ledger import PortfolioLedger
 from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
+from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
 st.markdown('<meta name="google" content="notranslate"><script>document.documentElement.setAttribute("translate", "no");document.documentElement.classList.add("notranslate");</script>', unsafe_allow_html=True)
@@ -64,6 +65,8 @@ if "engine" not in st.session_state:
     st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
 if "ledger" not in st.session_state:
     st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
+if "breaker" not in st.session_state:
+    st.session_state.breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=250_000.0)
 if "broker" not in st.session_state:
     st.session_state.broker = LiveBrokerBridge()
 if "live_logs" not in st.session_state:
@@ -89,6 +92,7 @@ with tab_live:
         if reset_btn:
             st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
             st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
+            st.session_state.breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=250_000.0)
             st.session_state.live_logs = []
             st.session_state.mark_prices = {}
             st.rerun()
@@ -105,6 +109,7 @@ with tab_live:
             scan_rep = AutonomousAlphaScanner(base_capital_usd=25_000.0).generate_proposal(mkt)
             custom_prop = scan_rep.proposal
         report = st.session_state.engine.run_cycle(active_spec, mkt, custom_proposal=custom_prop)
+        st.session_state.breaker.record_outcome(report.decision.status, report.decision.final_size_usd)
         st.session_state.broker.submit_verified_order(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price)
         if report.decision.status == "APPROVED" and report.decision.final_size_usd > 0:
             st.session_state.ledger.apply_fill(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price, active_spec.taker_fee_bps)
