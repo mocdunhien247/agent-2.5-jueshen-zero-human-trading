@@ -143,6 +143,27 @@ def fetch_global_market_telemetry(symbol: str = "SPY", locked_cap_ratio: float =
 
 def fetch_multi_market_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
     """Routes crypto USDT pairs to Binance public API and global equities/commodities/FX to Yahoo Finance."""
+    if symbol.upper().endswith(".VN"):
+        from src.market_physics.vn_feed import build_vn_market_telemetry, VN30_FALLBACK_VND
+        sym = symbol.upper()
+        try:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1d&interval=5m"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
+                meta = json.loads(resp.read().decode("utf-8"))["chart"]["result"][0]["meta"]
+            last_p = float(meta.get("regularMarketPrice") or meta.get("previousClose"))
+            ref_p = float(meta.get("chartPreviousClose") or meta.get("previousClose") or last_p)
+            hi_p = float(meta.get("regularMarketDayHigh") or last_p)
+            lo_p = float(meta.get("regularMarketDayLow") or last_p)
+            vol = float(meta.get("regularMarketVolume") or 1_500_000.0)
+            src_name = "HOSE_VN30_LIVE_FEED"
+        except Exception:
+            last_p = ref_p = hi_p = lo_p = VN30_FALLBACK_VND.get(sym, 50_000.0)
+            vol = 2_000_000.0
+            src_name = "HOSE_VN30_FALLBACK_ENGINE"
+        pct, vol_usd, tel, port = build_vn_market_telemetry(sym, last_p, ref_p, hi_p, lo_p, vol, locked_cap_ratio)
+        return LiveMarketSnapshot(sym, round(last_p, 2), pct, vol_usd, tel, port, src_name)
+
     if symbol.upper().endswith("USDT"):
         return fetch_binance_live_telemetry(symbol=symbol.upper(), locked_cap_ratio=locked_cap_ratio)
     return fetch_global_market_telemetry(symbol=symbol, locked_cap_ratio=locked_cap_ratio)
