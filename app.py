@@ -15,6 +15,7 @@ from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
+st.markdown('<meta name="google" content="notranslate"><script>document.documentElement.setAttribute("translate", "no");document.documentElement.classList.add("notranslate");</script>', unsafe_allow_html=True)
 
 
 
