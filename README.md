@@ -1,4 +1,4 @@
-# AGENT -2.5 // JUSHEN_ZERO HUMAN TRADING (v4.0)
+# AGENT -2.5 // JUSHEN_ZERO HUMAN TRADING (v4.2 - Global & Vietnam HOSE/VN30)
 
 [![Jueshen Institutional CI & Latency SLA](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml/badge.svg)](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml)
 
@@ -12,7 +12,7 @@
 | :--- | :--- | :--- |
 | **Pre-Action Safety Gate** | `src/safety_gate/` | Deterministic OOD, spoofing & T+2.5 capital lock containment (`p99 < 1.0 ms`) |
 | **Smart Order Router** | `src/execution/smart_order_router.py` | Adaptive TWAP / Iceberg slicing calibrated to L1 book depth |
-| **Live Market & Ledger** | `src/market_physics/live_feed.py`, `src/ledger/` | Real-time Binance L1 telemetry & mark-to-market PnL accounting |
+| **Live Market & Ledger** | `src/market_physics/live_feed.py`, `src/ledger/` | Multi-market L1 telemetry (Binance, US Equities & Vietnam HOSE/VN30 ±7% band, 1+ share odd-lot/even-lot split, DNSE API) |
 | **Forensic Audit Chain** | `src/audit/forensic_logger.py`, `chain_verifier.py` | Cryptographic SHA-256 hash-chained decision trace |
 | **B2B Commercial API** | `src/api/jueshen_sdk.py`, `src/api/rest_server.py` | Zero-dependency Python SDK & HTTP REST microservice |
 
