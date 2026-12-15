@@ -1,3 +1,4 @@
+import math
 import time
 from dataclasses import dataclass
 from typing import List
@@ -17,7 +18,7 @@ class MarketTelemetry:
 
 @dataclass
 class SafeActionEnvelope:
-    allowed_actions: List[str]   # e.g., ["BUY", "SELL", "HOLD"] or ["HOLD", "REDUCE_ONLY"]
+    allowed_actions: List[str]   # e.g., ["BUY", "SELL", "HOLD", "REDUCE_ONLY"] or ["HOLD", "REDUCE_ONLY"]
     max_position_usd: float
     lock_reason: str
     latency_ms: float
@@ -34,18 +35,42 @@ class PreActionGate:
         max_locked_ratio: float = 0.75,
         max_dd_cap_pct: float = 0.05,
         base_position_cap_usd: float = 100_000.0,
+        min_viable_order_usd: float = 10.0,
     ):
-        self.tau_ood = tau_ood
-        self.tau_spoof = tau_spoof
-        self.min_band_buffer_pct = min_band_buffer_pct
-        self.max_locked_ratio = max_locked_ratio
-        self.max_dd_cap_pct = max_dd_cap_pct
-        self.base_position_cap_usd = base_position_cap_usd
+        self.tau_ood = max(1e-6, tau_ood)
+        self.tau_spoof = max(1e-6, tau_spoof)
+        self.min_band_buffer_pct = max(0.0, min_band_buffer_pct)
+        self.max_locked_ratio = max(0.0, max_locked_ratio)
+        self.max_dd_cap_pct = max(1e-6, max_dd_cap_pct)
+        self.base_position_cap_usd = max(0.0, base_position_cap_usd)
+        self.min_viable_order_usd = max(0.0, min_viable_order_usd)
+
+    def _is_telemetry_corrupted(self, t: MarketTelemetry) -> bool:
+        fields = (
+            t.ood_score,
+            t.spoofing_ratio,
+            t.effective_depth_usd,
+            t.dist_to_ceiling_pct,
+            t.dist_to_floor_pct,
+            t.locked_capital_ratio,
+            t.current_drawdown_pct,
+        )
+        if any(v is None or not math.isfinite(v) for v in fields):
+            return True
+        if t.ood_score < 0.0 or t.spoofing_ratio < 0.0 or t.effective_depth_usd < 0.0:
+            return True
+        if t.locked_capital_ratio < 0.0 or t.current_drawdown_pct < 0.0:
+            return True
+        return False
 
     def verify_and_bound(self, telemetry: MarketTelemetry, spec: MarketSpec) -> SafeActionEnvelope:
         t0 = time.perf_counter()
 
-        # 1. Hard Pre-Action Checks
+        # 0. Fail-Closed Sanitization (NaN / Inf / Negative Telemetry Guard)
+        if self._is_telemetry_corrupted(telemetry):
+            return self._defensive_envelope("CORRUPTED_TELEMETRY_FAIL_CLOSED", t0)
+
+        # 1. Hard Pre-Action Containment Checks
         if telemetry.current_drawdown_pct >= self.max_dd_cap_pct:
             return self._defensive_envelope("MAX_DD_BREACH", t0)
 
@@ -64,10 +89,17 @@ class PreActionGate:
         ):
             return self._defensive_envelope("PRICE_BAND_PROXIMITY", t0)
 
-        # 2. Scale Safe Position Envelope inversely with OOD uncertainty & liquidity depth
-        uncertainty_scale = max(0.1, 1.0 - (telemetry.ood_score / self.tau_ood) * 0.5)
+        # 2. Multi-Factor Continuous Envelope Scaling (OOD + Drawdown + L1 Liquidity)
+        uncertainty_scale = max(0.10, 1.0 - (telemetry.ood_score / self.tau_ood) * 0.50)
+        dd_utilization = min(1.0, telemetry.current_drawdown_pct / self.max_dd_cap_pct)
+        drawdown_scale = max(0.10, 1.0 - (dd_utilization ** 2) * 0.80)
+
         liquidity_cap = telemetry.effective_depth_usd * 0.10
-        safe_cap = min(self.base_position_cap_usd * uncertainty_scale, liquidity_cap)
+        risk_adjusted_cap = self.base_position_cap_usd * uncertainty_scale * drawdown_scale
+        safe_cap = min(risk_adjusted_cap, liquidity_cap)
+
+        if safe_cap < self.min_viable_order_usd:
+            return self._defensive_envelope("INSUFFICIENT_L1_LIQUIDITY", t0)
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return SafeActionEnvelope(
