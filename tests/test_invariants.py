@@ -81,7 +81,15 @@ def run_invariant_tests():
     env_trap = gate.verify_and_bound(nominal_tel, VN30_SPEC, breakout_signals=trap_sig)
     assert env_trap.max_position_usd == 0.0 and "FALSE_BREAKOUT_TRAP" in env_trap.lock_reason
 
-    print("=== ALL 8 MATHEMATICAL, ACCOUNTING, MULTI-MARKET & CRYPTOGRAPHIC INVARIANTS PASSED ===")
+    # 9. SHA-256 Chain Tamper & Empty-Chain Invariant
+    empty_ok, _ = verify_forensic_chain([])
+    assert empty_ok
+    tamper_hash = copy.deepcopy(records)
+    tamper_hash[0]["record_hash_sha256"] = "0" * 64
+    ok_h, msg_h = verify_forensic_chain(tamper_hash)
+    assert not ok_h and "TAMPER_DETECTED_AT_INDEX_0" in msg_h
+
+    print("=== ALL 9 MATHEMATICAL, ACCOUNTING, MULTI-MARKET & CRYPTOGRAPHIC INVARIANTS PASSED ===")
 
 
 if __name__ == "__main__":
