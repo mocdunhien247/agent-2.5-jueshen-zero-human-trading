@@ -215,8 +215,11 @@ with tab_live:
 with tab_bench:
     n_iter = st.select_slider("Benchmark Cycles", options=[1000, 5000, 10000, 25000], value=10000)
     if st.button("🚀 RUN LIVE MICROSECOND BENCHMARK", type="primary"):
+        from src.market_physics.false_breakout_detector import evaluate_false_breakout
         gate, contagion, agent, sor = PreActionGate(), ContagionGuard(), ConstrainedJueshenAgent(0.35), SmartOrderRouter()
-        tele = MarketTelemetry(0.22, 0.12, 850_000.0, 0.05, 0.05, 0.20, 0.01)
+        tele = board_row.to_telemetry()
+        fb_board = evaluate_false_breakout(board_row.to_breakout_signals())
+        st.caption(f"BOARD TRAP CHECK ({board_row.symbol}): status={fb_board.status} | score={fb_board.score:.4f}")
         port = PortfolioRiskState(3, 0.32, 0.01, 0.40)
         prop = AIProposal("BUY", 65_000.0, 0.18)
         samples = []
