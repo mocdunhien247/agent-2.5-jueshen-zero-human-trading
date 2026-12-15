@@ -1,17 +1,37 @@
-import argparse, json, time
+import argparse, json, os, sys, time
 from src.market_physics.market_spec import CRYPTO_PERP_SPEC, VN30_SPEC
 from src.market_physics.live_feed import fetch_multi_market_telemetry
 from src.ai_policy.alpha_scanner import AutonomousAlphaScanner
 from src.api.jueshen_sdk import JueshenSafetySDK
 from src.execution.vn_broker_adapter import build_vn_broker_orders
 from src.audit.chain_verifier import verify_forensic_chain
+from src.audit.forensic_logger import ForensicSnapshot
 
 WATCHLIST = ["BTCUSDT", "ETHUSDT", "FPT.VN", "VIC.VN", "SHB.VN"]
 
+def load_and_verify_existing_chain(sdk: JueshenSafetySDK, log_path: str):
+    if not os.path.exists(log_path) or os.path.getsize(log_path) == 0:
+        print(f"[STARTUP AUDIT] No prior log at '{log_path}'. Starting fresh genesis chain.")
+        return
+    try:
+        records = json.loads(open(log_path, "r", encoding="utf-8").read())
+        ok, msg = verify_forensic_chain(records)
+        if not ok:
+            print(f"[CRITICAL SECURITY ALERT] TAMPERED OR BROKEN SHA-256 CHAIN IN '{log_path}': {msg}", file=sys.stderr)
+            sys.exit(1)
+        if records:
+            sdk.audit_logger.records = [ForensicSnapshot(**r) for r in records]
+            sdk.audit_logger._last_hash = records[-1]["record_hash_sha256"]
+        print(f"[STARTUP AUDIT] VERIFIED INTACT ({len(records)} prior blocks) -> Appending to hash '{sdk.audit_logger._last_hash[:12]}...'")
+    except Exception as e:
+        print(f"[CRITICAL SECURITY ALERT] CORRUPTED AUDIT FILE '{log_path}': {e}", file=sys.stderr)
+        sys.exit(1)
+
 def run_autopilot(symbols, cycles, interval_sec, capital_usd, log_path):
     sdk = JueshenSafetySDK(max_allowed_uq=0.35)
+    load_and_verify_existing_chain(sdk, log_path)
     scanner = AutonomousAlphaScanner(base_capital_usd=capital_usd)
-    print(f"=== JUESHEN v5.0.0 AUTO-PILOT STARTED | WATCHLIST={symbols} ===")
+    print(f"=== JUESHEN v5.1.0 AUTO-PILOT STARTED | WATCHLIST={symbols} ===")
     c = 0
     while cycles == 0 or c < cycles:
         c += 1
@@ -26,11 +46,16 @@ def run_autopilot(symbols, cycles, interval_sec, capital_usd, log_path):
                 vn_tag = f" | HOSE_ORDS={len(ords)}"
             print(f"[C{c}][{sym}] Px={snap.last_price:,.2f} | {scan.regime_label} -> {res.decision.status} ${res.decision.final_size_usd:,.2f} ({res.gate_latency_ms:.4f}ms){vn_tag}")
         raw = sdk.audit_logger.export_json()
-        open(log_path, "w").write(raw)
+        open(log_path, "w", encoding="utf-8").write(raw)
         if (cycles == 0 or c < cycles) and interval_sec > 0:
             time.sleep(interval_sec)
-    ok, msg = verify_forensic_chain(json.loads(raw))
-    print(f"=== SAVED SHA-256 LOG TO {log_path} | INTEGRITY: {ok} ({msg}) ===")
+
+    disk_records = json.loads(open(log_path, "r", encoding="utf-8").read())
+    ok, msg = verify_forensic_chain(disk_records)
+    if not ok:
+        print(f"[CRITICAL POST-FLIGHT ALERT] DISK AUDIT VERIFICATION FAILED: {msg}", file=sys.stderr)
+        sys.exit(1)
+    print(f"=== SHUTDOWN AUDIT PASSED | SAVED TO '{log_path}' | INTEGRITY: {ok} ({msg}) ===")
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
