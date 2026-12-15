@@ -10,22 +10,15 @@ jobs:
   verify-invariants-and-sla:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Syntax & Bytecode Compilation Check
-        run: python3 -m compileall -q src tests
-
-      - name: Run 7-Point Mathematical & Multi-Market Invariants
+      - name: Syntax Check
+        run: python3 -m compileall -q src tests app.py
+      - name: Run 7-Point Invariants
         run: PYTHONPATH=. python3 tests/test_invariants.py
-
       - name: Run B2B SDK & Multi-Market Routing Tests
         run: PYTHONPATH=. python3 tests/test_api_and_routing.py
-
       - name: Run Sub-Millisecond Latency Benchmark
         run: PYTHONPATH=. python3 tests/benchmark_latency.py
