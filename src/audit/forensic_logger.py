@@ -1,10 +1,10 @@
 import hashlib
 import json
+import math
 import os
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
-
 
 @dataclass
 class ForensicSnapshot:
@@ -19,17 +19,31 @@ class ForensicSnapshot:
     ai_proposal: Dict[str, Any]
     executed_decision: Dict[str, Any]
 
+def _sanitize_for_json(obj: Any) -> Any:
+    if isinstance(obj, float):
+        return None if not math.isfinite(obj) else obj
+    if isinstance(obj, dict):
+        return {k: _sanitize_for_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_for_json(v) for v in obj]
+    return obj
 
 class ForensicAuditLogger:
-    """Captures hash-chained XAI Decision Traces & Forensic Snapshots."""
+    """Captures RFC-8259 compliant hash-chained XAI Decision Traces & Forensic Snapshots."""
 
     def __init__(self, persist_path: Optional[str] = "audit_trail_log.json"):
         self.persist_path = persist_path
         self.records: List[ForensicSnapshot] = []
-        self._last_hash = "GENESIS_BLOCK_JUSHEN_V3"
+        self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
 
     def _compute_hash(self, payload: Dict[str, Any], prev_hash: str) -> str:
-        raw = json.dumps({"prev": prev_hash, "payload": payload}, sort_keys=True).encode("utf-8")
+        clean_payload = _sanitize_for_json(payload)
+        raw = json.dumps(
+            {"prev": prev_hash, "payload": clean_payload},
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()
 
     def capture(
@@ -46,7 +60,7 @@ class ForensicAuditLogger:
             else "VERIFIED_EXECUTION"
         )
         ts = datetime.now(timezone.utc).isoformat()
-        body = {
+        body = _sanitize_for_json({
             "record_index": len(self.records),
             "timestamp_utc": ts,
             "event_type": event_type,
@@ -55,7 +69,7 @@ class ForensicAuditLogger:
             "safe_envelope": asdict(envelope_obj),
             "ai_proposal": asdict(proposal_obj),
             "executed_decision": asdict(decision_obj),
-        }
+        })
         digest = self._compute_hash(body, self._last_hash)
         snapshot = ForensicSnapshot(
             record_index=body["record_index"],
@@ -84,4 +98,4 @@ class ForensicAuditLogger:
             f.write(self.export_json())
 
     def export_json(self) -> str:
-        return json.dumps([asdict(r) for r in self.records], indent=2)
+        return json.dumps([_sanitize_for_json(asdict(r)) for r in self.records], indent=2, allow_nan=False)

@@ -1,12 +1,12 @@
 import hashlib
 import hmac
 import json
+import math
 import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Optional
-
 
 @dataclass
 class BrokerOrderReceipt:
@@ -18,9 +18,8 @@ class BrokerOrderReceipt:
     order_id: str
     note: str
 
-
 class LiveBrokerBridge:
-    """Routes Jueshen-approved orders to Binance Spot Testnet (free) or deterministic Paper Ledger."""
+    """Routes Jueshen-approved orders to Binance Spot Testnet or deterministic Paper Ledger."""
 
     def __init__(self, api_key: Optional[str] = None, api_secret: Optional[str] = None):
         self.api_key = api_key or ""
@@ -34,7 +33,14 @@ class LiveBrokerBridge:
         approved_size_usd: float,
         reference_price: float,
     ) -> BrokerOrderReceipt:
-        if approved_size_usd <= 0 or side not in ("BUY", "SELL"):
+        normalized_side = "SELL" if side == "REDUCE_ONLY" else side
+        if (
+            not math.isfinite(approved_size_usd)
+            or not math.isfinite(reference_price)
+            or approved_size_usd <= 0.0
+            or reference_price <= 0.0
+            or normalized_side not in ("BUY", "SELL")
+        ):
             return BrokerOrderReceipt(
                 broker_name="JUESHEN_PAPER_LEDGER",
                 symbol=symbol,
@@ -42,17 +48,27 @@ class LiveBrokerBridge:
                 executed_usd=0.0,
                 status="REJECTED_BY_JUSHEN",
                 order_id="NONE",
-                note="Order blocked or zero size after Pre-Action Containment.",
+                note="Order blocked or invalid parameters after Pre-Action Containment.",
             )
 
-        qty = round(approved_size_usd / max(reference_price, 1e-6), 5)
+        qty = round(approved_size_usd / reference_price, 5)
+        if qty <= 0.0:
+            return BrokerOrderReceipt(
+                broker_name="JUESHEN_PAPER_LEDGER",
+                symbol=symbol,
+                side=normalized_side,
+                executed_usd=0.0,
+                status="REJECTED_BY_JUSHEN",
+                order_id="NONE",
+                note="Order quantity below minimum precision lot size.",
+            )
 
         if self.api_key and self.api_secret:
             try:
                 ts = int(time.time() * 1000)
                 params = {
                     "symbol": symbol,
-                    "side": side,
+                    "side": normalized_side,
                     "type": "MARKET",
                     "quantity": f"{qty:.5f}",
                     "timestamp": ts,
@@ -74,17 +90,17 @@ class LiveBrokerBridge:
                 return BrokerOrderReceipt(
                     broker_name="BINANCE_SPOT_TESTNET",
                     symbol=symbol,
-                    side=side,
+                    side=normalized_side,
                     executed_usd=approved_size_usd,
                     status="FILLED_TESTNET",
                     order_id=str(res.get("orderId", "TESTNET_OK")),
-                    note=f"Executed {qty} {symbol} on Binance Testnet.",
+                    note=f"Executed {qty} {symbol} ({side}) on Binance Testnet.",
                 )
             except Exception as exc:
                 return BrokerOrderReceipt(
                     broker_name="JUESHEN_PAPER_LEDGER",
                     symbol=symbol,
-                    side=side,
+                    side=normalized_side,
                     executed_usd=approved_size_usd,
                     status="PAPER_LEDGER_FILLED",
                     order_id=f"PAPER-{int(time.time())}",
@@ -94,7 +110,7 @@ class LiveBrokerBridge:
         return BrokerOrderReceipt(
             broker_name="JUESHEN_PAPER_LEDGER",
             symbol=symbol,
-            side=side,
+            side=normalized_side,
             executed_usd=approved_size_usd,
             status="PAPER_LEDGER_FILLED",
             order_id=f"PAPER-{int(time.time())}",
