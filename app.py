@@ -81,7 +81,7 @@ tab_live, tab_bench, tab_stress, tab_audit = st.tabs([
 with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
-        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN"])
+        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", type="primary", use_container_width=True)
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True)
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
@@ -165,6 +165,7 @@ with tab_stress:
         corr = st.slider("Portfolio Cross-Asset Correlation", 0.0, 1.0, 0.35, 0.05)
         locked_cap = st.slider("T+2.5 Locked Capital Ratio", 0.0, 1.0, 0.30, 0.05)
         ai_action = st.selectbox("AI Proposed Action", ["BUY", "SELL", "HOLD", "REDUCE_ONLY"])
+        vn_sym = st.selectbox("Mã cổ phiếu HOSE", ["FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"]) if "VN30" in venue else "BTCUSDT"
         vnd_cap = st.number_input("Vốn đầu tư VNĐ (từ 10.000 đ)", 10_000, 5_000_000_000, 25_000_000, step=10_000) if "VN30" in venue else 0
         ai_size = round(vnd_cap / 25450.0, 2) if "VN30" in venue else st.number_input("AI Proposed Size (USD)", 0, 250000, 80000, step=10000)
         trap_wick = st.slider("Breakout Rejection Wick (Bẫy râu nến)", 0.0, 1.0, 0.15, 0.05)
@@ -186,7 +187,9 @@ with tab_stress:
             st.success(f"APPROVED: {sim_rep.decision.final_action} ${sim_rep.decision.final_size_usd:,.2f} ({sim_rep.execution_plan.strategy})")
             if "VN30" in venue:
                 from src.execution.vn_broker_adapter import build_vn_broker_orders
-                for vn_ord in build_vn_broker_orders("FPT.VN", sim_rep.decision.final_action, sim_rep.decision.final_size_usd, 148500.0):
+                from src.market_physics.vn_feed import VN30_FALLBACK_VND
+                vn_px = VN30_FALLBACK_VND.get(vn_sym, 10_350.0)
+                for vn_ord in build_vn_broker_orders(vn_sym, sim_rep.decision.final_action, sim_rep.decision.final_size_usd, vn_px):
                     st.info(f"HOSE [{vn_ord.board_type}] -> {vn_ord.symbol} | {vn_ord.order_type} ({vn_ord.session_status}) | {vn_ord.quantity_shares:,} shares @ {vn_ord.limit_price_vnd:,.0f} VND")
         else:
             st.error(f"BLOCKED: {sim_rep.decision.reason}")

@@ -7,7 +7,7 @@ from src.safety_gate.contagion_guard import PortfolioRiskState
 VND_PER_USD = 25_450.0
 VN30_FALLBACK_VND = {
     "FPT.VN": 148_500.0, "VIC.VN": 41_200.0, "HPG.VN": 27_400.0,
-    "VCB.VN": 93_500.0, "VNM.VN": 64_800.0, "MWG.VN": 61_500.0,
+    "VCB.VN": 93_500.0, "VNM.VN": 64_800.0, "MWG.VN": 61_500.0, "MBB.VN": 24_200.0, "VIX.VN": 11_400.0, "SHB.VN": 10_350.0, "HAG.VN": 11_800.0,
 }
 
 def build_vn_market_telemetry(symbol: str, last_vnd: float, ref_vnd: float, high_vnd: float, low_vnd: float, vol_shares: float, locked_cap_ratio: float):
