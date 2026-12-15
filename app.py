@@ -169,6 +169,11 @@ with tab_live:
             custom_prop = scan_rep.proposal
         report = st.session_state.engine.run_cycle(active_spec, mkt, custom_proposal=custom_prop)
         st.session_state.breaker.record_outcome(report.decision.status, report.decision.final_size_usd)
+        cb_state = st.session_state.breaker.state
+        if cb_state.tripped:
+            st.warning(f"BREAKER: TRIPPED ({cb_state.trip_reason}) | Blocks: {cb_state.consecutive_blocks} | Allocated: ${cb_state.cumulative_allocated_usd:,.2f}")
+        else:
+            st.success(f"BREAKER: NOMINAL | Blocks: {cb_state.consecutive_blocks} | Allocated: ${cb_state.cumulative_allocated_usd:,.2f}")
         st.session_state.broker.submit_verified_order(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price)
         if report.decision.status == "APPROVED" and report.decision.final_size_usd > 0:
             st.session_state.ledger.apply_fill(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price, active_spec.taker_fee_bps)
