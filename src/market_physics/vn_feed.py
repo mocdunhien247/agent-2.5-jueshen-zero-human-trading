@@ -26,3 +26,21 @@ def build_vn_market_telemetry(symbol: str, last_vnd: float, ref_vnd: float, high
     tel = MarketTelemetry(ood_score, spoofing_ratio, depth_usd, up_dist, down_dist, locked_cap_ratio, round(max(0.0, -pct_change / 150.0), 4))
     port = PortfolioRiskState(3, corr, round(max(0.0, -pct_change / 200.0), 4), 0.45)
     return round(pct_change, 2), round(vol_shares * last_vnd / VND_PER_USD, 2), tel, port
+
+def fetch_vn_equity_telemetry(symbol: str, locked_cap_ratio: float = 0.25):
+    import urllib.parse, urllib.request
+    from src.market_physics.live_feed import LiveMarketSnapshot
+    sym = symbol.upper()
+    try:
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1d&interval=5m"
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=4.0) as r:
+            m = json.loads(r.read().decode())["chart"]["result"][0]["meta"]
+        lp = float(m.get("regularMarketPrice") or m.get("previousClose"))
+        rp = float(m.get("chartPreviousClose") or m.get("previousClose") or lp)
+        hp, lo, v = float(m.get("regularMarketDayHigh") or lp), float(m.get("regularMarketDayLow") or lp), float(m.get("regularMarketVolume") or 1.5e6)
+        src = "HOSE_VN30_LIVE_FEED"
+    except Exception:
+        lp = rp = hp = lo = VN30_FALLBACK_VND.get(sym, 50000.0)
+        v, src = 2e6, "HOSE_VN30_FALLBACK_ENGINE"
+    pct, vusd, tel, port = build_vn_market_telemetry(sym, lp, rp, hp, lo, v, locked_cap_ratio)
+    return LiveMarketSnapshot(sym, round(lp, 2), pct, vusd, tel, port, src)

@@ -142,6 +142,9 @@ def fetch_global_market_telemetry(symbol: str = "SPY", locked_cap_ratio: float =
 
 
 def fetch_multi_market_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
+    if symbol.upper().endswith(".VN"):
+        from src.market_physics.vn_feed import fetch_vn_equity_telemetry
+        return fetch_vn_equity_telemetry(symbol, locked_cap_ratio)
     """Routes crypto USDT pairs to Binance public API and global equities/commodities/FX to Yahoo Finance."""
     if symbol.upper().endswith(".VN"):
         from src.market_physics.vn_feed import build_vn_market_telemetry, VN30_FALLBACK_VND
