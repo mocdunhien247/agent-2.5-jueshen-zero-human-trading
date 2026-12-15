@@ -178,6 +178,10 @@ with tab_stress:
         s3.metric("Executed Size", f"${sim_rep.decision.final_size_usd:,.2f}", sim_rep.decision.status)
         if sim_rep.decision.status == "APPROVED":
             st.success(f"APPROVED: {sim_rep.decision.final_action} ${sim_rep.decision.final_size_usd:,.2f} ({sim_rep.execution_plan.strategy})")
+            if "VN30" in venue:
+                from src.execution.vn_broker_adapter import build_vn_broker_order
+                vn_ord = build_vn_broker_order("FPT.VN", sim_rep.decision.final_action, sim_rep.decision.final_size_usd, 148500.0)
+                st.info(f"HOSE PAYLOAD -> {vn_ord.symbol} | {vn_ord.order_type} ({vn_ord.session_status}) | {vn_ord.quantity_shares:,} shares @ {vn_ord.limit_price_vnd:,.0f} VND")
         else:
             st.error(f"BLOCKED: {sim_rep.decision.reason}")
 
