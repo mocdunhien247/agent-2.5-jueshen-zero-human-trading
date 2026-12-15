@@ -1,5 +1,6 @@
 import json
 import math
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Tuple
@@ -76,3 +77,72 @@ def fetch_binance_live_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: floa
             portfolio=portfolio,
             source="FALLBACK_TELEMETRY_ENGINE",
         )
+
+
+def fetch_global_market_telemetry(symbol: str = "SPY", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
+    """Fetches real-time quotes from Yahoo Finance v8 public chart API (0 cost, no API key)."""
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1d&interval=5m"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=4.0) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        meta = payload["chart"]["result"][0]["meta"]
+        last_price = float(meta.get("regularMarketPrice") or meta.get("previousClose"))
+        prev_close = float(meta.get("chartPreviousClose") or meta.get("previousClose") or last_price)
+        high_price = float(meta.get("regularMarketDayHigh") or last_price)
+        low_price = float(meta.get("regularMarketDayLow") or last_price)
+        vol = float(meta.get("regularMarketVolume") or 5_000_000.0)
+        pct_change = ((last_price - prev_close) / max(prev_close, 1e-6)) * 100.0
+
+        intraday_range = (high_price - low_price) / max(last_price, 1e-6)
+        ood_score = round(min(1.0, max(0.05, intraday_range * 5.0 + abs(pct_change) / 20.0)), 3)
+        spoofing_ratio = round(min(0.95, max(0.06, intraday_range * 2.8)), 3)
+        effective_depth = round(max(150_000.0, vol * last_price * 0.0005), 2)
+        band_dist = round(max(0.005, 0.06 - abs(pct_change) / 100.0), 4)
+        corr = round(min(0.98, max(0.25, 0.35 + abs(pct_change) / 18.0)), 3)
+
+        telemetry = MarketTelemetry(
+            ood_score=ood_score,
+            spoofing_ratio=spoofing_ratio,
+            effective_depth_usd=effective_depth,
+            up_band_distance=band_dist,
+            down_band_distance=band_dist,
+            locked_capital_ratio=locked_cap_ratio,
+            recent_drawdown=round(max(0.0, -pct_change / 200.0), 4),
+        )
+        portfolio = PortfolioRiskState(
+            active_positions_count=3,
+            cross_asset_correlation=corr,
+            total_portfolio_drawdown=round(max(0.0, -pct_change / 250.0), 4),
+            gross_exposure_ratio=0.45,
+        )
+        return LiveMarketSnapshot(
+            symbol=symbol,
+            last_price=round(last_price, 4),
+            price_change_pct_24h=round(pct_change, 2),
+            volume_24h_usd=round(vol * last_price, 2),
+            telemetry=telemetry,
+            portfolio=portfolio,
+            source="YAHOO_FINANCE_PUBLIC_API",
+        )
+    except Exception:
+        fallback_prices = {"SPY": 590.0, "QQQ": 510.0, "AAPL": 245.0, "GC=F": 2680.0}
+        px = fallback_prices.get(symbol, 100.0)
+        telemetry = MarketTelemetry(0.20, 0.10, 800_000.0, 0.05, 0.05, locked_cap_ratio, 0.01)
+        portfolio = PortfolioRiskState(3, 0.34, 0.01, 0.40)
+        return LiveMarketSnapshot(
+            symbol=symbol,
+            last_price=px,
+            price_change_pct_24h=0.65,
+            volume_24h_usd=500_000_000.0,
+            telemetry=telemetry,
+            portfolio=portfolio,
+            source="FALLBACK_GLOBAL_ENGINE",
+        )
+
+
+def fetch_multi_market_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
+    """Routes crypto USDT pairs to Binance public API and global equities/commodities/FX to Yahoo Finance."""
+    if symbol.upper().endswith("USDT"):
+        return fetch_binance_live_telemetry(symbol=symbol.upper(), locked_cap_ratio=locked_cap_ratio)
+    return fetch_global_market_telemetry(symbol=symbol, locked_cap_ratio=locked_cap_ratio)
