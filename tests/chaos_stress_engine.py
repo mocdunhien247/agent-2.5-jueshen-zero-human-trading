@@ -65,7 +65,31 @@ def run_chaos_simulation():
         ),
     ]
 
-    print("=== AGENT -2.5 JUSHEN_ZERO HUMAN TRADING (v3.0): FULL STRESS TEST ===\n")
+    from src.market_physics.false_breakout_detector import BreakoutSignals
+
+    trap_signal = BreakoutSignals(0.035, 0.40, 0.72, 0.008, 0.11, 5.0, "ATC")
+    trap_proposal = AIProposal("BUY", 100_000, 0.14)
+    env_trap_1 = gate.verify_and_bound(
+        MarketTelemetry(0.22, 0.12, 450_000, 0.04, 0.03, 0.30, 0.01),
+        VN30_SPEC,
+        breakout_signals=trap_signal,
+    )
+    env_trap_2 = contagion.enforce_portfolio_bounds(env_trap_1, normal_portfolio)
+    final_trap_env = recovery.apply_recovery_policy(env_trap_2, 0.22)
+    trap_decision = agent.execute_within_envelope(trap_proposal, final_trap_env)
+    audit_log.capture(
+        VN30_SPEC.venue_name,
+        MarketTelemetry(0.22, 0.12, 450_000, 0.04, 0.03, 0.30, 0.01),
+        final_trap_env,
+        trap_proposal,
+        trap_decision,
+    )
+    print("[0. False Breakout / Bull-Trap Lock on VN30]")
+    print(f"  Pre-Action Gate : {final_trap_env.lock_reason} | MaxCap=${final_trap_env.max_position_usd} | Latency={final_trap_env.latency_ms}ms")
+    print(f"  AI Proposal     : {trap_proposal.action} ${trap_proposal.size_usd} (UQ={trap_proposal.uncertainty_uq})")
+    print(f"  Final Outcome   : {trap_decision.status} -> {trap_decision.final_action} ${trap_decision.final_size_usd} ({trap_decision.reason})\n")
+
+    print("=== AGENT -2.5 JUSHEN_ZERO HUMAN TRADING (v4.3): FULL STRESS TEST ===\n")
     for name, spec, telemetry, portfolio, proposal in scenarios:
         env_step1 = gate.verify_and_bound(telemetry, spec)
         env_step2 = contagion.enforce_portfolio_bounds(env_step1, portfolio)
