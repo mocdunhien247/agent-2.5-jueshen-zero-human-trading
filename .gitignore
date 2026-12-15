@@ -222,3 +222,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 *.json
+
+audit_trail_log.json
+commercial_audit.json
