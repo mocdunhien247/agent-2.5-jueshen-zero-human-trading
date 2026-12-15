@@ -1,4 +1,4 @@
-# AGENT -2.5 // JUSHEN_ZERO HUMAN TRADING (v4.2 - Global & Vietnam HOSE/VN30)
+# AGENT -2.5 // JUSHEN_ZERO HUMAN TRADING (v5.0.0 - Zero-Human Auto-Pilot & Vietnam HOSE/VN30)
 
 [![Jueshen Institutional CI & Latency SLA](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml/badge.svg)](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml)
 

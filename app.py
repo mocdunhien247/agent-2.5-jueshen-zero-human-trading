@@ -82,7 +82,8 @@ with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
         symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
-        exec_btn = st.button("⚡ EXECUTE LIVE TICK", type="primary", use_container_width=True)
+        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", use_container_width=True)
+        exec_btn = st.button("⚡ EXECUTE LIVE TICK", use_container_width=True)
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True)
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
         if reset_btn:
@@ -92,15 +93,21 @@ with tab_live:
             st.session_state.mark_prices = {}
             st.rerun()
 
-    ticks_to_run = 5 if batch_btn else (1 if (exec_btn or not st.session_state.live_logs) else 0)
+    ticks_to_run = 5 if batch_btn else (1 if (autopilot_btn or exec_btn or not st.session_state.live_logs) else 0)
+    active_spec = VN30_SPEC if symbol.endswith(".VN") else CRYPTO_PERP_SPEC
     for _ in range(ticks_to_run):
         t_start = time.perf_counter_ns()
         mkt = fetch_multi_market_telemetry(symbol=symbol)
         st.session_state.mark_prices[symbol] = mkt.last_price
-        report = st.session_state.engine.run_cycle(CRYPTO_PERP_SPEC, mkt)
+        custom_prop = None
+        if autopilot_btn:
+            from src.ai_policy.alpha_scanner import AutonomousAlphaScanner
+            scan_rep = AutonomousAlphaScanner(base_capital_usd=25_000.0).generate_proposal(mkt)
+            custom_prop = scan_rep.proposal
+        report = st.session_state.engine.run_cycle(active_spec, mkt, custom_proposal=custom_prop)
         st.session_state.broker.submit_verified_order(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price)
         if report.decision.status == "APPROVED" and report.decision.final_size_usd > 0:
-            st.session_state.ledger.apply_fill(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price, CRYPTO_PERP_SPEC.taker_fee_bps)
+            st.session_state.ledger.apply_fill(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price, active_spec.taker_fee_bps)
         elapsed_us = round((time.perf_counter_ns() - t_start) / 1_000.0, 1)
         eq = st.session_state.ledger.get_equity_summary(st.session_state.mark_prices)
         st.session_state.live_logs.append({
