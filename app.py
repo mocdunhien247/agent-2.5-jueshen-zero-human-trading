@@ -14,6 +14,7 @@ from src.ledger.portfolio_ledger import PortfolioLedger
 from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
+from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_row
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
 st.markdown('<meta name="google" content="notranslate"><script>document.documentElement.setAttribute("translate", "no");document.documentElement.classList.add("notranslate");</script>', unsafe_allow_html=True)
@@ -85,6 +86,64 @@ with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
         symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
+        board_row = get_board_row(symbol)
+        if board_row is None:
+            ref_px = float(st.session_state.mark_prices.get(symbol, 100.0))
+            is_vn = symbol.endswith(".VN")
+            band = 0.07 if is_vn else 0.05
+            ceil_px = round(ref_px * (1.0 + band), 2)
+            floor_px = round(ref_px * (1.0 - band), 2)
+            board_row = ElectronicBoardRow(
+                symbol=symbol,
+                exchange="HOSE" if is_vn else "GLOBAL",
+                tc=round(ref_px, 2),
+                ceiling=ceil_px,
+                floor=floor_px,
+                bids=[
+                    PriceLevel(round(ref_px * 0.998, 2), 45.0),
+                    PriceLevel(round(ref_px * 0.995, 2), 80.0),
+                    PriceLevel(round(ref_px * 0.992, 2), 120.0),
+                ],
+                asks=[
+                    PriceLevel(round(ref_px * 1.002, 2), 40.0),
+                    PriceLevel(round(ref_px * 1.005, 2), 75.0),
+                    PriceLevel(round(ref_px * 1.008, 2), 110.0),
+                ],
+                match_price=round(ref_px, 2),
+                match_vol=12.5,
+                change=0.0,
+                pct_change=0.0,
+                total_vol=1250.0,
+                high=ceil_px if ceil_px > ref_px else round(ref_px * 1.01, 2),
+                low=floor_px if floor_px < ref_px else round(ref_px * 0.99, 2),
+                avg_price=round(ref_px, 2),
+                foreign_buy=15.0,
+                foreign_sell=12.0,
+            )
+        st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange}) — Imbalance: {board_row.bid_ask_imbalance():+.2%}")
+        st.dataframe(
+            [{
+                "Mã CK": board_row.symbol,
+                "TC": board_row.tc,
+                "Trần": board_row.ceiling,
+                "Sàn": board_row.floor,
+                "Giá 1 Mua": board_row.bids[0].price,
+                "KL 1 Mua": board_row.bids[0].volume,
+                "Khớp": board_row.match_price,
+                "+/-": board_row.change,
+                "%": board_row.pct_change,
+                "Giá 1 Bán": board_row.asks[0].price,
+                "KL 1 Bán": board_row.asks[0].volume,
+                "Tổng KL": board_row.total_vol,
+                "Cao": board_row.high,
+                "Thấp": board_row.low,
+                "TB": board_row.avg_price,
+                "ĐTNN Mua": board_row.foreign_buy,
+                "ĐTNN Bán": board_row.foreign_sell,
+            }],
+            width="stretch",
+            hide_index=True,
+        )
         autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
