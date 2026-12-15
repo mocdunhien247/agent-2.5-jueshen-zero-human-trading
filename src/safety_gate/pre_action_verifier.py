@@ -36,7 +36,7 @@ class PreActionGate:
         max_locked_ratio: float = 0.75,
         max_dd_cap_pct: float = 0.05,
         base_position_cap_usd: float = 100_000.0,
-        min_viable_order_usd: float = 10.0,
+        min_viable_order_usd: float = 0.35,
     ):
         self.tau_ood = max(1e-6, tau_ood)
         self.tau_spoof = max(1e-6, tau_spoof)
