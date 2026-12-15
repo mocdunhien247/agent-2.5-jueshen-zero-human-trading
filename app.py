@@ -4,7 +4,7 @@ import time
 import pandas as pd
 import streamlit as st
 from src.market_physics.market_spec import VN30_SPEC, CRYPTO_PERP_SPEC
-from src.market_physics.live_feed import fetch_binance_live_telemetry, LiveMarketSnapshot
+from src.market_physics.live_feed import fetch_multi_market_telemetry, LiveMarketSnapshot
 from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
 from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
 from src.ai_policy.constrained_agent import ConstrainedJueshenAgent, AIProposal
@@ -52,7 +52,7 @@ tab_live, tab_bench, tab_stress, tab_audit = st.tabs([
 with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
-        symbol = st.selectbox("MARKET FEED (BINANCE L1)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"])
+        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "AAPL", "GC=F"])
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", type="primary", use_container_width=True)
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True)
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
@@ -66,7 +66,7 @@ with tab_live:
     ticks_to_run = 5 if batch_btn else (1 if (exec_btn or not st.session_state.live_logs) else 0)
     for _ in range(ticks_to_run):
         t_start = time.perf_counter_ns()
-        mkt = fetch_binance_live_telemetry(symbol=symbol)
+        mkt = fetch_multi_market_telemetry(symbol=symbol)
         st.session_state.mark_prices[symbol] = mkt.last_price
         report = st.session_state.engine.run_cycle(CRYPTO_PERP_SPEC, mkt)
         st.session_state.broker.submit_verified_order(symbol, report.decision.final_action, report.decision.final_size_usd, mkt.last_price)
