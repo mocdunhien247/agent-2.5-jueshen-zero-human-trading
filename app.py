@@ -16,11 +16,39 @@ from src.audit.chain_verifier import verify_forensic_chain
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
 
+
+
 st.markdown("""
 <style>
-    .stApp { background-color: #0A0E14; color: #E6EDF3; font-family: 'JetBrains Mono', monospace; }
-    div[data-testid="stMetric"] { background-color: #111722; border: 1px solid #1E293B; border-left: 3px solid #00E676; padding: 12px 16px; border-radius: 4px; }
-    .terminal-header { background: linear-gradient(90deg, #0F172A 0%, #1E293B 100%); border: 1px solid #334155; padding: 12px 18px; border-radius: 4px; margin-bottom: 14px; }
+.stApp {
+    background: radial-gradient(circle at 50% 0%, #1a2342 0%, #0b0f19 60%, #06080f 100%);
+    color: #f8f9fa;
+    font-family: 'JetBrains Mono', monospace;
+}
+div[data-testid="stMetric"], div[data-testid="metric-container"], div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(25, 32, 56, 0.82);
+    border: 1px solid rgba(255, 182, 193, 0.28);
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+div[data-testid="stMetricValue"] {
+    font-size: 1.35rem;
+    white-space: nowrap;
+}
+.terminal-header {
+    background: linear-gradient(90deg, #0F172A 0%, #1E293B 100%);
+    border: 1px solid #334155;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+}
+div.stButton > button:first-child {
+    background: linear-gradient(135deg, #ff758f 0%, #c9184a 100%);
+    color: #ffffff;
+    border: 1px solid #ffd166;
+    border-radius: 10px;
+    font-weight: 700;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -159,38 +187,3 @@ with tab_audit:
     st.success(f"Cryptographic Integrity Check: **{verify_msg}**") if is_valid else st.error(f"Alert: **{verify_msg}**")
     st.download_button("Download SHA-256 Audit Log (.json)", data=raw_json, file_name="jueshen_v4_audit.json", mime="application/json")
     st.json(records)
-
-
-
-st.markdown("""
-<style>
-.stApp {
-    background: radial-gradient(circle at 50% 0%, #1a2342 0%, #0b0f19 60%, #06080f 100%);
-    color: #f8f9fa;
-}
-div[data-testid="stMetric"], div[data-testid="metric-container"], div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(25, 32, 56, 0.65) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 182, 193, 0.28) !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-div[data-testid="stMetricValue"] {
-    font-size: 1.35rem !important;
-    white-space: nowrap !important;
-}
-h1, h2, h3 {
-    background: linear-gradient(90deg, #ffd166, #ff8fab, #ffe5ec);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-div.stButton > button:first-child {
-    background: linear-gradient(135deg, #ff758f 0%, #c9184a 100%) !important;
-    color: #ffffff !important;
-    border: 1px solid #ffd166 !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-}
-</style>
-""", unsafe_allow_html=True)
