@@ -121,6 +121,16 @@ with tab_live:
     eq_now = st.session_state.ledger.get_equity_summary(st.session_state.mark_prices)
     latest = st.session_state.live_logs[-1]
     with c2:
+        chain_recs = json.loads(st.session_state.engine.audit.export_json())
+        c_ok, c_msg = verify_forensic_chain(chain_recs)
+        head_hash = chain_recs[-1]["record_hash_sha256"][:16] if chain_recs else "GENESIS"
+        mode_tag = "🤖 ZERO-HUMAN AUTO-PILOT" if autopilot_btn else "⚡ STANDARD POLICY"
+        venue_tag = "HOSE_VN30 (±7%, T+2.5)" if symbol.endswith(".VN") else "CRYPTO_PERP (T+0)"
+        if c_ok:
+            st.success(f"**{mode_tag}** | Venue: `{venue_tag}` | SHA-256 Chain: **{c_msg}** (`{len(chain_recs)}` blocks, Head: `{head_hash}...`)")
+        else:
+            st.error(f"🚨 **FORENSIC TAMPER ALERT:** {c_msg}")
+    with c2:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("PORTFOLIO EQUITY", f"${eq_now['total_equity_usd']:,.2f}", f"{eq_now['net_return_pct']}%")
         m2.metric("AVAILABLE CASH", f"${eq_now['cash_usd']:,.0f}", f"Pos: ${eq_now['position_value_usd']:,.0f}")
