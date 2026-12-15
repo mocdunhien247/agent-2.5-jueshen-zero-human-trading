@@ -98,7 +98,8 @@ with tab_live:
         st.line_chart(df.set_index("Tick")[["Equity($)"]], color="#00E676")
     with ch2:
         st.caption("AI PROPOSAL vs. SAFE ENVELOPE CAP vs. EXECUTED ($ USD)")
-        st.area_chart(df.set_index("Tick")[["AI_Proposal($)", "Safe_Cap($)", "Executed($)"]])
+        cols_to_plot = [c for c in ["AI_Proposal($)", "Safe_Cap($)", "SafeCap($)", "Executed($)"] if c in df.columns]
+st.area_chart(df.set_index("Tick")[cols_to_plot])
     st.dataframe(df.iloc[::-1], use_container_width=True)
 
 with tab_bench:
