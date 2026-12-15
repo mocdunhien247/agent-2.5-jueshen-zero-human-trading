@@ -75,7 +75,13 @@ def run_invariant_tests():
     assert snap.symbol == "FPT.VN" and snap.last_price > 0.0
     assert 0.0 <= snap.telemetry.ood_score <= 1.0
 
-    print("=== ALL 7 MATHEMATICAL, ACCOUNTING, MULTI-MARKET & CRYPTOGRAPHIC INVARIANTS PASSED ===")
+    # 8. False Breakout / Bull-Trap Pre-Action Containment
+    from src.market_physics.false_breakout_detector import BreakoutSignals
+    trap_sig = BreakoutSignals(0.035, 0.40, 0.72, 0.008, 0.11, 5.0, "ATC")
+    env_trap = gate.verify_and_bound(nominal_tel, VN30_SPEC, breakout_signals=trap_sig)
+    assert env_trap.max_position_usd == 0.0 and "FALSE_BREAKOUT_TRAP" in env_trap.lock_reason
+
+    print("=== ALL 8 MATHEMATICAL, ACCOUNTING, MULTI-MARKET & CRYPTOGRAPHIC INVARIANTS PASSED ===")
 
 
 if __name__ == "__main__":
