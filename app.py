@@ -55,7 +55,7 @@ div.stButton > button:first-child {
 
 st.markdown("""
 <div class="terminal-header">
-    <span style="font-size:1.25rem; font-weight:700;">AGENT -2.5 // JUSHEN_ZERO QUANTITATIVE EXECUTION TERMINAL (v4.0)</span><br/>
+    <span style="font-size:1.25rem; font-weight:700;">AGENT -2.5 // JUSHEN_ZERO QUANTITATIVE EXECUTION TERMINAL (v5.2.0)</span><br/>
     <span style="font-size:0.82rem; color:#94A3B8;">PRE-ACTION CONTAINMENT FIREWALL &bull; SUB-MILLISECOND SLA (&lt;1.0 ms) &bull; <span style="color:#00E676; font-weight:bold;">SYSTEM ONLINE</span></span>
 </div>
 """, unsafe_allow_html=True)
@@ -127,7 +127,7 @@ with tab_live:
         mode_tag = "🤖 ZERO-HUMAN AUTO-PILOT" if autopilot_btn else "⚡ STANDARD POLICY"
         venue_tag = "HOSE_VN30 (±7%, T+2.5)" if symbol.endswith(".VN") else "CRYPTO_PERP (T+0)"
         if c_ok:
-            st.success(f"**{mode_tag}** | Venue: `{venue_tag}` | SHA-256 Chain: **{c_msg}** (`{len(chain_recs)}` blocks, Head: `{head_hash}...`)")
+            st.success(f"**{mode_tag}** | Venue: `{venue_tag}` | SHA-256 Chain: **{c_msg}** | Head: `{head_hash[:12]}...`")
         else:
             st.error(f"🚨 **FORENSIC TAMPER ALERT:** {c_msg}")
     with c2:
