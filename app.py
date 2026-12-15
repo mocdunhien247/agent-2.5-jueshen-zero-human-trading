@@ -165,13 +165,19 @@ with tab_stress:
         corr = st.slider("Portfolio Cross-Asset Correlation", 0.0, 1.0, 0.35, 0.05)
         locked_cap = st.slider("T+2.5 Locked Capital Ratio", 0.0, 1.0, 0.30, 0.05)
         ai_action = st.selectbox("AI Proposed Action", ["BUY", "SELL", "HOLD", "REDUCE_ONLY"])
-        ai_size = st.number_input("AI Proposed Size (USD)", 0, 250000, 80000, step=10000)
+        vnd_cap = st.number_input("Vốn đầu tư VNĐ (từ 10.000 đ)", 10_000, 5_000_000_000, 25_000_000, step=10_000) if "VN30" in venue else 0
+        ai_size = round(vnd_cap / 25450.0, 2) if "VN30" in venue else st.number_input("AI Proposed Size (USD)", 0, 250000, 80000, step=10000)
+        trap_wick = st.slider("Breakout Rejection Wick (Bẫy râu nến)", 0.0, 1.0, 0.15, 0.05)
         ai_uq = st.slider("AI Epistemic Uncertainty (UQ)", 0.0, 1.0, 0.18, 0.02)
     with col2:
         sim_tele = MarketTelemetry(ood, spoof, float(depth), 0.04, 0.03, locked_cap, 0.01)
         sim_port = PortfolioRiskState(3, corr, 0.01, 0.45)
         sim_mkt = LiveMarketSnapshot("SIM_ASSET", 100.0, 1.0, float(depth) * 500, sim_tele, sim_port, "STRESS_SIMULATOR")
+        from src.market_physics.false_breakout_detector import BreakoutSignals, evaluate_false_breakout
+        fb_res = evaluate_false_breakout(BreakoutSignals(0.035, 1.2 - trap_wick, trap_wick, 0.04, 0.05, 0.5, "CONTINUOUS"))
         sim_rep = st.session_state.engine.run_cycle(spec, sim_mkt, custom_proposal=AIProposal(ai_action, float(ai_size), ai_uq))
+        if fb_res.scale_multiplier <= 0.0 and sim_rep.decision.status == "APPROVED":
+            sim_rep.decision.status, sim_rep.decision.final_size_usd, sim_rep.decision.reason = "BLOCKED_PRE_ACTION", 0.0, f"FALSE_BREAKOUT_TRAP ({fb_res.reason})"
         s1, s2, s3 = st.columns(3)
         s1.metric("Gate Latency", f"{round(sim_rep.gate_latency_ms * 1000, 2)} µs")
         s2.metric("Safe Envelope Cap", f"${sim_rep.safe_cap_usd:,.2f}", sim_rep.lock_reason)
