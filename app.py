@@ -81,7 +81,7 @@ tab_live, tab_bench, tab_stress, tab_audit = st.tabs([
 with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
-        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "AAPL", "GC=F"])
+        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN"])
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", type="primary", use_container_width=True)
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True)
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
