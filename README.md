@@ -1,6 +1,6 @@
 # AGENT -2.5 // JUSHEN_ZERO HUMAN TRADING (v4.0)
 
-[[![Jueshen Institutional CI & Latency SLA](https://github.com)](https://github.com)](https://github.com)
+[![Jueshen Institutional CI & Latency SLA](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml/badge.svg)](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml)
 
 **Deterministic Pre-Action Containment Firewall, Sub-Millisecond Execution Router & Tamper-Evident SHA-256 Forensic Ledger for Autonomous Trading Systems.**
 
