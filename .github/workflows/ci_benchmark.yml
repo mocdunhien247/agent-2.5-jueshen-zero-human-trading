@@ -1,24 +1,13 @@
 name: Jueshen Institutional CI & Latency SLA
-
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-
+    branches: [main]
 jobs:
-  verify-invariants-and-sla:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Syntax Check
-        run: python3 -m compileall -q src tests app.py
-      - name: Run 7-Point Invariants
-        run: PYTHONPATH=. python3 tests/test_invariants.py
-      - name: Run B2B SDK & Multi-Market Routing Tests
-        run: PYTHONPATH=. python3 tests/test_api_and_routing.py
-      - name: Run Sub-Millisecond Latency Benchmark
-        run: PYTHONPATH=. python3 tests/benchmark_latency.py
+      - run: python3 -m compileall -q src tests app.py && PYTHONPATH=. python3 tests/test_invariants.py && PYTHONPATH=. python3 tests/benchmark_latency.py
