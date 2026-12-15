@@ -18,3 +18,5 @@ jobs:
         run: PYTHONPATH=. python tests/benchmark_latency.py
       - name: Run Commercial SDK & SHA-256 Chain Test
         run: PYTHONPATH=. python examples_integration.py
+      - name: Run Mathematical & Accounting Invariants
+        run: python -m tests.test_invariants
