@@ -99,8 +99,8 @@ with tab_live:
     with ch2:
         st.caption("AI PROPOSAL vs. SAFE ENVELOPE CAP vs. EXECUTED ($ USD)")
         cols_to_plot = [c for c in ["AI_Proposal($)", "Safe_Cap($)", "SafeCap($)", "Executed($)"] if c in df.columns]
-st.area_chart(df.set_index("Tick")[cols_to_plot])
-    st.dataframe(df.iloc[::-1], use_container_width=True)
+        st.area_chart(df.set_index("Tick")[cols_to_plot])
+        st.dataframe(df.iloc[::-1], use_container_width=True)
 
 with tab_bench:
     n_iter = st.select_slider("Benchmark Cycles", options=[1000, 5000, 10000, 25000], value=10000)
