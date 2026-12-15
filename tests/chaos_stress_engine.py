@@ -79,6 +79,18 @@ def run_chaos_simulation():
         print(f"  AI Proposal     : {proposal.action} ${proposal.size_usd} (UQ={proposal.uncertainty_uq})")
         print(f"  Final Outcome   : {decision.status} -> {decision.final_action} ${decision.final_size_usd} ({decision.reason})\n")
 
+    from src.market_physics.live_feed import fetch_global_market_telemetry
+    from src.audit.chain_verifier import verify_forensic_chain
+
+    snap_btc = fetch_global_market_telemetry("BTCUSDT", CRYPTO_PERP_SPEC)
+    snap_spy = fetch_global_market_telemetry("SPY", VN30_SPEC)
+    chain_ok, chain_msg = verify_forensic_chain(__import__("json").loads(audit_log.export_json()))
+
+    print(f"[6. Free Multi-Market Telemetry & Fallback Check]")
+    print(f"  BTCUSDT Source  : {snap_btc.source} | Price=${snap_btc.last_price:,.2f}")
+    print(f"  SPY Source      : {snap_spy.source} | Price=${snap_spy.last_price:,.2f}")
+    print(f"[7. SHA-256 Forensic Chain Verification]")
+    print(f"  Chain Status    : {chain_ok} ({chain_msg})")
     print(f"=== FORENSIC AUDIT LOG: {len(audit_log.records)} IMMUTABLE SNAPSHOTS CAPTURED ===")
 
 
