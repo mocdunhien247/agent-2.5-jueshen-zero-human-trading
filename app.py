@@ -82,10 +82,10 @@ with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
         symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
-        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", use_container_width=True)
-        exec_btn = st.button("⚡ EXECUTE LIVE TICK", use_container_width=True)
-        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True)
-        reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
+        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
+        exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
+        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
+        reset_btn = st.button("🔄 RESET LEDGER ($100K)", width='stretch')
         if reset_btn:
             st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
             st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
@@ -146,7 +146,7 @@ with tab_live:
         st.caption("AI PROPOSAL vs. SAFE ENVELOPE CAP vs. EXECUTED ($ USD)")
         cols_to_plot = [c for c in ["AI_Size($)", "Safe_Cap($)", "Executed($)"] if c in df.columns]
         st.area_chart(df.set_index("Tick")[cols_to_plot])
-        st.dataframe(df.iloc[::-1], use_container_width=True)
+        st.dataframe(df.iloc[::-1], width='stretch')
 
 with tab_bench:
     n_iter = st.select_slider("Benchmark Cycles", options=[1000, 5000, 10000, 25000], value=10000)
