@@ -6,6 +6,7 @@ from src.api.jueshen_sdk import JueshenSafetySDK
 from src.execution.vn_broker_adapter import build_vn_broker_orders
 from src.audit.chain_verifier import verify_forensic_chain
 from src.audit.forensic_logger import ForensicSnapshot
+from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 
 WATCHLIST = ["BTCUSDT", "ETHUSDT", "FPT.VN", "VIC.VN", "SHB.VN"]
 
@@ -31,6 +32,7 @@ def run_autopilot(symbols, cycles, interval_sec, capital_usd, log_path):
     sdk = JueshenSafetySDK(max_allowed_uq=0.35)
     load_and_verify_existing_chain(sdk, log_path)
     scanner = AutonomousAlphaScanner(base_capital_usd=capital_usd)
+    breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=capital_usd * 5.0)
     print(f"=== JUESHEN v5.1.0 AUTO-PILOT STARTED | WATCHLIST={symbols} ===")
     c = 0
     while cycles == 0 or c < cycles:
@@ -40,11 +42,17 @@ def run_autopilot(symbols, cycles, interval_sec, capital_usd, log_path):
             spec = VN30_SPEC if sym.endswith(".VN") else CRYPTO_PERP_SPEC
             scan = scanner.generate_proposal(snap)
             res = sdk.verify_and_route_order(spec, snap.telemetry, snap.portfolio, scan.proposal)
+            cb = breaker.record_outcome(res.decision.status, res.decision.final_size_usd)
             vn_tag = ""
             if sym.endswith(".VN") and res.decision.status == "APPROVED" and res.decision.final_size_usd > 0:
                 ords = build_vn_broker_orders(sym, res.decision.final_action, res.decision.final_size_usd, snap.last_price)
                 vn_tag = f" | HOSE_ORDS={len(ords)}"
             print(f"[C{c}][{sym}] Px={snap.last_price:,.2f} | {scan.regime_label} -> {res.decision.status} ${res.decision.final_size_usd:,.2f} ({res.gate_latency_ms:.4f}ms){vn_tag}")
+            if cb.tripped:
+                print(f"[CIRCUIT BREAKER TRIPPED] HALTING AUTO-PILOT: {cb.trip_reason}")
+                break
+        if breaker.state.tripped:
+            break
         raw = sdk.audit_logger.export_json()
         open(log_path, "w", encoding="utf-8").write(raw)
         if (cycles == 0 or c < cycles) and interval_sec > 0:
