@@ -161,8 +161,14 @@ with tab_live:
             all_rows = [r for r in all_rows if r.symbol.endswith(".VN")]
         elif board_filter == "Global / Khác":
             all_rows = [r for r in all_rows if not r.symbol.endswith(".VN")]
-        st.caption(f"BẢNG GIÁ THỊ TRƯỜNG ({len(all_rows)} mã) — Đang chọn: {board_row.symbol}")
+        state_filter = st.radio(
+            "Lọc trạng thái giá (TT)",
+            ["Tất cả TT", "TRẦN", "SÀN", "TĂNG", "GIẢM", "TC"],
+            horizontal=True,
+            key="market_board_state_filter",
+        )
         board_records = []
+        hot_imb_symbols = []
         for r in all_rows:
             if r.ceiling > 0 and r.match_price >= r.ceiling:
                 state_lbl = "TRẦN"
@@ -174,6 +180,11 @@ with tab_live:
                 state_lbl = "GIẢM"
             else:
                 state_lbl = "TC"
+            if state_filter != "Tất cả TT" and state_lbl != state_filter:
+                continue
+            imb_pct = round(r.bid_ask_imbalance() * 100.0, 2)
+            if abs(imb_pct) >= 15.0:
+                hot_imb_symbols.append(f"{r.symbol} ({imb_pct:+.1f}%)")
             diff_tc_pct = round(((r.match_price - r.tc) / r.tc) * 100.0, 2) if r.tc else 0.0
             board_records.append(
                 {
@@ -188,10 +199,12 @@ with tab_live:
                     "Lệch TC %": diff_tc_pct,
                     "%": r.pct_change,
                     "Giá 1 Bán": r.asks[0].price if r.asks else r.match_price,
-                    "Imb %": round(r.bid_ask_imbalance() * 100.0, 2),
+                    "Imb %": imb_pct,
                     "Tổng KL": r.total_vol,
                 }
             )
+        hot_note = f" | Lệch cung/cầu mạnh: {', '.join(hot_imb_symbols)}" if hot_imb_symbols else ""
+        st.caption(f"BẢNG GIÁ THỊ TRƯỜNG ({len(board_records)}/{len(all_rows)} mã) — Đang chọn: {board_row.symbol}{hot_note}")
         st.dataframe(
             board_records,
             width="stretch",
