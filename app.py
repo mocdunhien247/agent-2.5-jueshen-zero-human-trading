@@ -21,6 +21,43 @@ from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_ho
 from src.market_physics.false_breakout_detector import evaluate_false_breakout
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
+
+import base64
+
+def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
+    from pathlib import Path
+    img_file = Path(image_rel_path)
+    if not img_file.exists():
+        return
+    b64_img = base64.b64encode(img_file.read_bytes()).decode("ascii")
+    st.markdown(
+        f"""
+        <style>
+        .stApp {{
+            background-image: linear-gradient(rgba(7, 13, 24, 0.72), rgba(7, 13, 24, 0.82)), url("data:image/jpeg;base64,{b64_img}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }}
+        [data-testid="stHeader"] {{
+            background: rgba(7, 13, 24, 0.55);
+            backdrop-filter: blur(8px);
+        }}
+        [data-testid="stSidebar"] > div:first-child {{
+            background: rgba(9, 16, 30, 0.84);
+            backdrop-filter: blur(10px);
+        }}
+        [data-testid="stDataFrame"], [data-testid="stMetric"], div[data-testid="stExpander"] {{
+            background: rgba(10, 18, 34, 0.78);
+            border-radius: 10px;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+_inject_custom_wallpaper_css()
+
 st.markdown('<meta name="google" content="notranslate"><script>document.documentElement.setAttribute("translate", "no");document.documentElement.classList.add("notranslate");</script>', unsafe_allow_html=True)
 
 
