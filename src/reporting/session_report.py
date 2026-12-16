@@ -72,10 +72,16 @@ class SessionReporter:
         total = len(self.records)
         false_breakouts = sum(1 for r in self.records if r.trap_is_false_breakout)
         breaker_trips = sum(1 for r in self.records if r.breaker_tripped)
+        avg_imb = round(sum(float(r.bid_ask_imbalance) for r in self.records) / total, 4) if total > 0 else 0.0
         total_executed = round(sum(r.executed_usd for r in self.records), 2)
         latest_reason = self.records[-1].breaker_reason if total > 0 else "NOMINAL"
         return {
             "total_cycles": total,
+            "cycles": total,
+            "false_breakout_count": false_breakouts,
+            "breaker_trip_count": breaker_trips,
+            "total_executed_usd": total_executed,
+            "avg_imbalance": avg_imb,
             "false_breakout_cycles": false_breakouts,
             "breaker_tripped_cycles": breaker_trips,
             "total_executed_usd": total_executed,
