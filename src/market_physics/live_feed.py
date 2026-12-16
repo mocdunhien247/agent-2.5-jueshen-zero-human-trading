@@ -19,12 +19,29 @@ class LiveMarketSnapshot:
     source: str
 
 
+import time as _time
+_TELEMETRY_CACHE: dict[tuple[str, float], tuple[float, LiveMarketSnapshot]] = {}
+_CACHE_TTL_SEC = 15.0
+
+def _cached_fetch(fn):
+    def wrapper(symbol: str = "BTCUSDT", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
+        key = (f"{fn.__name__}:{symbol.upper()}", round(locked_cap_ratio, 4))
+        now = _time.monotonic()
+        hit = _TELEMETRY_CACHE.get(key)
+        if hit and (now - hit[0]) < _CACHE_TTL_SEC:
+            return hit[1]
+        res = fn(symbol, locked_cap_ratio)
+        _TELEMETRY_CACHE[key] = (now, res)
+        return res
+    return wrapper
+
+@_cached_fetch
 def fetch_binance_live_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
     """Fetches real-time 24h market microstructure metrics from Binance public API (0 cost, no API key)."""
     url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={symbol}"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "JueshenAgent/3.2"})
-        with urllib.request.urlopen(req, timeout=4.0) as resp:
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
             data = json.loads(resp.read().decode("utf-8"))
 
         last_price = float(data["lastPrice"])
@@ -79,12 +96,13 @@ def fetch_binance_live_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: floa
         )
 
 
+@_cached_fetch
 def fetch_global_market_telemetry(symbol: str = "SPY", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
     """Fetches real-time quotes from Yahoo Finance v8 public chart API (0 cost, no API key)."""
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1d&interval=5m"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=4.0) as resp:
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         meta = payload["chart"]["result"][0]["meta"]
         last_price = float(meta.get("regularMarketPrice") or meta.get("previousClose"))
@@ -152,7 +170,7 @@ def fetch_multi_market_telemetry(symbol: str = "BTCUSDT", locked_cap_ratio: floa
         try:
             url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1d&interval=5m"
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
+            with urllib.request.urlopen(req, timeout=1.2) as resp:
                 meta = json.loads(resp.read().decode("utf-8"))["chart"]["result"][0]["meta"]
             last_p = float(meta.get("regularMarketPrice") or meta.get("previousClose"))
             ref_p = float(meta.get("chartPreviousClose") or meta.get("previousClose") or last_p)
