@@ -52,10 +52,21 @@ class ForensicAuditLogger:
         return lower.endswith((".db", ".sqlite", ".sqlite3"))
 
     def _init_sqlite(self, db_path: str) -> None:
-        parent = os.path.dirname(db_path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        import tempfile
+        for cand in (db_path, os.path.join(tempfile.gettempdir(), os.path.basename(db_path))):
+            try:
+                parent = os.path.dirname(cand)
+                if parent:
+                    os.makedirs(parent, exist_ok=True)
+                conn = sqlite3.connect(cand, timeout=15.0, check_same_thread=False)
+                conn.execute("PRAGMA journal_mode=WAL;")
+                self.persist_path = cand
+                self._conn = conn
+                break
+            except sqlite3.OperationalError:
+                continue
+        if self._conn is None:
+            return
         self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute("PRAGMA synchronous=NORMAL;")
         self._conn.execute(
@@ -164,7 +175,8 @@ class ForensicAuditLogger:
         if not self.persist_path:
             return
         if self._conn is not None:
-            self._conn.execute(
+            try:
+                self._conn.execute(
                 """
                 INSERT OR IGNORE INTO forensic_ledger (
                     record_index, timestamp_utc, event_type, venue,
@@ -185,7 +197,10 @@ class ForensicAuditLogger:
                     json.dumps(snapshot.executed_decision, allow_nan=False),
                 ),
             )
-            self._conn.commit()
+                self._conn.commit()
+            except sqlite3.OperationalError:
+                if self.persist_path:
+                    self._init_sqlite(self.persist_path)
             return
 
         parent = os.path.dirname(self.persist_path)

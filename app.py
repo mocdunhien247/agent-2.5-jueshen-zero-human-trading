@@ -337,11 +337,12 @@ with tab_live:
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", width='stretch')
         if reset_btn:
-            import os
-            for ext in ("", "-wal", "-shm"):
-                p_db = f"data/forensic_audit.db{ext}"
-                if os.path.exists(p_db):
-                    os.remove(p_db)
+            if getattr(st.session_state.engine.audit, "_conn", None) is not None:
+                try:
+                    st.session_state.engine.audit._conn.execute("DELETE FROM forensic_ledger;")
+                    st.session_state.engine.audit._conn.commit()
+                except Exception:
+                    pass
             st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
             st.session_state.engine.audit = ForensicAuditLogger(persist_path="data/forensic_audit.db")
             st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
