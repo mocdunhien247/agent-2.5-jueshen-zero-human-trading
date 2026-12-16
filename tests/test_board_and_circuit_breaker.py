@@ -148,6 +148,28 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertIn("MBB.VN", csv_text)
         self.assertIn("TOXIC_STREAK_HALT(3_CONSECUTIVE_BLOCKS)", csv_text)
 
+    def test_session_reporter_enriched_summary_keys(self):
+        from src.reporting.session_report import SessionReporter
+        rep = SessionReporter()
+        rep.add_record(
+            cycle_index=1, symbol="BTCUSDT", exchange="GLOBAL", match_price=95000.0,
+            bid_ask_imbalance=0.2, dist_to_ceiling_pct=3.0, dist_to_floor_pct=4.0,
+            trap_is_false_breakout=True, trap_score=0.7, breaker_tripped=False,
+            breaker_reason="", decision_status="APPROVED", executed_usd=250.0,
+        )
+        rep.add_record(
+            cycle_index=2, symbol="FPT.VN", exchange="HOSE", match_price=120.0,
+            bid_ask_imbalance=-0.1, dist_to_ceiling_pct=2.0, dist_to_floor_pct=5.0,
+            trap_is_false_breakout=False, trap_score=0.1, breaker_tripped=True,
+            breaker_reason="MAX_BLOCKS", decision_status="BLOCKED", executed_usd=0.0,
+        )
+        sm = rep.summary()
+        self.assertEqual(sm["cycles"], 2)
+        self.assertEqual(sm["false_breakout_count"], 1)
+        self.assertEqual(sm["breaker_trip_count"], 1)
+        self.assertEqual(sm["total_executed_usd"], 250.0)
+        self.assertAlmostEqual(sm["avg_imbalance"], 0.05, places=4)
+
 
 if __name__ == "__main__":
     unittest.main()
