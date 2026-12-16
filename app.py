@@ -169,6 +169,7 @@ with tab_live:
         )
         board_records = []
         hot_imb_symbols = []
+        state_counts = {"TRẦN": 0, "SÀN": 0, "TĂNG": 0, "GIẢM": 0, "TC": 0}
         for r in all_rows:
             if r.ceiling > 0 and r.match_price >= r.ceiling:
                 state_lbl = "TRẦN"
@@ -180,11 +181,12 @@ with tab_live:
                 state_lbl = "GIẢM"
             else:
                 state_lbl = "TC"
-            if state_filter != "Tất cả TT" and state_lbl != state_filter:
-                continue
             imb_pct = round(r.bid_ask_imbalance() * 100.0, 2)
             if abs(imb_pct) >= 15.0:
                 hot_imb_symbols.append(f"{r.symbol} ({imb_pct:+.1f}%)")
+            if state_filter != "Tất cả TT" and state_lbl != state_filter:
+                continue
+            state_counts[state_lbl] = state_counts.get(state_lbl, 0) + 1
             diff_tc_pct = round(((r.match_price - r.tc) / r.tc) * 100.0, 2) if r.tc else 0.0
             board_records.append(
                 {
@@ -203,8 +205,15 @@ with tab_live:
                     "Tổng KL": r.total_vol,
                 }
             )
+        summary_note = (
+            f" | TRẦN:{state_counts['TRẦN']} SÀN:{state_counts['SÀN']} "
+            f"TĂNG:{state_counts['TĂNG']} GIẢM:{state_counts['GIẢM']}"
+        )
         hot_note = f" | Lệch cung/cầu mạnh: {', '.join(hot_imb_symbols)}" if hot_imb_symbols else ""
-        st.caption(f"BẢNG GIÁ THỊ TRƯỜNG ({len(board_records)}/{len(all_rows)} mã) — Đang chọn: {board_row.symbol}{hot_note}")
+        st.caption(
+            f"BẢNG GIÁ THỊ TRƯỜNG ({len(board_records)}/{len(all_rows)} mã) — "
+            f"Đang chọn: {board_row.symbol}{summary_note}{hot_note}"
+        )
         st.dataframe(
             board_records,
             width="stretch",
@@ -220,8 +229,8 @@ with tab_live:
                 key="quick_pick_board_symbol",
             )
             if picked_from_board != symbol:
-                symbol = picked_from_board
                 st.session_state["selected_symbol"] = picked_from_board
+                st.rerun()
         autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
