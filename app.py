@@ -469,6 +469,14 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
     eq_now = st.session_state.ledger.get_equity_summary(st.session_state.mark_prices)
     if st.session_state.session_reporter.records:
         st.subheader("BÁO CÁO PHIÊN & CHU KỲ (BREAKER + BẪY PHÁ VỠ GIẢ)")
+        rep_sum = st.session_state.session_reporter.summary()
+        st.caption(
+            f"Tổng chu kỳ: {rep_sum['total_cycles']} | "
+            f"Bẫy phá vỡ giả: {rep_sum['false_breakout_count']} | "
+            f"Breaker kích hoạt: {rep_sum['breaker_trip_count']} | "
+            f"Imb TB: {rep_sum['avg_imbalance']:+.4f} | "
+            f"Đã khớp: ${rep_sum['total_executed_usd']:,.2f}"
+        )
         rep_rows = st.session_state.session_reporter.to_rows()
         st.dataframe(rep_rows, width='stretch', hide_index=True)
         col_dl1, col_dl2 = st.columns(2)
