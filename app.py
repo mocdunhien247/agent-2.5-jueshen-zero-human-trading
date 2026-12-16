@@ -495,7 +495,6 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
             st.success(f"**{mode_tag}** | Venue: `{venue_tag}` | SHA-256 Chain: **{c_msg}** | Head: `{head_hash[:12]}...`")
         else:
             st.error(f"🚨 **FORENSIC TAMPER ALERT:** {c_msg}")
-    with c2:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("PORTFOLIO EQUITY", f"${eq_now['total_equity_usd']:,.2f}", f"{eq_now['net_return_pct']}%")
         m2.metric("AVAILABLE CASH", f"${eq_now['cash_usd']:,.0f}", f"Pos: ${eq_now['position_value_usd']:,.0f}")
