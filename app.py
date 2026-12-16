@@ -162,26 +162,53 @@ with tab_live:
         elif board_filter == "Global / Khác":
             all_rows = [r for r in all_rows if not r.symbol.endswith(".VN")]
         st.caption(f"BẢNG GIÁ THỊ TRƯỜNG ({len(all_rows)} mã) — Đang chọn: {board_row.symbol}")
-        st.dataframe(
-            [
+        board_records = []
+        for r in all_rows:
+            if r.ceiling > 0 and r.match_price >= r.ceiling:
+                state_lbl = "TRẦN"
+            elif r.floor > 0 and r.match_price <= r.floor:
+                state_lbl = "SÀN"
+            elif r.match_price > r.tc:
+                state_lbl = "TĂNG"
+            elif r.match_price < r.tc:
+                state_lbl = "GIẢM"
+            else:
+                state_lbl = "TC"
+            diff_tc_pct = round(((r.match_price - r.tc) / r.tc) * 100.0, 2) if r.tc else 0.0
+            board_records.append(
                 {
                     "Mã": ("▶ " + r.symbol) if r.symbol == board_row.symbol else r.symbol,
+                    "TT": state_lbl,
                     "Sàn": r.exchange,
                     "TC": r.tc,
                     "Trần": r.ceiling,
                     "Sàn giá": r.floor,
                     "Giá 1 Mua": r.bids[0].price if r.bids else r.match_price,
                     "Khớp": r.match_price,
+                    "Lệch TC %": diff_tc_pct,
                     "%": r.pct_change,
                     "Giá 1 Bán": r.asks[0].price if r.asks else r.match_price,
                     "Imb %": round(r.bid_ask_imbalance() * 100.0, 2),
                     "Tổng KL": r.total_vol,
                 }
-                for r in all_rows
-            ],
+            )
+        st.dataframe(
+            board_records,
             width="stretch",
             hide_index=True,
         )
+        if all_rows:
+            board_symbols = [r.symbol for r in all_rows]
+            cur_idx = board_symbols.index(symbol) if symbol in board_symbols else 0
+            picked_from_board = st.selectbox(
+                "Chọn nhanh mã trên bảng giá",
+                board_symbols,
+                index=cur_idx,
+                key="quick_pick_board_symbol",
+            )
+            if picked_from_board != symbol:
+                symbol = picked_from_board
+                st.session_state["selected_symbol"] = picked_from_board
         autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
