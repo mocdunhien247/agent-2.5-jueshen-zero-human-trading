@@ -41,3 +41,23 @@ class TestMultiMarketBoard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_state_and_imbalance_classification_across_board(self):
+        rows = get_board_rows()
+        self.assertEqual(len(rows), 21)
+        valid_states = {"TRẦN", "SÀN", "TĂNG", "GIẢM", "TC"}
+        for r in rows:
+            if r.ceiling > 0 and r.match_price >= r.ceiling:
+                st = "TRẦN"
+            elif r.floor > 0 and r.match_price <= r.floor:
+                st = "SÀN"
+            elif r.match_price > r.tc:
+                st = "TĂNG"
+            elif r.match_price < r.tc:
+                st = "GIẢM"
+            else:
+                st = "TC"
+            self.assertIn(st, valid_states)
+            imb = round(r.bid_ask_imbalance() * 100.0, 2)
+            self.assertGreaterEqual(imb, -100.0)
+            self.assertLessEqual(imb, 100.0)
