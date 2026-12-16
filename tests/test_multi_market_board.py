@@ -110,3 +110,18 @@ if __name__ == "__main__":
         self.assertIn("by_venue", res)
         self.assertEqual(set(res["by_venue"].keys()), {"HOSE_VN30", "TSE_ASIA", "BINANCE_CRYPTO"})
         self.assertEqual(res["by_venue"]["TSE_ASIA"]["diverged"], 1)
+
+    def test_ui_time_travel_replay_controls_render_cleanly(self):
+        from streamlit.testing.v1 import AppTest
+
+        at = AppTest.from_file("app.py", default_timeout=20.0)
+        at.run()
+        self.assertFalse(at.exception)
+        if at.slider:
+            at.slider[0].set_value(0.60)
+            at.run()
+            self.assertFalse(at.exception)
+        if at.checkbox:
+            at.checkbox[0].check()
+            at.run()
+            self.assertFalse(at.exception)
