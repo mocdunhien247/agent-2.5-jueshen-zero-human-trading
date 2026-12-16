@@ -103,25 +103,36 @@ class ForensicAuditLogger:
                 self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
                 start_idx = 0
             cur = self._conn.execute(
-                "SELECT record_index, timestamp_utc, event_type, venue, record_hash_sha256, prev_hash_sha256, telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json FROM forensic_ledger WHERE record_index >= ? ORDER BY record_index ASC",
-                (start_idx,),
+                "SELECT record_index, timestamp_utc, event_type, venue, record_hash_sha256, prev_hash_sha256, telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json FROM forensic_ledger ORDER BY record_index ASC"
             )
-            for row in cur.fetchall():
-                if row[5] != self._last_hash:
-                    # Tu dong lam sach neu DB cu tren Cloud bi dut chuoi do xung dot phien
-                    self._conn.execute("DELETE FROM forensic_ledger;")
-                    self._conn.commit()
-                    self.records = []
-                    self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
-                    return
+            all_rows = cur.fetchall()
+            chain_ok = True
+            expected_hash = "GENESIS_BLOCK_JUSHEN_V4"
+            for exp_idx, r in enumerate(all_rows):
+                if r[0] != exp_idx or r[5] != expected_hash:
+                    chain_ok = False
+                    break
+                expected_hash = r[4]
+            if not chain_ok:
+                self._conn.execute("DELETE FROM forensic_ledger;")
+                self._conn.commit()
+                self.records = []
+                self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
+                return
+            rebuilt_records: List[ForensicSnapshot] = []
+            rebuilt_hash = "GENESIS_BLOCK_JUSHEN_V4"
+            for row in all_rows:
                 snap = ForensicSnapshot(
                     record_index=row[0], timestamp_utc=row[1], event_type=row[2], venue=row[3],
                     record_hash_sha256=row[4], prev_hash_sha256=row[5],
                     telemetry=json.loads(row[6]), safe_envelope=json.loads(row[7]),
                     ai_proposal=json.loads(row[8]), executed_decision=json.loads(row[9]),
                 )
-                self.records.append(snap)
-                self._last_hash = snap.record_hash_sha256
+                rebuilt_records.append(snap)
+                rebuilt_hash = snap.record_hash_sha256
+            self.records = rebuilt_records
+            self._last_hash = rebuilt_hash
+            return
         except sqlite3.OperationalError:
             pass
 
