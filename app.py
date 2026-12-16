@@ -251,17 +251,34 @@ with tab_live:
             width="stretch",
             hide_index=True,
         )
+        market_profiles = {
+            "Tất cả": "Tất cả thị trường — hiển thị đầy đủ mã nội địa & quốc tế theo đúng quy tắc từng sàn.",
+            "Việt Nam (.VN)": "Việt Nam (HOSE/HNX/UPCOM): Phiên ATO/Liên tục/ATC, bước giá theo bậc HOSE/VN30, lô chẵn 100 / lô lẻ 1+ CP, biên độ trần/sàn.",
+            "Mỹ (US)": "Mỹ (NYSE/NASDAQ): Phiên chính + Pre/After-market, đơn vị USD, khớp lô 1+ CP, không áp trần/sàn cứng kiểu HOSE.",
+            "Châu Á (JP/KR/HK)": "Châu Á (JP/KR/HK): Quy ước phiên & đơn vị tiền tệ khu vực (JPY/KRW/HKD), bước giá theo đặc thù từng sàn châu Á.",
+            "Crypto (24/7)": "Crypto / Toàn cầu: Khớp lệnh 24/7 (CONTINUOUS), bước giá/số thập phân linh hoạt theo cặp tài sản, không chia ATO/ATC.",
+        }
         board_filter = st.radio(
-            "Nhóm mã trên bảng giá",
-            ["Tất cả", "VN (.VN)", "Global / Khác"],
+            "Thị trường / Quốc gia trên bảng giá",
+            list(market_profiles.keys()),
             horizontal=True,
             key="market_board_filter",
         )
+        st.caption(f"Đặc thù thị trường: {market_profiles[board_filter]}")
         all_rows = get_board_rows()
-        if board_filter == "VN (.VN)":
-            all_rows = [r for r in all_rows if r.symbol.endswith(".VN")]
-        elif board_filter == "Global / Khác":
-            all_rows = [r for r in all_rows if not r.symbol.endswith(".VN")]
+
+        def _classify_market_group(sym: str) -> str:
+            u = (sym or "").upper()
+            if u.endswith(".VN"):
+                return "Việt Nam (.VN)"
+            if any(u.endswith(suf) for suf in (".T", ".KS", ".KQ", ".HK", ".SS", ".SZ")):
+                return "Châu Á (JP/KR/HK)"
+            if any(u.endswith(q) for q in ("USDT", "USDC", "BUSD", "FDUSD", "BTC", "ETH")) or "-USD" in u:
+                return "Crypto (24/7)"
+            return "Mỹ (US)"
+
+        if board_filter != "Tất cả":
+            all_rows = [r for r in all_rows if _classify_market_group(r.symbol) == board_filter]
         state_filter = st.radio(
             "Lọc trạng thái giá (TT)",
             ["Tất cả TT", "TRẦN", "SÀN", "TĂNG", "GIẢM", "TC"],
