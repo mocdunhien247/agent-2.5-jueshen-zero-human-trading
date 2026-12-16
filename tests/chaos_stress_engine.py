@@ -1,4 +1,7 @@
-from src.market_physics.market_spec import VN30_SPEC, CRYPTO_PERP_SPEC
+from src.market_physics.market_spec import VN30_SPEC, CRYPTO_PERP_SPEC, MarketSpec
+
+US_SPEC = MarketSpec("NYSE_NASDAQ", 1.0, 0.0, 120, 0.01, 5.0, False)
+ASIA_SPEC = MarketSpec("ASIA_JP_KR_HK", 2.0, 0.10, 80, 0.01, 8.0, False)
 from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
 from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
 from src.safety_gate.hysteresis_recovery import HysteresisRecoveryController
@@ -107,12 +110,16 @@ def run_chaos_simulation():
     from src.audit.chain_verifier import verify_forensic_chain
 
     snap_btc = fetch_global_market_telemetry("BTCUSDT", CRYPTO_PERP_SPEC)
-    snap_spy = fetch_global_market_telemetry("SPY", VN30_SPEC)
+    snap_spy = fetch_global_market_telemetry("SPY", US_SPEC)
+    snap_asia = fetch_global_market_telemetry("7203.T", ASIA_SPEC)
+    snap_vn = fetch_global_market_telemetry("FPT.VN", VN30_SPEC)
     chain_ok, chain_msg = verify_forensic_chain(__import__("json").loads(audit_log.export_json()))
 
     print(f"[6. Free Multi-Market Telemetry & Fallback Check]")
     print(f"  BTCUSDT Source  : {snap_btc.source} | Price=${snap_btc.last_price:,.2f}")
     print(f"  SPY Source      : {snap_spy.source} | Price=${snap_spy.last_price:,.2f}")
+    print(f"  7203.T Source   : {snap_asia.source} | Price=${snap_asia.last_price:,.2f}")
+    print(f"  FPT.VN Source   : {snap_vn.source} | Price=${snap_vn.last_price:,.2f}")
     print(f"[7. SHA-256 Forensic Chain Verification]")
     print(f"  Chain Status    : {chain_ok} ({chain_msg})")
     print(f"=== FORENSIC AUDIT LOG: {len(audit_log.records)} IMMUTABLE SNAPSHOTS CAPTURED ===")
