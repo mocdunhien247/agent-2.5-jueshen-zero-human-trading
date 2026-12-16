@@ -127,6 +127,34 @@ if __name__ == "__main__":
         )
         self.assertEqual(us_res["total_blocks_replayed"], 1)
 
+        from src.audit.forensic_logger import ForensicAuditLogger, verify_forensic_chain
+
+        audit_logger = ForensicAuditLogger()
+        for idx, (sym, venue, px) in enumerate(
+            [
+                ("FPT.VN", "HOSE_VN30", 125.0),
+                ("AAPL", "NYSE_NASDAQ", 245.0),
+                ("7203.T", "ASIA_JP_KR_HK", 2850.0),
+                ("BTCUSDT", "BINANCE_CRYPTO", 96500.0),
+            ],
+            start=1,
+        ):
+            audit_logger.record_decision(
+                cycle_id=idx,
+                symbol=sym,
+                venue=venue,
+                action="BUY",
+                proposed_size_usd=1000.0,
+                final_size_usd=1000.0,
+                status="APPROVED",
+                reason="OK",
+                telemetry={"reference_price": px},
+            )
+        chain_records = json.loads(audit_logger.export_json())
+        ok_chain, _ = verify_forensic_chain(chain_records)
+        self.assertTrue(ok_chain)
+        self.assertEqual(len(chain_records), 4)
+
     def test_ui_time_travel_replay_controls_render_cleanly(self):
         from streamlit.testing.v1 import AppTest
 

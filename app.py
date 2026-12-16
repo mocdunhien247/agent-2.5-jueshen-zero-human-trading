@@ -604,6 +604,12 @@ with tab_audit:
         st.success(f"Cryptographic Integrity Check: **{verify_msg}**")
     else:
         st.error(f"Alert: **{verify_msg}**")
+    venue_counts = {}
+    for rec in records:
+        v_key = str(rec.get("venue", "UNKNOWN"))
+        venue_counts[v_key] = venue_counts.get(v_key, 0) + 1
+    venue_summary = ", ".join(f"{k}: {v}" for k, v in venue_counts.items()) if venue_counts else "Chưa có bản ghi"
+    st.caption(f"Tổng bản ghi SHA-256: {len(records)} | Theo sàn: {venue_summary}")
     st.download_button("Download SHA-256 Audit Log (.json)", data=raw_json, file_name="jueshen_v4_audit.json", mime="application/json")
     st.json(records)
 
