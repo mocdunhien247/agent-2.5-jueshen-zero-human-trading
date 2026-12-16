@@ -190,7 +190,7 @@ tab_live, tab_bench, tab_stress, tab_audit, tab_replay = st.tabs([
 with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
-        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
+        symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "7203.T", "005930.KS", "0700.HK", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
         board_row = get_board_row(symbol)
         if board_row is None:
             ref_px = float(st.session_state.mark_prices.get(symbol, 100.0))
