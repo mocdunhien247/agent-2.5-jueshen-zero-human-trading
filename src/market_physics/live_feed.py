@@ -24,13 +24,19 @@ _TELEMETRY_CACHE: dict[tuple[str, float], tuple[float, LiveMarketSnapshot]] = {}
 _CACHE_TTL_SEC = 15.0
 
 def _cached_fetch(fn):
-    def wrapper(symbol: str = "BTCUSDT", locked_cap_ratio: float = 0.25) -> LiveMarketSnapshot:
-        key = (f"{fn.__name__}:{symbol.upper()}", round(locked_cap_ratio, 4))
+    def wrapper(symbol: str = "BTCUSDT", locked_cap_ratio=0.25) -> LiveMarketSnapshot:
+        if isinstance(locked_cap_ratio, (int, float)) and not isinstance(locked_cap_ratio, bool):
+            second_arg = float(locked_cap_ratio)
+            cache_second = round(second_arg, 4)
+        else:
+            second_arg = locked_cap_ratio
+            cache_second = getattr(locked_cap_ratio, "venue_name", repr(locked_cap_ratio))
+        key = (f"{fn.__name__}:{symbol.upper()}", cache_second)
         now = _time.monotonic()
         hit = _TELEMETRY_CACHE.get(key)
         if hit and (now - hit[0]) < _CACHE_TTL_SEC:
             return hit[1]
-        res = fn(symbol, locked_cap_ratio)
+        res = fn(symbol, second_arg)
         _TELEMETRY_CACHE[key] = (now, res)
         return res
     return wrapper
