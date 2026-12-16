@@ -237,6 +237,27 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
             self.assertTrue(is_valid, msg)
             self.assertIn("2 blocks", msg)
 
+    def test_counterfactual_time_travel_replay_from_sqlite_history(self):
+        import json, os, tempfile
+        from src.audit.forensic_logger import ForensicAuditLogger
+        from src.audit.counterfactual_replay import replay_forensic_history
+        from src.safety_gate.pre_action_verifier import MarketTelemetry, SafeActionEnvelope
+        from src.ai_policy.constrained_agent import AIProposal, ExecutedDecision
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_file = os.path.join(tmpdir, "history.db")
+            logger = ForensicAuditLogger(persist_path=db_file)
+            tel = MarketTelemetry(0.60, 0.10, 100000.0, 0.05, 0.05, 0.1, 0.01)
+            env = SafeActionEnvelope(["BUY", "HOLD"], 10000.0, "NOMINAL_VERIFIED", 0.01)
+            prop = AIProposal("BUY", 5000.0, 0.20)
+            dec = ExecutedDecision("BUY", 5000.0, "APPROVED", "OK")
+            logger.capture("CRYPTO_PERP", tel, env, prop, dec)
+            logger.close()
+            reloaded = ForensicAuditLogger(persist_path=db_file)
+            res = replay_forensic_history(json.loads(reloaded.export_json()), tau_ood=0.40)
+            reloaded.close()
+            self.assertEqual(res["total_blocks_replayed"], 1)
+            self.assertEqual(res["diverged_decisions"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

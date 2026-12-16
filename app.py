@@ -13,6 +13,8 @@ from src.engine.live_autonomous_engine import AutonomousJueshenEngine
 from src.ledger.portfolio_ledger import PortfolioLedger
 from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
+from src.audit.forensic_logger import ForensicAuditLogger
+from src.audit.counterfactual_replay import replay_forensic_history
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 from src.reporting.session_report import SessionReporter
 from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_hose_session_phase, get_board_rows, get_board_row
@@ -66,6 +68,7 @@ st.markdown("""
 
 if "engine" not in st.session_state:
     st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
+    st.session_state.engine.audit = ForensicAuditLogger(persist_path="data/forensic_audit.db")
 if "ledger" not in st.session_state:
     st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
 if "breaker" not in st.session_state:
@@ -79,11 +82,12 @@ if "live_logs" not in st.session_state:
 if "mark_prices" not in st.session_state:
     st.session_state.mark_prices = {}
 
-tab_live, tab_bench, tab_stress, tab_audit = st.tabs([
+tab_live, tab_bench, tab_stress, tab_audit, tab_replay = st.tabs([
     "📊 LIVE QUANT TERMINAL",
     "⚡ MICROSECOND BENCHMARK",
     "🧪 CHAOS STRESS SIMULATOR",
     "🔐 SHA-256 FORENSIC LEDGER",
+    "⏳ TIME-TRAVEL REPLAY",
 ])
 
 with tab_live:
@@ -236,7 +240,13 @@ with tab_live:
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", width='stretch')
         if reset_btn:
+            import os
+            for ext in ("", "-wal", "-shm"):
+                p_db = f"data/forensic_audit.db{ext}"
+                if os.path.exists(p_db):
+                    os.remove(p_db)
             st.session_state.engine = AutonomousJueshenEngine(initial_capital_usd=100_000.0)
+            st.session_state.engine.audit = ForensicAuditLogger(persist_path="data/forensic_audit.db")
             st.session_state.ledger = PortfolioLedger(initial_cash_usd=100_000.0)
             st.session_state.breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=250_000.0)
             st.session_state.live_logs = []
@@ -415,3 +425,46 @@ with tab_audit:
         st.error(f"Alert: **{verify_msg}**")
     st.download_button("Download SHA-256 Audit Log (.json)", data=raw_json, file_name="jueshen_v4_audit.json", mime="application/json")
     st.json(records)
+
+with tab_replay:
+    st.subheader("⏳ DETERMINISTIC TIME-TRAVEL & COUNTERFACTUAL SIMULATOR")
+    st.caption("Bộ nhớ lịch sử bền vững SQLite WAL: Tự động ghi nhớ mọi block SHA-256 qua các lần khởi động và cho phép tua ngược mô phỏng 'What-If'.")
+    hist_records = json.loads(st.session_state.engine.audit.export_json())
+    rc1, rc2, rc3, rc4 = st.columns(4)
+    cf_ood = rc1.slider("Giả định Tau OOD", 0.10, 1.00, 0.55, 0.05, key="cf_ood")
+    cf_spoof = rc2.slider("Giả định Tau Spoof", 0.10, 1.00, 0.50, 0.05, key="cf_spoof")
+    cf_uq = rc3.slider("Giả định Max UQ", 0.05, 0.80, 0.25, 0.05, key="cf_uq")
+    cf_auc = rc4.checkbox("Khóa phiên ATO/ATC HOSE", value=True, key="cf_auc")
+
+    cf_res = replay_forensic_history(
+        hist_records,
+        tau_ood=cf_ood,
+        tau_spoof=cf_spoof,
+        max_allowed_uq=cf_uq,
+        block_periodic_auctions=cf_auc,
+    )
+    rm1, rm2, rm3, rm4 = st.columns(4)
+    rm1.metric("LỊCH SỬ ĐÃ NHỚ (SQLITE)", f"{cf_res['total_blocks_replayed']} blocks")
+    rm2.metric("QUYẾT ĐỊNH ĐẢO CHIỀU", f"{cf_res['diverged_decisions']} lệnh")
+    rm3.metric("VỐN DUYỆT THỰC TẾ", f"${cf_res['original_approved_usd']:,.2f}")
+    rm4.metric("VỐN DUYỆT GIẢ ĐỊNH", f"${cf_res['replayed_approved_usd']:,.2f}", f"{cf_res['capital_delta_usd']:+,.2f}$")
+
+    if cf_res["diffs"]:
+        st.dataframe(
+            [
+                {
+                    "Block #": d.record_index,
+                    "Thời gian (UTC)": d.timestamp_utc,
+                    "Sàn": d.venue,
+                    "Thực tế": f"{d.original_status} (${d.original_size_usd:,.0f})",
+                    "Giả định": f"{d.replayed_status} (${d.replayed_size_usd:,.0f})",
+                    "Biến đổi": "⚠️ ĐẢO CHIỀU" if d.diverged else "✓ GIỮ NGUYÊN",
+                    "Lý do giả định": d.replayed_reason,
+                }
+                for d in reversed(cf_res["diffs"])
+            ],
+            width="stretch",
+            hide_index=True,
+        )
+    else:
+        st.info("Chưa có dữ liệu lịch sử trong SQLite WAL. Hãy chạy vài tick ở tab LIVE QUANT TERMINAL để hệ thống ghi nhớ lịch sử.")
