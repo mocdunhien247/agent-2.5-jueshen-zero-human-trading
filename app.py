@@ -3,7 +3,7 @@ import statistics
 import time
 import pandas as pd
 import streamlit as st
-from src.market_physics.market_spec import VN30_SPEC, CRYPTO_PERP_SPEC
+from src.market_physics.market_spec import MarketSpec, VN30_SPEC, CRYPTO_PERP_SPEC
 from src.market_physics.live_feed import fetch_multi_market_telemetry, LiveMarketSnapshot
 from src.safety_gate.pre_action_verifier import PreActionGate, MarketTelemetry
 from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
@@ -252,11 +252,36 @@ with tab_live:
             hide_index=True,
         )
         market_profiles = {
-            "Tất cả": "Tất cả thị trường — hiển thị đầy đủ mã nội địa & quốc tế theo đúng quy tắc từng sàn.",
-            "Việt Nam (.VN)": "Việt Nam (HOSE/HNX/UPCOM): Phiên ATO/Liên tục/ATC, bước giá theo bậc HOSE/VN30, lô chẵn 100 / lô lẻ 1+ CP, biên độ trần/sàn.",
-            "Mỹ (US)": "Mỹ (NYSE/NASDAQ): Phiên chính + Pre/After-market, đơn vị USD, khớp lô 1+ CP, không áp trần/sàn cứng kiểu HOSE.",
-            "Châu Á (JP/KR/HK)": "Châu Á (JP/KR/HK): Quy ước phiên & đơn vị tiền tệ khu vực (JPY/KRW/HKD), bước giá theo đặc thù từng sàn châu Á.",
-            "Crypto (24/7)": "Crypto / Toàn cầu: Khớp lệnh 24/7 (CONTINUOUS), bước giá/số thập phân linh hoạt theo cặp tài sản, không chia ATO/ATC.",
+            "Tất cả": {
+                "desc": "Tất cả thị trường — hiển thị đầy đủ mã nội địa & quốc tế theo đúng quy tắc từng sàn.",
+                "has_hard_limit": True,
+                "unit": "Đa tiền tệ",
+                "session": "Đa phiên",
+            },
+            "Việt Nam (.VN)": {
+                "desc": "Việt Nam (HOSE/HNX/UPCOM): Phiên ATO/Liên tục/ATC, lô chẵn 100 / lô lẻ 1+ CP, bước giá theo bậc & biên trần/sàn.",
+                "has_hard_limit": True,
+                "unit": "VND",
+                "session": "ATO / Liên tục / ATC",
+            },
+            "Mỹ (US)": {
+                "desc": "Mỹ (NYSE/NASDAQ): Phiên chính + Pre/After-market, đơn vị USD, lô 1+ CP, không áp trần/sàn cứng kiểu HOSE.",
+                "has_hard_limit": False,
+                "unit": "USD",
+                "session": "Regular + Pre/After",
+            },
+            "Châu Á (JP/KR/HK)": {
+                "desc": "Châu Á (JP/KR/HK): Quy ước phiên & tiền tệ khu vực (JPY/KRW/HKD), bước giá theo đặc thù từng sàn.",
+                "has_hard_limit": True,
+                "unit": "JPY/KRW/HKD",
+                "session": "Phiên Á theo sàn",
+            },
+            "Crypto (24/7)": {
+                "desc": "Crypto / Toàn cầu: Khớp lệnh 24/7 (CONTINUOUS), bước giá thập phân linh hoạt theo cặp tài sản, không chia ATO/ATC.",
+                "has_hard_limit": False,
+                "unit": "USDT/USD",
+                "session": "24/7 CONTINUOUS",
+            },
         }
         board_filter = st.radio(
             "Thị trường / Quốc gia trên bảng giá",
@@ -264,7 +289,8 @@ with tab_live:
             horizontal=True,
             key="market_board_filter",
         )
-        st.caption(f"Đặc thù thị trường: {market_profiles[board_filter]}")
+        prof = market_profiles[board_filter]
+        st.caption(f"Đặc thù thị trường: {prof['desc']} | Đơn vị: {prof['unit']} | Phiên: {prof['session']}")
         all_rows = get_board_rows()
 
         def _classify_market_group(sym: str) -> str:
@@ -279,19 +305,29 @@ with tab_live:
 
         if board_filter != "Tất cả":
             all_rows = [r for r in all_rows if _classify_market_group(r.symbol) == board_filter]
+            if all_rows and symbol not in [r.symbol for r in all_rows]:
+                st.session_state["selected_symbol"] = all_rows[0].symbol
+                st.rerun()
+
         state_filter = st.radio(
             "Lọc trạng thái giá (TT)",
             ["Tất cả TT", "TRẦN", "SÀN", "TĂNG", "GIẢM", "TC"],
             horizontal=True,
             key="market_board_state_filter",
         )
+        if not prof["has_hard_limit"] and state_filter in ("TRẦN", "SÀN"):
+            st.info(
+                f"Thị trường **{board_filter}** không áp dụng biên độ TRẦN/SÀN cứng kiểu HOSE. "
+                "Hãy chọn **Tất cả TT**, **TĂNG**, **GIẢM** hoặc **TC** để xem đầy đủ mã."
+            )
+
         board_records = []
         hot_imb_symbols = []
         state_counts = {"TRẦN": 0, "SÀN": 0, "TĂNG": 0, "GIẢM": 0, "TC": 0}
         for r in all_rows:
-            if r.ceiling > 0 and r.match_price >= r.ceiling:
+            if prof["has_hard_limit"] and r.ceiling > 0 and r.match_price >= r.ceiling:
                 state_lbl = "TRẦN"
-            elif r.floor > 0 and r.match_price <= r.floor:
+            elif prof["has_hard_limit"] and r.floor > 0 and r.match_price <= r.floor:
                 state_lbl = "SÀN"
             elif r.match_price > r.tc:
                 state_lbl = "TĂNG"
@@ -312,8 +348,8 @@ with tab_live:
                     "TT": state_lbl,
                     "Sàn": r.exchange,
                     "TC": r.tc,
-                    "Trần": r.ceiling,
-                    "Sàn giá": r.floor,
+                    "Trần": r.ceiling if prof["has_hard_limit"] else "-",
+                    "Sàn giá": r.floor if prof["has_hard_limit"] else "-",
                     "Giá 1 Mua": r.bids[0].price if r.bids else r.match_price,
                     "Khớp": r.match_price,
                     "Lệch TC %": diff_tc_pct,
@@ -325,7 +361,7 @@ with tab_live:
             )
         summary_note = (
             f" | TRẦN:{state_counts['TRẦN']} SÀN:{state_counts['SÀN']} "
-            f"TĂNG:{state_counts['TĂNG']} GIẢM:{state_counts['GIẢM']}"
+            f"TĂNG:{state_counts['TĂNG']} GIẢM:{state_counts['GIẢM']} TC:{state_counts['TC']}"
         )
         hot_note = f" | Lệch cung/cầu mạnh: {', '.join(hot_imb_symbols)}" if hot_imb_symbols else ""
         st.caption(
@@ -369,7 +405,19 @@ with tab_live:
             st.rerun()
 
     ticks_to_run = 5 if batch_btn else (1 if (autopilot_btn or exec_btn or not st.session_state.live_logs) else 0)
-    active_spec = VN30_SPEC if symbol.endswith(".VN") else CRYPTO_PERP_SPEC
+US_EQUITY_SPEC = MarketSpec("NYSE_NASDAQ", 1.0, 0.0, 120, 0.01, 5.0, False)
+ASIA_EQUITY_SPEC = MarketSpec("ASIA_JP_KR_HK", 2.0, 0.10, 80, 0.01, 8.0, False)
+def _resolve_active_spec(sym: str) -> MarketSpec:
+    u = (sym or "").upper()
+    if u.endswith(".VN"):
+        return VN30_SPEC
+    if any(u.endswith(suf) for suf in (".T", ".KS", ".KQ", ".HK", ".SS", ".SZ")):
+        return ASIA_EQUITY_SPEC
+    if any(u.endswith(q) for q in ("USDT", "USDC", "BUSD", "FDUSD", "BTC", "ETH")) or "-USD" in u:
+        return CRYPTO_PERP_SPEC
+    return US_EQUITY_SPEC
+
+    active_spec = _resolve_active_spec(symbol)
     for _ in range(ticks_to_run):
         t_start = time.perf_counter_ns()
         mkt = fetch_multi_market_telemetry(symbol=symbol)
