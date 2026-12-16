@@ -99,11 +99,34 @@ def replay_forensic_history(
             )
         )
 
+    venue_stats: Dict[str, Dict[str, Any]] = {}
+    for d in diffs:
+        row = venue_stats.setdefault(
+            d.venue,
+            {
+                "venue": d.venue,
+                "blocks": 0,
+                "diverged": 0,
+                "original_approved_usd": 0.0,
+                "replayed_approved_usd": 0.0,
+                "capital_delta_usd": 0.0,
+            },
+        )
+        row["blocks"] += 1
+        if d.diverged:
+            row["diverged"] += 1
+        if d.original_status == "APPROVED":
+            row["original_approved_usd"] = round(row["original_approved_usd"] + d.original_size_usd, 2)
+        if d.replayed_status == "APPROVED":
+            row["replayed_approved_usd"] = round(row["replayed_approved_usd"] + d.replayed_size_usd, 2)
+        row["capital_delta_usd"] = round(row["replayed_approved_usd"] - row["original_approved_usd"], 2)
+
     return {
         "total_blocks_replayed": len(records),
         "diverged_decisions": diverged_count,
         "original_approved_usd": round(orig_approved_usd, 2),
         "replayed_approved_usd": round(replay_approved_usd, 2),
         "capital_delta_usd": round(replay_approved_usd - orig_approved_usd, 2),
+        "by_venue": venue_stats,
         "diffs": diffs,
     }

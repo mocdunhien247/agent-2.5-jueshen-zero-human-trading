@@ -622,6 +622,24 @@ with tab_replay:
     rm3.metric("VỐN DUYỆT THỰC TẾ", f"${cf_res['original_approved_usd']:,.2f}")
     rm4.metric("VỐN DUYỆT GIẢ ĐỊNH", f"${cf_res['replayed_approved_usd']:,.2f}", f"{cf_res['capital_delta_usd']:+,.2f}$")
 
+    if cf_res.get("by_venue"):
+        st.caption("Tổng hợp mô phỏng theo từng sàn / thị trường")
+        st.dataframe(
+            [
+                {
+                    "Sàn": v["venue"],
+                    "Số block": v["blocks"],
+                    "Đảo chiều": v["diverged"],
+                    "Vốn gốc ($)": f"{v['original_approved_usd']:,.2f}",
+                    "Vốn giả định ($)": f"{v['replayed_approved_usd']:,.2f}",
+                    "Chênh lệch ($)": f"{v['capital_delta_usd']:+,.2f}",
+                }
+                for v in cf_res["by_venue"].values()
+            ],
+            width="stretch",
+            hide_index=True,
+        )
+
     if cf_res["diffs"]:
         st.dataframe(
             [

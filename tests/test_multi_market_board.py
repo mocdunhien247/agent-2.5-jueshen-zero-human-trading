@@ -107,3 +107,6 @@ if __name__ == "__main__":
         self.assertAlmostEqual(res["original_approved_usd"], 3000.0)
         self.assertAlmostEqual(res["replayed_approved_usd"], 1000.0)
         self.assertAlmostEqual(res["capital_delta_usd"], -2000.0)
+        self.assertIn("by_venue", res)
+        self.assertEqual(set(res["by_venue"].keys()), {"HOSE_VN30", "TSE_ASIA", "BINANCE_CRYPTO"})
+        self.assertEqual(res["by_venue"]["TSE_ASIA"]["diverged"], 1)
