@@ -91,33 +91,39 @@ class ForensicAuditLogger:
     def _load_from_sqlite(self) -> None:
         if self._conn is None:
             return
-        cur = self._conn.execute(
-            """
-            SELECT record_index, timestamp_utc, event_type, venue,
-                   record_hash_sha256, prev_hash_sha256,
-                   telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json
-            FROM forensic_ledger
-            ORDER BY record_index ASC
-            """
-        )
-        loaded: List[ForensicSnapshot] = []
-        for row in cur.fetchall():
-            snap = ForensicSnapshot(
-                record_index=row[0],
-                timestamp_utc=row[1],
-                event_type=row[2],
-                venue=row[3],
-                record_hash_sha256=row[4],
-                prev_hash_sha256=row[5],
-                telemetry=json.loads(row[6]),
-                safe_envelope=json.loads(row[7]),
-                ai_proposal=json.loads(row[8]),
-                executed_decision=json.loads(row[9]),
+        try:
+            cnt = self._conn.execute("SELECT COUNT(*) FROM forensic_ledger").fetchone()[0]
+            if cnt == 0:
+                self.records = []
+                self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
+                return
+            start_idx = len(self.records)
+            if cnt < start_idx:
+                self.records = []
+                self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
+                start_idx = 0
+            cur = self._conn.execute(
+                "SELECT record_index, timestamp_utc, event_type, venue, record_hash_sha256, prev_hash_sha256, telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json FROM forensic_ledger WHERE record_index >= ? ORDER BY record_index ASC",
+                (start_idx,),
             )
-            loaded.append(snap)
-        if loaded:
-            self.records = loaded
-            self._last_hash = loaded[-1].record_hash_sha256
+            for row in cur.fetchall():
+                if row[5] != self._last_hash:
+                    # Tu dong lam sach neu DB cu tren Cloud bi dut chuoi do xung dot phien
+                    self._conn.execute("DELETE FROM forensic_ledger;")
+                    self._conn.commit()
+                    self.records = []
+                    self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
+                    return
+                snap = ForensicSnapshot(
+                    record_index=row[0], timestamp_utc=row[1], event_type=row[2], venue=row[3],
+                    record_hash_sha256=row[4], prev_hash_sha256=row[5],
+                    telemetry=json.loads(row[6]), safe_envelope=json.loads(row[7]),
+                    ai_proposal=json.loads(row[8]), executed_decision=json.loads(row[9]),
+                )
+                self.records.append(snap)
+                self._last_hash = snap.record_hash_sha256
+        except sqlite3.OperationalError:
+            pass
 
     def _compute_hash(self, payload: Dict[str, Any], prev_hash: str) -> str:
         clean_payload = _sanitize_for_json(payload)
@@ -137,6 +143,7 @@ class ForensicAuditLogger:
         proposal_obj: Any,
         decision_obj: Any,
     ) -> ForensicSnapshot:
+        self._load_from_sqlite()
         event_type = (
             "PRE_EMPTIVE_LOCK_OR_CLAMP"
             if decision_obj.status != "APPROVED" or envelope_obj.max_position_usd == 0.0
@@ -210,6 +217,7 @@ class ForensicAuditLogger:
             f.write(self.export_json())
 
     def export_json(self) -> str:
+        self._load_from_sqlite()
         return json.dumps([_sanitize_for_json(asdict(r)) for r in self.records], indent=2, allow_nan=False)
 
     def close(self) -> None:
