@@ -384,6 +384,7 @@ with tab_live:
             )
             if picked_from_board != symbol:
                 st.session_state["selected_symbol"] = picked_from_board
+                st.toast(f"Đã chuyển mã sang {picked_from_board}")
                 st.rerun()
         autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
@@ -489,7 +490,7 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
         c_ok, c_msg = verify_forensic_chain(chain_recs)
         head_hash = chain_recs[-1]["record_hash_sha256"][:16] if chain_recs else "GENESIS"
         mode_tag = "🤖 ZERO-HUMAN AUTO-PILOT" if autopilot_btn else "⚡ STANDARD POLICY"
-        venue_tag = "HOSE_VN30 (±7%, T+2.5)" if symbol.endswith(".VN") else "CRYPTO_PERP (T+0)"
+        venue_tag = f"{active_spec.venue_name} (T+{active_spec.settlement_days:g})"
         if c_ok:
             st.success(f"**{mode_tag}** | Venue: `{venue_tag}` | SHA-256 Chain: **{c_msg}** | Head: `{head_hash[:12]}...`")
         else:
