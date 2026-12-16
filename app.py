@@ -25,30 +25,32 @@ st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="w
 import base64
 
 def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
+    import base64
     from pathlib import Path
+
     img_file = Path(image_rel_path)
-    if not img_file.exists():
+    if not img_file.exists() or img_file.stat().st_size == 0:
         return
     b64_img = base64.b64encode(img_file.read_bytes()).decode("ascii")
     st.markdown(
         f"""
         <style>
-        .stApp {{
-            background-image: linear-gradient(rgba(7, 13, 24, 0.72), rgba(7, 13, 24, 0.82)), url("data:image/jpeg;base64,{b64_img}");
+        [data-testid="stAppViewContainer"], .stApp {{
+            background-image: linear-gradient(rgba(7, 13, 24, 0.45), rgba(7, 13, 24, 0.58)), url("data:image/jpeg;base64,{b64_img}");
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
         }}
         [data-testid="stHeader"] {{
-            background: rgba(7, 13, 24, 0.55);
+            background: rgba(7, 13, 24, 0.45);
             backdrop-filter: blur(8px);
         }}
         [data-testid="stSidebar"] > div:first-child {{
-            background: rgba(9, 16, 30, 0.84);
+            background: rgba(9, 16, 30, 0.78);
             backdrop-filter: blur(10px);
         }}
         [data-testid="stDataFrame"], [data-testid="stMetric"], div[data-testid="stExpander"] {{
-            background: rgba(10, 18, 34, 0.78);
+            background: rgba(10, 18, 34, 0.72);
             border-radius: 10px;
         }}
         </style>
