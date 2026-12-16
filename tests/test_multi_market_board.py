@@ -61,3 +61,49 @@ if __name__ == "__main__":
             imb = round(r.bid_ask_imbalance() * 100.0, 2)
             self.assertGreaterEqual(imb, -100.0)
             self.assertLessEqual(imb, 100.0)
+
+    def test_counterfactual_replay_multi_market_summary_and_diffs(self):
+        from src.audit.forensic_logger import ForensicAuditLogger
+        from src.replay.counterfactual_engine import replay_forensic_history
+
+        empty_res = replay_forensic_history([])
+        self.assertEqual(empty_res["total_blocks_replayed"], 0)
+        self.assertEqual(empty_res["diverged_decisions"], 0)
+        self.assertEqual(empty_res["diffs"], [])
+
+        logger = ForensicAuditLogger()
+        for idx, (sym, venue, px, ood, spoof, uq, auc) in enumerate(
+            [
+                ("FPT.VN", "HOSE_VN30", 125.0, 0.15, 0.10, 0.08, False),
+                ("7203.T", "TSE_ASIA", 2850.0, 0.75, 0.20, 0.12, False),
+                ("BTCUSDT", "BINANCE_CRYPTO", 96500.0, 0.25, 0.70, 0.10, False),
+            ],
+            start=1,
+        ):
+            logger.record_decision(
+                cycle_id=idx,
+                symbol=sym,
+                venue=venue,
+                action="BUY",
+                proposed_size_usd=1000.0,
+                final_size_usd=1000.0,
+                status="APPROVED",
+                reason="OK",
+                telemetry={
+                    "ood_score": ood,
+                    "spoof_score": spoof,
+                    "uq_uncertainty": uq,
+                    "is_periodic_auction": auc,
+                    "reference_price": px,
+                },
+            )
+
+        import json
+        records = json.loads(logger.export_json())
+        res = replay_forensic_history(records, tau_ood=0.55, tau_spoof=0.50, max_allowed_uq=0.25, block_periodic_auctions=True)
+        self.assertEqual(res["total_blocks_replayed"], 3)
+        self.assertEqual(len(res["diffs"]), 3)
+        self.assertEqual(res["diverged_decisions"], 2)
+        self.assertAlmostEqual(res["original_approved_usd"], 3000.0)
+        self.assertAlmostEqual(res["replayed_approved_usd"], 1000.0)
+        self.assertAlmostEqual(res["capital_delta_usd"], -2000.0)
