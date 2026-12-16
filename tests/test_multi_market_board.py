@@ -125,3 +125,20 @@ if __name__ == "__main__":
             at.checkbox[0].check()
             at.run()
             self.assertFalse(at.exception)
+
+    def test_ui_stress_and_benchmark_controls_render_cleanly(self):
+        from streamlit.testing.v1 import AppTest
+
+        at = AppTest.from_file("app.py", default_timeout=20.0)
+        at.run()
+        self.assertFalse(at.exception)
+        if at.selectbox:
+            opts = at.selectbox[0].options
+            if len(opts) > 1:
+                at.selectbox[0].set_value(opts[1])
+                at.run()
+                self.assertFalse(at.exception)
+        if at.number_input:
+            at.number_input[0].set_value(at.number_input[0].value)
+            at.run()
+            self.assertFalse(at.exception)
