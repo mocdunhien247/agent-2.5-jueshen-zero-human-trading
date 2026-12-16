@@ -241,3 +241,53 @@ if __name__ == "__main__":
             at.number_input[0].set_value(at.number_input[0].value)
             at.run()
             self.assertFalse(at.exception)
+
+    def test_broker_breakout_hysteresis_alpha_engine_chain_router(self):
+        from src.ai_policy.alpha_scanner import AutonomousAlphaScanner
+        from src.audit.chain_verifier import verify_forensic_chain
+        from src.engine.live_autonomous_engine import AutonomousJueshenEngine
+        from src.execution.live_broker_bridge import LiveBrokerBridge
+        from src.execution.smart_order_router import SmartOrderRouter
+        from src.market_physics.false_breakout_detector import BreakoutSignals, evaluate_false_breakout
+        from src.market_physics.live_feed import fetch_multi_market_telemetry
+        from src.market_physics.market_spec import CRYPTO_PERP_SPEC, VN30_SPEC
+        from src.safety_gate.hysteresis_recovery import HysteresisRecoveryController
+        from src.safety_gate.pre_action_verifier import SafeActionEnvelope
+
+        bridge = LiveBrokerBridge()
+        self.assertEqual(bridge.submit_verified_order("BTCUSDT", "BUY", 0.0, 90_000.0).status, "REJECTED_BY_JUSHEN")
+        filled = bridge.submit_verified_order("BTCUSDT", "REDUCE_ONLY", 1_000.0, 90_000.0)
+        self.assertEqual(filled.broker_name, "JUESHEN_PAPER_LEDGER")
+        self.assertEqual(filled.status, "PAPER_LEDGER_FILLED")
+        self.assertEqual(filled.executed_usd, 1_000.0)
+
+        clean_a = evaluate_false_breakout(BreakoutSignals(0.02, 1.4, 0.1))
+        self.assertEqual(clean_a.regime, "CLEAN")
+        self.assertEqual(clean_a.scale_multiplier, 1.0)
+        lock_a = evaluate_false_breakout(BreakoutSignals(0.04, 0.2, 0.8, dist_to_ceiling_pct=0.005, session_phase="ATO"))
+        self.assertEqual(lock_a.regime, "FALSE_BREAKOUT_LOCK")
+        self.assertEqual(lock_a.scale_multiplier, 0.0)
+
+        hyst = HysteresisRecoveryController(unlock_ood_threshold=0.45, required_stable_ticks=2, canary_steps=(0.25, 1.0))
+        hyst.is_locked = True
+        env = SafeActionEnvelope(["BUY", "HOLD", "REDUCE_ONLY"], 10_000.0, "OK", 0.05)
+        self.assertEqual(hyst.apply_recovery_policy(env, 0.20).reason, "HYSTERESIS_COOLING (1/2)")
+        self.assertEqual(hyst.apply_recovery_policy(env, 0.20).max_position_usd, 2_500.0)
+
+        scanner = AutonomousAlphaScanner(base_capital_usd=20_000.0)
+        scan_rep = scanner.generate_proposal(fetch_multi_market_telemetry("BTCUSDT", locked_cap_ratio=0.25))
+        self.assertIsNotNone(scan_rep.proposal)
+
+        engine = AutonomousJueshenEngine(initial_capital_usd=50_000.0, max_allowed_uq=0.40)
+        cyc_vn = engine.run_cycle(VN30_SPEC, fetch_multi_market_telemetry("FPT.VN", locked_cap_ratio=0.25))
+        cyc_crypto = engine.run_cycle(CRYPTO_PERP_SPEC, fetch_multi_market_telemetry("BTCUSDT", locked_cap_ratio=0.25))
+        self.assertIsNotNone(cyc_vn.snapshot)
+        self.assertIsNotNone(cyc_crypto.snapshot)
+
+        ok_empty, _ = verify_forensic_chain([])
+        self.assertTrue(ok_empty)
+        router = SmartOrderRouter(min_slice_usd=10.0)
+        self.assertEqual(router.plan_execution(0.0, 100_000.0, 5.0).strategy, "NONE")
+        self.assertEqual(router.plan_execution(1_000.0, 100_000.0, 5.0).strategy, "DIRECT")
+        self.assertEqual(router.plan_execution(4_000.0, 100_000.0, 5.0).strategy, "TWAP")
+        self.assertEqual(router.plan_execution(10_000.0, 100_000.0, 5.0).strategy, "ICEBERG")
