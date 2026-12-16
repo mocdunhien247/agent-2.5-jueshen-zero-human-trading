@@ -151,3 +151,15 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_session_reporter_enriched_summary_keys(self):
+        from src.reporting.session_report import SessionReporter
+        rep = SessionReporter()
+        rep.add_record(1, "BTCUSDT", "GLOBAL", 95000.0, 0.2, 3.0, 4.0, True, 0.7, False, "", "APPROVED", 250.0)
+        rep.add_record(2, "FPT.VN", "HOSE", 120.0, -0.1, 2.0, 5.0, False, 0.1, True, "MAX_BLOCKS", "BLOCKED", 0.0)
+        sm = rep.summary()
+        self.assertEqual(sm["cycles"], 2)
+        self.assertEqual(sm["false_breakout_count"], 1)
+        self.assertEqual(sm["breaker_trip_count"], 1)
+        self.assertEqual(sm["total_executed_usd"], 250.0)
+        self.assertAlmostEqual(sm["avg_imbalance"], 0.05, places=4)
