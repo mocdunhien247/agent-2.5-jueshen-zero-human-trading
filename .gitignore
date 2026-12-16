@@ -226,3 +226,8 @@ __marimo__/
 audit_trail_log.json
 commercial_audit.json
 audit_autopilot_*.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

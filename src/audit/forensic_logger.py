@@ -2,9 +2,11 @@ import hashlib
 import json
 import math
 import os
+import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 
 @dataclass
 class ForensicSnapshot:
@@ -19,6 +21,7 @@ class ForensicSnapshot:
     ai_proposal: Dict[str, Any]
     executed_decision: Dict[str, Any]
 
+
 def _sanitize_for_json(obj: Any) -> Any:
     if isinstance(obj, float):
         return None if not math.isfinite(obj) else obj
@@ -28,13 +31,82 @@ def _sanitize_for_json(obj: Any) -> Any:
         return [_sanitize_for_json(v) for v in obj]
     return obj
 
+
 class ForensicAuditLogger:
-    """Captures RFC-8259 compliant hash-chained XAI Decision Traces & Forensic Snapshots."""
+    """Captures RFC-8259 compliant hash-chained XAI Decision Traces with O(1) SQLite WAL persistence."""
 
     def __init__(self, persist_path: Optional[str] = "audit_trail_log.json"):
         self.persist_path = persist_path
         self.records: List[ForensicSnapshot] = []
         self._last_hash = "GENESIS_BLOCK_JUSHEN_V4"
+        self._conn: Optional[sqlite3.Connection] = None
+
+        if self._is_sqlite_path(self.persist_path):
+            self._init_sqlite(self.persist_path)
+
+    @staticmethod
+    def _is_sqlite_path(path: Optional[str]) -> bool:
+        if not path:
+            return False
+        lower = path.lower()
+        return lower.endswith((".db", ".sqlite", ".sqlite3"))
+
+    def _init_sqlite(self, db_path: str) -> None:
+        parent = os.path.dirname(db_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        self._conn.execute("PRAGMA journal_mode=WAL;")
+        self._conn.execute("PRAGMA synchronous=NORMAL;")
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS forensic_ledger (
+                record_index INTEGER PRIMARY KEY,
+                timestamp_utc TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                venue TEXT NOT NULL,
+                record_hash_sha256 TEXT NOT NULL,
+                prev_hash_sha256 TEXT NOT NULL,
+                telemetry_json TEXT NOT NULL,
+                safe_envelope_json TEXT NOT NULL,
+                ai_proposal_json TEXT NOT NULL,
+                executed_decision_json TEXT NOT NULL
+            )
+            """
+        )
+        self._conn.commit()
+        self._load_from_sqlite()
+
+    def _load_from_sqlite(self) -> None:
+        if self._conn is None:
+            return
+        cur = self._conn.execute(
+            """
+            SELECT record_index, timestamp_utc, event_type, venue,
+                   record_hash_sha256, prev_hash_sha256,
+                   telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json
+            FROM forensic_ledger
+            ORDER BY record_index ASC
+            """
+        )
+        loaded: List[ForensicSnapshot] = []
+        for row in cur.fetchall():
+            snap = ForensicSnapshot(
+                record_index=row[0],
+                timestamp_utc=row[1],
+                event_type=row[2],
+                venue=row[3],
+                record_hash_sha256=row[4],
+                prev_hash_sha256=row[5],
+                telemetry=json.loads(row[6]),
+                safe_envelope=json.loads(row[7]),
+                ai_proposal=json.loads(row[8]),
+                executed_decision=json.loads(row[9]),
+            )
+            loaded.append(snap)
+        if loaded:
+            self.records = loaded
+            self._last_hash = loaded[-1].record_hash_sha256
 
     def _compute_hash(self, payload: Dict[str, Any], prev_hash: str) -> str:
         clean_payload = _sanitize_for_json(payload)
@@ -85,12 +157,37 @@ class ForensicAuditLogger:
         )
         self._last_hash = digest
         self.records.append(snapshot)
-        self._persist_to_disk()
+        self._persist_snapshot(snapshot)
         return snapshot
 
-    def _persist_to_disk(self) -> None:
+    def _persist_snapshot(self, snapshot: ForensicSnapshot) -> None:
         if not self.persist_path:
             return
+        if self._conn is not None:
+            self._conn.execute(
+                """
+                INSERT INTO forensic_ledger (
+                    record_index, timestamp_utc, event_type, venue,
+                    record_hash_sha256, prev_hash_sha256,
+                    telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    snapshot.record_index,
+                    snapshot.timestamp_utc,
+                    snapshot.event_type,
+                    snapshot.venue,
+                    snapshot.record_hash_sha256,
+                    snapshot.prev_hash_sha256,
+                    json.dumps(snapshot.telemetry, allow_nan=False),
+                    json.dumps(snapshot.safe_envelope, allow_nan=False),
+                    json.dumps(snapshot.ai_proposal, allow_nan=False),
+                    json.dumps(snapshot.executed_decision, allow_nan=False),
+                ),
+            )
+            self._conn.commit()
+            return
+
         parent = os.path.dirname(self.persist_path)
         if parent:
             os.makedirs(parent, exist_ok=True)
@@ -99,3 +196,8 @@ class ForensicAuditLogger:
 
     def export_json(self) -> str:
         return json.dumps([_sanitize_for_json(asdict(r)) for r in self.records], indent=2, allow_nan=False)
+
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None

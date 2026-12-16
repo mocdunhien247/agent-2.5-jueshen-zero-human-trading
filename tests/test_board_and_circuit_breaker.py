@@ -214,6 +214,29 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 15, 15, tzinfo=tz)), "CLOSED")
         self.assertEqual(get_hose_session_phase(datetime(2026, 12, 19, 10, 0, tzinfo=tz)), "CLOSED")
 
+    def test_sqlite_forensic_persistence_and_crash_recovery(self):
+        import json, os, tempfile
+        from src.audit.forensic_logger import ForensicAuditLogger
+        from src.audit.chain_verifier import verify_forensic_chain
+        from src.safety_gate.pre_action_verifier import MarketTelemetry, SafeActionEnvelope
+        from src.ai_policy.constrained_agent import AIProposal, ExecutedDecision
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_file = os.path.join(tmpdir, "audit_test.db")
+            logger1 = ForensicAuditLogger(persist_path=db_file)
+            tel = MarketTelemetry(0.1, 0.1, 50000.0, 0.05, 0.05, 0.1, 0.01)
+            env = SafeActionEnvelope(["BUY", "HOLD"], 10000.0, "NOMINAL_VERIFIED", 0.02)
+            prop = AIProposal("BUY", 5000.0, 0.15)
+            dec = ExecutedDecision("BUY", 5000.0, "APPROVED", "OK")
+            logger1.capture("HOSE_VN30", tel, env, prop, dec)
+            logger1.close()
+            logger2 = ForensicAuditLogger(persist_path=db_file)
+            self.assertEqual(len(logger2.records), 1)
+            logger2.capture("HOSE_VN30", tel, env, prop, dec)
+            is_valid, msg = verify_forensic_chain(json.loads(logger2.export_json()))
+            logger2.close()
+            self.assertTrue(is_valid, msg)
+            self.assertIn("2 blocks", msg)
+
 
 if __name__ == "__main__":
     unittest.main()
