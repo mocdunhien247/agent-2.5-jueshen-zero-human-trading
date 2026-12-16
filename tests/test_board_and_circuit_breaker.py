@@ -170,6 +170,17 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertEqual(sm["total_executed_usd"], 250.0)
         self.assertAlmostEqual(sm["avg_imbalance"], 0.05, places=4)
 
+    def test_hose_vn30_dynamic_tick_sizes(self):
+        from src.market_physics.market_spec import VN30_SPEC
+        self.assertEqual(VN30_SPEC.get_tick_size(8.5), 0.01)
+        self.assertEqual(VN30_SPEC.get_tick_size(25.4), 0.05)
+        self.assertEqual(VN30_SPEC.get_tick_size(120.0), 0.1)
+        self.assertEqual(VN30_SPEC.round_price(25.43), 25.45)
+        self.assertEqual(VN30_SPEC.round_price(25.43, mode="floor"), 25.4)
+        self.assertEqual(VN30_SPEC.round_price(120.14), 120.1)
+        self.assertTrue(VN30_SPEC.is_valid_tick(25.45))
+        self.assertFalse(VN30_SPEC.is_valid_tick(25.43))
+
 
 if __name__ == "__main__":
     unittest.main()

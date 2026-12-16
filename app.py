@@ -95,23 +95,24 @@ with tab_live:
             ref_px = float(st.session_state.mark_prices.get(symbol, 100.0))
             is_vn = symbol.endswith(".VN")
             band = 0.07 if is_vn else 0.05
-            ceil_px = round(ref_px * (1.0 + band), 2)
-            floor_px = round(ref_px * (1.0 - band), 2)
+            snap = (lambda px, m="nearest": VN30_SPEC.round_price(px, m)) if is_vn else (lambda px, m="nearest": round(px, 2))
+            ceil_px = snap(ref_px * (1.0 + band), "floor")
+            floor_px = snap(ref_px * (1.0 - band), "ceil")
             board_row = ElectronicBoardRow(
                 symbol=symbol,
                 exchange="HOSE" if is_vn else "GLOBAL",
-                tc=round(ref_px, 2),
+                tc=snap(ref_px),
                 ceiling=ceil_px,
                 floor=floor_px,
                 bids=[
-                    PriceLevel(round(ref_px * 0.998, 2), 45.0),
-                    PriceLevel(round(ref_px * 0.995, 2), 80.0),
-                    PriceLevel(round(ref_px * 0.992, 2), 120.0),
+                    PriceLevel(snap(ref_px * 0.998), 45.0),
+                    PriceLevel(snap(ref_px * 0.995), 80.0),
+                    PriceLevel(snap(ref_px * 0.992), 120.0),
                 ],
                 asks=[
-                    PriceLevel(round(ref_px * 1.002, 2), 40.0),
-                    PriceLevel(round(ref_px * 1.005, 2), 75.0),
-                    PriceLevel(round(ref_px * 1.008, 2), 110.0),
+                    PriceLevel(snap(ref_px * 1.002), 40.0),
+                    PriceLevel(snap(ref_px * 1.005), 75.0),
+                    PriceLevel(snap(ref_px * 1.008), 110.0),
                 ],
                 match_price=round(ref_px, 2),
                 match_vol=12.5,
