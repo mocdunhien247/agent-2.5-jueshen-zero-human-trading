@@ -178,6 +178,25 @@ if __name__ == "__main__":
         self.assertLess(state.total_portfolio_drawdown, guard.portfolio_dd_limit)
         self.assertLess(state.gross_exposure_ratio, guard.max_gross_exposure)
 
+        from src.ai_policy.constrained_agent import AIProposal, ConstrainedJueshenAgent
+        from src.safety_gate.pre_action_verifier import MarketTelemetry, PreActionGate
+
+        gate = PreActionGate()
+        env = gate.verify_and_bound(
+            MarketTelemetry(0.15, 0.10, 500_000.0, 0.05, 0.05, 0.25, 0.01),
+            VN30_SPEC,
+        )
+        agent = ConstrainedJueshenAgent(max_allowed_uq=0.35)
+        bad_prop = AIProposal("BUY", -500.0, 0.10)
+        bad_dec = agent.execute_within_envelope(bad_prop, env)
+        self.assertEqual(bad_dec.final_action, "HOLD")
+        self.assertEqual(bad_dec.final_size_usd, 0.0)
+
+        high_uq_prop = AIProposal("BUY", 5_000.0, 0.90)
+        high_uq_dec = agent.execute_within_envelope(high_uq_prop, env)
+        self.assertEqual(high_uq_dec.status, "BLOCKED_UNCERTAINTY")
+        self.assertEqual(high_uq_dec.final_action, "HOLD")
+
     def test_ui_time_travel_replay_controls_render_cleanly(self):
         from streamlit.testing.v1 import AppTest
 
