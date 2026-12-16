@@ -334,12 +334,12 @@ with tab_live:
                 state_lbl = "GIẢM"
             else:
                 state_lbl = "TC"
+            state_counts[state_lbl] = state_counts.get(state_lbl, 0) + 1
             imb_pct = round(r.bid_ask_imbalance() * 100.0, 2)
             if abs(imb_pct) >= 15.0:
                 hot_imb_symbols.append(f"{r.symbol} ({imb_pct:+.1f}%)")
             if state_filter != "Tất cả TT" and state_lbl != state_filter:
                 continue
-            state_counts[state_lbl] = state_counts.get(state_lbl, 0) + 1
             diff_tc_pct = round(((r.match_price - r.tc) / r.tc) * 100.0, 2) if r.tc else 0.0
             board_records.append(
                 {
