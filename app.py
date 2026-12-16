@@ -307,7 +307,6 @@ with tab_live:
             all_rows = [r for r in all_rows if _classify_market_group(r.symbol) == board_filter]
             if all_rows and symbol not in [r.symbol for r in all_rows]:
                 st.session_state["selected_symbol"] = all_rows[0].symbol
-                st.rerun()
 
         state_filter = st.radio(
             "Lọc trạng thái giá (TT)",
@@ -376,16 +375,19 @@ with tab_live:
         if all_rows:
             board_symbols = [r.symbol for r in all_rows]
             cur_idx = board_symbols.index(symbol) if symbol in board_symbols else 0
-            picked_from_board = st.selectbox(
+            def _on_quick_pick_change():
+                val = st.session_state.get("quick_pick_board_symbol")
+                if val and val != st.session_state.get("selected_symbol"):
+                    st.session_state["selected_symbol"] = val
+                    st.toast(f"Đã chuyển mã sang {val}")
+
+            st.selectbox(
                 "Chọn nhanh mã trên bảng giá",
                 board_symbols,
                 index=cur_idx,
                 key="quick_pick_board_symbol",
+                on_change=_on_quick_pick_change,
             )
-            if picked_from_board != symbol:
-                st.session_state["selected_symbol"] = picked_from_board
-                st.toast(f"Đã chuyển mã sang {picked_from_board}")
-                st.rerun()
         autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
         exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
         batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
