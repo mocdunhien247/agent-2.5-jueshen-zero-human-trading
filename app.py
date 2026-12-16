@@ -274,7 +274,7 @@ with tab_live:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("PORTFOLIO EQUITY", f"${eq_now['total_equity_usd']:,.2f}", f"{eq_now['net_return_pct']}%")
         m2.metric("AVAILABLE CASH", f"${eq_now['cash_usd']:,.0f}", f"Pos: ${eq_now['position_value_usd']:,.0f}")
-        m3.metric(f"{latest['Symbol']} SPOT", f"${latest['Price($)']:,.2f}", f"OOD: {latest['OOD']}")
+        m3.metric(f"{board_row.symbol} SPOT", f"${board_row.match_price:,.2f}", f"{board_row.pct_change:+.2f}% | OOD: {latest['OOD']}")
         m4.metric("FIREWALL LATENCY", f"{latest['Gate_us']} µs", latest["Status"])
 
     df = pd.DataFrame(st.session_state.live_logs)
@@ -358,6 +358,9 @@ with tab_audit:
     raw_json = st.session_state.engine.audit.export_json()
     records = json.loads(raw_json)
     is_valid, verify_msg = verify_forensic_chain(records)
-    st.success(f"Cryptographic Integrity Check: **{verify_msg}**") if is_valid else st.error(f"Alert: **{verify_msg}**")
+    if is_valid:
+        st.success(f"Cryptographic Integrity Check: **{verify_msg}**")
+    else:
+        st.error(f"Alert: **{verify_msg}**")
     st.download_button("Download SHA-256 Audit Log (.json)", data=raw_json, file_name="jueshen_v4_audit.json", mime="application/json")
     st.json(records)
