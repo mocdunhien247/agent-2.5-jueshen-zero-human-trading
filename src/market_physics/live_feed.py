@@ -150,7 +150,21 @@ def fetch_global_market_telemetry(symbol: str = "SPY", locked_cap_ratio: float =
             source="YAHOO_FINANCE_PUBLIC_API",
         )
     except Exception:
-        fallback_prices = {"SPY": 590.0, "QQQ": 510.0, "AAPL": 245.0, "GC=F": 2680.0}
+        fallback_prices = {
+            "SPY": 590.0,
+            "QQQ": 510.0,
+            "AAPL": 245.0,
+            "GC=F": 2680.0,
+            "BTCUSDT": 95000.0,
+            "ETHUSDT": 3400.0,
+            "SOLUSDT": 210.0,
+            "7203.T": 2850.0,
+            "005930.KS": 56000.0,
+            "0700.HK": 415.0,
+            "FPT.VN": 135.0,
+            "VNM.VN": 64.0,
+            "VCB.VN": 92.0,
+        }
         px = fallback_prices.get(symbol, 100.0)
         telemetry = MarketTelemetry(0.20, 0.10, 800_000.0, 0.05, 0.05, locked_cap_ratio, 0.01)
         portfolio = PortfolioRiskState(3, 0.34, 0.01, 0.40)
