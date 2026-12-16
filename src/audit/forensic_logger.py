@@ -157,7 +157,7 @@ class ForensicAuditLogger:
         self._load_from_sqlite()
         event_type = (
             "PRE_EMPTIVE_LOCK_OR_CLAMP"
-            if decision_obj.status != "APPROVED" or envelope_obj.max_position_usd == 0.0
+            if getattr(decision_obj, "status", None) != "APPROVED" or getattr(envelope_obj, "max_position_usd", None) == 0.0
             else "VERIFIED_EXECUTION"
         )
         ts = datetime.now(timezone.utc).isoformat()
