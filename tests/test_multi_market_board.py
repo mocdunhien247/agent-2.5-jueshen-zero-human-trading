@@ -155,6 +155,29 @@ if __name__ == "__main__":
         self.assertTrue(ok_chain)
         self.assertEqual(len(chain_records), 4)
 
+        from src.execution.smart_order_router import SmartOrderRouter
+        from src.safety_gate.contagion_guard import ContagionGuard, PortfolioRiskState
+
+        sor = SmartOrderRouter()
+        none_plan = sor.plan_execution(0.0, 100_000.0, 5.0)
+        self.assertEqual(none_plan.strategy, "NONE")
+        self.assertEqual(none_plan.slices, 0)
+
+        active_plan = sor.plan_execution(25_000.0, 250_000.0, 5.0)
+        self.assertGreaterEqual(active_plan.slices, 1)
+        self.assertGreater(active_plan.slice_size_usd, 0.0)
+
+        guard = ContagionGuard()
+        state = PortfolioRiskState(
+            active_positions_count=4,
+            cross_asset_correlation=0.35,
+            total_portfolio_drawdown=0.01,
+            gross_exposure_ratio=0.40,
+        )
+        self.assertLess(state.cross_asset_correlation, guard.max_correlation_threshold)
+        self.assertLess(state.total_portfolio_drawdown, guard.portfolio_dd_limit)
+        self.assertLess(state.gross_exposure_ratio, guard.max_gross_exposure)
+
     def test_ui_time_travel_replay_controls_render_cleanly(self):
         from streamlit.testing.v1 import AppTest
 
