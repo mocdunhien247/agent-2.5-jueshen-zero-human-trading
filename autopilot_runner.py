@@ -9,6 +9,7 @@ from src.audit.forensic_logger import ForensicSnapshot
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_row
 from src.market_physics.false_breakout_detector import evaluate_false_breakout
+from src.reporting.session_report import SessionReporter
 
 WATCHLIST = ["BTCUSDT", "ETHUSDT", "FPT.VN", "VIC.VN", "SHB.VN"]
 
@@ -35,6 +36,7 @@ def run_autopilot(symbols, cycles, interval_sec, capital_usd, log_path):
     load_and_verify_existing_chain(sdk, log_path)
     scanner = AutonomousAlphaScanner(base_capital_usd=capital_usd)
     breaker = SystemCircuitBreaker(max_consecutive_blocks=3, max_session_allocation_usd=capital_usd * 5.0)
+    reporter = SessionReporter()
     print(f"=== JUESHEN v5.1.0 AUTO-PILOT STARTED | WATCHLIST={symbols} ===")
     c = 0
     while cycles == 0 or c < cycles:
@@ -94,6 +96,10 @@ def run_autopilot(symbols, cycles, interval_sec, capital_usd, log_path):
         print(f"[CRITICAL POST-FLIGHT ALERT] DISK AUDIT VERIFICATION FAILED: {msg}", file=sys.stderr)
         sys.exit(1)
     print(f"=== SHUTDOWN AUDIT PASSED | SAVED TO '{log_path}' | INTEGRITY: {ok} ({msg}) ===")
+    _b=os.path.splitext(log_path)[0]
+    open(f"{_b}_session_report.json","w",encoding="utf-8").write(reporter.to_json())
+    open(f"{_b}_session_report.csv","w",encoding="utf-8").write(reporter.to_csv())
+    print(f"[SESSION REPORT] SAVED JSON='{_b}_session_report.json' | CSV='{_b}_session_report.csv' | SUMMARY={reporter.summary()}")
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
