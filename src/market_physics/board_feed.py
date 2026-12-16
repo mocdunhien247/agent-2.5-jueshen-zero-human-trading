@@ -449,3 +449,31 @@ def get_board_row(symbol: str) -> Optional[ElectronicBoardRow]:
     if key.endswith(".VN") and key[:-3] in SAMPLE_BOARD_ROWS:
         return SAMPLE_BOARD_ROWS[key[:-3]]
     return None
+
+from datetime import datetime, time as dtime
+from zoneinfo import ZoneInfo
+
+VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+def get_hose_session_phase(dt: Optional[datetime] = None) -> str:
+    """Return exact HOSE/VN30 trading session phase in Asia/Ho_Chi_Minh timezone."""
+    now_vn = dt.astimezone(VN_TZ) if dt is not None else datetime.now(VN_TZ)
+    if now_vn.weekday() >= 5:
+        return "CLOSED"
+    t = now_vn.time()
+    if t < dtime(9, 0):
+        return "PRE_OPEN"
+    if t < dtime(9, 15):
+        return "ATO"
+    if t < dtime(11, 30):
+        return "CONTINUOUS"
+    if t < dtime(13, 0):
+        return "LUNCH_BREAK"
+    if t < dtime(14, 30):
+        return "CONTINUOUS"
+    if t < dtime(14, 45):
+        return "ATC"
+    if t < dtime(15, 0):
+        return "PLO"
+    return "CLOSED"

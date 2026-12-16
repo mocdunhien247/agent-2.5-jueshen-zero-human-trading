@@ -15,7 +15,7 @@ from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 from src.reporting.session_report import SessionReporter
-from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_rows, get_board_row
+from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_hose_session_phase, get_board_rows, get_board_row
 from src.market_physics.false_breakout_detector import evaluate_false_breakout
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
@@ -125,7 +125,8 @@ with tab_live:
                 foreign_buy=15.0,
                 foreign_sell=12.0,
             )
-        st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange}) — Imbalance: {board_row.bid_ask_imbalance():+.2%}")
+        active_phase = get_hose_session_phase() if board_row.symbol.endswith(".VN") else "CONTINUOUS"
+        st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange} | Phiên: {active_phase}) — Imbalance: {board_row.bid_ask_imbalance():+.2%}")
         st.dataframe(
             [{
                 "Mã CK": board_row.symbol,

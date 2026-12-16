@@ -200,6 +200,20 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertEqual(env_ok.lock_reason, "NOMINAL_VERIFIED")
         self.assertGreater(env_ok.max_position_usd, 0.0)
 
+    def test_get_hose_session_phase_vietnam_time(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from src.market_physics.board_feed import get_hose_session_phase
+        tz = ZoneInfo("Asia/Ho_Chi_Minh")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 8, 45, tzinfo=tz)), "PRE_OPEN")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 9, 10, tzinfo=tz)), "ATO")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 10, 30, tzinfo=tz)), "CONTINUOUS")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 12, 0, tzinfo=tz)), "LUNCH_BREAK")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 13, 30, tzinfo=tz)), "CONTINUOUS")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 14, 35, tzinfo=tz)), "ATC")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 16, 15, 15, tzinfo=tz)), "CLOSED")
+        self.assertEqual(get_hose_session_phase(datetime(2026, 12, 19, 10, 0, tzinfo=tz)), "CLOSED")
+
 
 if __name__ == "__main__":
     unittest.main()
