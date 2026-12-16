@@ -197,6 +197,19 @@ if __name__ == "__main__":
         self.assertEqual(high_uq_dec.status, "BLOCKED_UNCERTAINTY")
         self.assertEqual(high_uq_dec.final_action, "HOLD")
 
+        from src.ledger.portfolio_ledger import PortfolioLedger
+
+        ledger = PortfolioLedger(initial_cash_usd=50_000.0)
+        bought_usd = ledger.apply_fill("FPT.VN", "BUY", 10_000.0, 100.0, fee_bps=10.0)
+        self.assertGreater(bought_usd, 0.0)
+        self.assertIn("FPT.VN", ledger.positions)
+        sold_usd = ledger.apply_fill("FPT.VN", "SELL", 999_999.0, 110.0, fee_bps=10.0)
+        self.assertGreater(sold_usd, 0.0)
+        self.assertEqual(ledger.positions["FPT.VN"].quantity, 0.0)
+        self.assertEqual(ledger.positions["FPT.VN"].avg_entry_price, 0.0)
+        eq = ledger.get_equity_summary({"FPT.VN": 110.0})
+        self.assertAlmostEqual(eq["total_equity_usd"], eq["cash_usd"], places=2)
+
     def test_ui_time_travel_replay_controls_render_cleanly(self):
         from streamlit.testing.v1 import AppTest
 
