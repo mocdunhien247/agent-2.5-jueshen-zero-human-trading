@@ -15,7 +15,7 @@ from src.execution.live_broker_bridge import LiveBrokerBridge
 from src.audit.chain_verifier import verify_forensic_chain
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 from src.reporting.session_report import SessionReporter
-from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_row
+from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_board_rows, get_board_row
 from src.market_physics.false_breakout_detector import evaluate_false_breakout
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
@@ -145,6 +145,38 @@ with tab_live:
                 "ĐTNN Mua": board_row.foreign_buy,
                 "ĐTNN Bán": board_row.foreign_sell,
             }],
+            width="stretch",
+            hide_index=True,
+        )
+        board_filter = st.radio(
+            "Nhóm mã trên bảng giá",
+            ["Tất cả", "VN (.VN)", "Global / Khác"],
+            horizontal=True,
+            key="market_board_filter",
+        )
+        all_rows = get_board_rows()
+        if board_filter == "VN (.VN)":
+            all_rows = [r for r in all_rows if r.symbol.endswith(".VN")]
+        elif board_filter == "Global / Khác":
+            all_rows = [r for r in all_rows if not r.symbol.endswith(".VN")]
+        st.caption(f"BẢNG GIÁ THỊ TRƯỜNG ({len(all_rows)} mã) — Đang chọn: {board_row.symbol}")
+        st.dataframe(
+            [
+                {
+                    "Mã": ("▶ " + r.symbol) if r.symbol == board_row.symbol else r.symbol,
+                    "Sàn": r.exchange,
+                    "TC": r.tc,
+                    "Trần": r.ceiling,
+                    "Sàn giá": r.floor,
+                    "Giá 1 Mua": r.bids[0].price if r.bids else r.match_price,
+                    "Khớp": r.match_price,
+                    "%": r.pct_change,
+                    "Giá 1 Bán": r.asks[0].price if r.asks else r.match_price,
+                    "Imb %": round(r.bid_ask_imbalance() * 100.0, 2),
+                    "Tổng KL": r.total_vol,
+                }
+                for r in all_rows
+            ],
             width="stretch",
             hide_index=True,
         )
