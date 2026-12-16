@@ -551,8 +551,16 @@ with tab_bench:
 with tab_stress:
     col1, col2 = st.columns([1, 1.45])
     with col1:
-        venue = st.selectbox("Market Venue", ["HOSE_VN30 (T+2.5, ±7%)", "CRYPTO_PERP (T+0, Unbounded)"])
-        spec = VN30_SPEC if "VN30" in venue else CRYPTO_PERP_SPEC
+        venue = st.selectbox("Market Venue", ["HOSE_VN30 (T+2.5, ±7%)", "NYSE_NASDAQ (T+1, US)", "ASIA_JP_KR_HK (T+2, Asia)", "CRYPTO_PERP (T+0, Unbounded)"])
+        spec = (
+            VN30_SPEC
+            if "VN30" in venue
+            else (
+                US_EQUITY_SPEC
+                if "NYSE_NASDAQ" in venue
+                else (ASIA_EQUITY_SPEC if "ASIA_JP_KR_HK" in venue else CRYPTO_PERP_SPEC)
+            )
+        )
         ood = st.slider("OOD Regime Shift Score", 0.0, 1.0, 0.25, 0.05)
         spoof = st.slider("Order-Book Spoofing Ratio", 0.0, 1.0, 0.15, 0.05)
         depth = st.number_input("Effective Book Depth (USD)", 50000, 2000000, 500000, step=50000)

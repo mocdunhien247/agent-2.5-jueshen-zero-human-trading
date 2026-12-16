@@ -110,6 +110,22 @@ if __name__ == "__main__":
         self.assertIn("by_venue", res)
         self.assertEqual(set(res["by_venue"].keys()), {"HOSE_VN30", "TSE_ASIA", "BINANCE_CRYPTO"})
         self.assertEqual(res["by_venue"]["TSE_ASIA"]["diverged"], 1)
+        us_res = replay_forensic_history(
+            [
+                {
+                    "record_index": 99,
+                    "timestamp_utc": "2026-12-16T09:00:00Z",
+                    "venue": "NYSE_NASDAQ",
+                    "telemetry": {"ood_score": 0.10, "spoofing_ratio": 0.05},
+                    "ai_proposal": {"action": "BUY", "size_usd": 500.0, "uncertainty_uq": 0.05},
+                    "executed_decision": {"status": "APPROVED", "final_size_usd": 500.0, "reason": "OK"},
+                }
+            ],
+            tau_ood=0.55,
+            tau_spoof=0.50,
+            max_allowed_uq=0.25,
+        )
+        self.assertEqual(us_res["total_blocks_replayed"], 1)
 
     def test_ui_time_travel_replay_controls_render_cleanly(self):
         from streamlit.testing.v1 import AppTest

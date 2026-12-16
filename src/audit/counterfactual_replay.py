@@ -6,6 +6,20 @@ from typing import Any, Dict, List, Optional
 
 from src.ai_policy.constrained_agent import AIProposal, ConstrainedJueshenAgent
 from src.market_physics.market_spec import CRYPTO_PERP_SPEC, MarketSpec, VN30_SPEC
+
+US_REPLAY_SPEC = MarketSpec("NYSE_NASDAQ", 1.0, 0.0, 120, 0.01, 5.0, False)
+ASIA_REPLAY_SPEC = MarketSpec("ASIA_JP_KR_HK", 2.0, 0.10, 80, 0.01, 8.0, False)
+
+
+def _spec_for_venue(venue: str) -> MarketSpec:
+    v = (venue or "").upper()
+    if "HOSE" in v or "VN30" in v or ".VN" in v:
+        return VN30_SPEC
+    if any(k in v for k in ("ASIA", "TSE", "KRX", "HKEX", ".T", ".KS", ".KQ", ".HK")):
+        return ASIA_REPLAY_SPEC
+    if any(k in v for k in ("NYSE", "NASDAQ", "US_EQUITY", "WALL_ST")):
+        return US_REPLAY_SPEC
+    return CRYPTO_PERP_SPEC
 from src.safety_gate.pre_action_verifier import MarketTelemetry, PreActionGate
 
 
@@ -45,7 +59,7 @@ def replay_forensic_history(
 
     for rec in records:
         venue = rec.get("venue", "CRYPTO_PERP")
-        spec: MarketSpec = VN30_SPEC if "HOSE" in venue or "VN30" in venue else CRYPTO_PERP_SPEC
+        spec: MarketSpec = _spec_for_venue(venue)
 
         t_raw = rec.get("telemetry", {})
         tel = MarketTelemetry(
