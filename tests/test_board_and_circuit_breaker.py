@@ -197,7 +197,7 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertEqual(env_atc.lock_reason, "HOSE_PERIODIC_AUCTION_LOCK(ATC)")
         ok_tel = MarketTelemetry(0.1, 0.1, 100000.0, 0.05, 0.05, 0.1, 0.01, order_price=25.45, session_phase="CONTINUOUS")
         env_ok = gate.verify_and_bound(ok_tel, VN30_SPEC)
-        self.assertEqual(env_ok.lock_reason, "NOMINAL_VERIFIED")
+        self.assertIn(env_ok.lock_reason, ("NOMINAL_VERIFIED", "COUNCIL_CONSENSUS(90%)"))
         self.assertGreater(env_ok.max_position_usd, 0.0)
 
     def test_get_hose_session_phase_vietnam_time(self):
@@ -257,6 +257,20 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
             reloaded.close()
             self.assertEqual(res["total_blocks_replayed"], 1)
             self.assertEqual(res["diverged_decisions"], 1)
+
+    def test_adversarial_shadow_council_veto_and_consensus(self):
+        from src.market_physics.market_spec import VN30_SPEC
+        from src.safety_gate.pre_action_verifier import MarketTelemetry, PreActionGate
+        from src.safety_gate.shadow_council import AdversarialShadowCouncil
+        council = AdversarialShadowCouncil()
+        trap_tel = MarketTelemetry(0.30, 0.45, 10000.0, 0.04, 0.04, 0.1, 0.01, order_price=25.45, session_phase="CONTINUOUS")
+        verdict = council.deliberate(trap_tel, VN30_SPEC)
+        self.assertFalse(verdict.approved)
+        self.assertEqual(verdict.veto_agent, "LIQUIDITY_PREDATOR")
+        self.assertLess(verdict.latency_us, 1000.0)
+        gate = PreActionGate()
+        env = gate.verify_and_bound(trap_tel, VN30_SPEC)
+        self.assertIn("SHADOW_VETO:LIQUIDITY_PREDATOR", env.lock_reason)
 
 
 if __name__ == "__main__":

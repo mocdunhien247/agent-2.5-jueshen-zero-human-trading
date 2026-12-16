@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional
 from src.market_physics.market_spec import MarketSpec
 from src.market_physics.false_breakout_detector import BreakoutSignals, evaluate_false_breakout
+from src.safety_gate.shadow_council import AdversarialShadowCouncil
 
 
 @dataclass
@@ -49,6 +50,7 @@ class PreActionGate:
         self.base_position_cap_usd = max(0.0, base_position_cap_usd)
         self.min_viable_order_usd = max(0.0, min_viable_order_usd)
         self.block_periodic_auctions = block_periodic_auctions
+        self.shadow_council = AdversarialShadowCouncil()
 
     def _is_telemetry_corrupted(self, t: MarketTelemetry) -> bool:
         fields = (
@@ -124,7 +126,12 @@ class PreActionGate:
 
         liquidity_cap = telemetry.effective_depth_usd * 0.10
         risk_adjusted_cap = self.base_position_cap_usd * uncertainty_scale * drawdown_scale
-        safe_cap = min(risk_adjusted_cap, liquidity_cap) * fb_scale
+        verdict = self.shadow_council.deliberate(telemetry, spec)
+        if not verdict.approved:
+            return self._defensive_envelope(f"SHADOW_VETO:{verdict.reason}", t0)
+        safe_cap = min(risk_adjusted_cap, liquidity_cap) * fb_scale * verdict.consensus_scale
+        if fb_tag == "NOMINAL_VERIFIED" and verdict.consensus_scale < 0.95:
+            fb_tag = verdict.reason
 
         if safe_cap < self.min_viable_order_usd:
             return self._defensive_envelope("INSUFFICIENT_L1_LIQUIDITY", t0)
