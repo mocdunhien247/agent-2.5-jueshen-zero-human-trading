@@ -29,14 +29,72 @@ def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.
     from pathlib import Path
 
     img_file = Path(image_rel_path)
-    if not img_file.exists() or img_file.stat().st_size == 0:
-        return
-    b64_img = base64.b64encode(img_file.read_bytes()).decode("ascii")
+    if img_file.exists() and img_file.stat().st_size > 0:
+        mime = "image/png" if img_file.suffix.lower() == ".png" else "image/jpeg"
+        b64_img = base64.b64encode(img_file.read_bytes()).decode("ascii")
+        data_uri = f"data:{mime};base64,{b64_img}"
+    else:
+        svg_scene = """<svg xmlns="http://w3.org" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e62b5"/>
+              <stop offset="52%" stop-color="#69b3e7"/>
+              <stop offset="100%" stop-color="#bfe3f7"/>
+            </linearGradient>
+            <radialGradient id="sphere" cx="38%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.58"/>
+              <stop offset="55%" stop-color="#bde0fe" stop-opacity="0.20"/>
+              <stop offset="88%" stop-color="#ffffff" stop-opacity="0.48"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.68"/>
+            </radialGradient>
+            <linearGradient id="water" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#5fa8d3" stop-opacity="0.80"/>
+              <stop offset="50%" stop-color="#90e0ef" stop-opacity="0.90"/>
+              <stop offset="100%" stop-color="#48cae4" stop-opacity="0.82"/>
+            </linearGradient>
+            <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#52b788"/>
+              <stop offset="100%" stop-color="#2d6a4f"/>
+            </linearGradient>
+          </defs>
+          <rect width="1600" height="900" fill="url(#sky)"/>
+          <circle cx="220" cy="110" r="1.5" fill="#fff" opacity="0.7"/>
+          <circle cx="480" cy="80" r="1.8" fill="#fff" opacity="0.6"/>
+          <circle cx="1180" cy="95" r="1.6" fill="#fff" opacity="0.75"/>
+          <circle cx="1410" cy="140" r="1.4" fill="#fff" opacity="0.65"/>
+          <path d="M0 520 Q280 410 560 510 T1120 490 T1600 470 L1600 900 L0 900 Z" fill="url(#water)"/>
+          <path d="M-50 530 Q220 390 480 520 Q780 430 1080 510 Q1350 420 1650 510 L1650 610 L-50 610 Z" fill="#40916c"/>
+          <path d="M0 640 Q420 560 860 630 T1600 610 L1600 900 L0 900 Z" fill="url(#meadow)"/>
+          <g transform="translate(800, 385)">
+            <ellipse cx="0" cy="168" rx="135" ry="18" fill="#1b4332" opacity="0.45"/>
+            <path d="M-8 160 Q-4 85 0 25 Q6 85 10 160 Z" fill="#4a2c2a"/>
+            <path d="M0 75 Q-45 45 -72 20 M0 62 Q48 35 76 12 M0 42 Q-25 10 -38 -25 M0 38 Q28 8 44 -22" stroke="#4a2c2a" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <circle cx="0" cy="-22" r="68" fill="#ffb7c5" opacity="0.92"/>
+            <circle cx="-58" cy="6" r="54" fill="#ffccd5" opacity="0.90"/>
+            <circle cx="58" cy="4" r="56" fill="#ff8fab" opacity="0.88"/>
+            <circle cx="-30" cy="-42" r="48" fill="#ffe5ec" opacity="0.85"/>
+            <circle cx="34" cy="-38" r="50" fill="#ffb3c6" opacity="0.88"/>
+            <circle cx="0" cy="0" r="172" fill="url(#sphere)" stroke="#ffffff" stroke-width="2.5" stroke-opacity="0.75"/>
+            <ellipse cx="-62" cy="-78" rx="44" ry="20" transform="rotate(-32 -62 -78)" fill="#ffffff" opacity="0.42"/>
+          </g>
+          <g fill="#60a5fa" opacity="0.85">
+            <circle cx="290" cy="505" r="5"/><circle cx="330" cy="495" r="4"/><circle cx="360" cy="515" r="6"/>
+            <circle cx="1150" cy="485" r="5"/><circle cx="1210" cy="495" r="6"/><circle cx="520" cy="720" r="6"/>
+            <circle cx="680" cy="755" r="5"/><circle cx="940" cy="735" r="6"/><circle cx="1090" cy="770" r="5"/>
+          </g>
+          <g fill="#fbcfe8" opacity="0.85">
+            <circle cx="460" cy="740" r="4"/><circle cx="610" cy="710" r="5"/><circle cx="880" cy="765" r="4"/><circle cx="1020" cy="725" r="5"/>
+          </g>
+          <circle cx="895" cy="745" r="46" fill="url(#sphere)" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.65"/>
+          <circle cx="215" cy="665" r="26" fill="url(#sphere)" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.55"/>
+        </svg>"""
+        b64_svg = base64.b64encode(svg_scene.encode("utf-8")).decode("ascii")
+        data_uri = f"data:image/svg+xml;base64,{b64_svg}"
     st.markdown(
         f"""
         <style>
         [data-testid="stAppViewContainer"], .stApp {{
-            background-image: linear-gradient(rgba(7, 13, 24, 0.45), rgba(7, 13, 24, 0.58)), url("data:image/jpeg;base64,{b64_img}");
+            background-image: linear-gradient(rgba(7, 13, 24, 0.45), rgba(7, 13, 24, 0.58)), url("{data_uri}");
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
