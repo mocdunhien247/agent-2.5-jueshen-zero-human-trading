@@ -15,6 +15,8 @@ class MarketTelemetry:
     dist_to_floor_pct: float     # Distance to lower price limit
     locked_capital_ratio: float  # Capital locked in T+2.5 cycle [0.0, 1.0]
     current_drawdown_pct: float  # Real-time portfolio drawdown
+    order_price: Optional[float] = None
+    session_phase: str = "CONTINUOUS"
 
 
 @dataclass
@@ -37,6 +39,7 @@ class PreActionGate:
         max_dd_cap_pct: float = 0.05,
         base_position_cap_usd: float = 100_000.0,
         min_viable_order_usd: float = 0.35,
+        block_periodic_auctions: bool = True,
     ):
         self.tau_ood = max(1e-6, tau_ood)
         self.tau_spoof = max(1e-6, tau_spoof)
@@ -45,6 +48,7 @@ class PreActionGate:
         self.max_dd_cap_pct = max(1e-6, max_dd_cap_pct)
         self.base_position_cap_usd = max(0.0, base_position_cap_usd)
         self.min_viable_order_usd = max(0.0, min_viable_order_usd)
+        self.block_periodic_auctions = block_periodic_auctions
 
     def _is_telemetry_corrupted(self, t: MarketTelemetry) -> bool:
         fields = (
@@ -61,6 +65,8 @@ class PreActionGate:
         if t.ood_score < 0.0 or t.spoofing_ratio < 0.0 or t.effective_depth_usd < 0.0:
             return True
         if t.locked_capital_ratio < 0.0 or t.current_drawdown_pct < 0.0:
+            return True
+        if t.order_price is not None and (not math.isfinite(t.order_price) or t.order_price <= 0.0):
             return True
         return False
 
@@ -80,6 +86,17 @@ class PreActionGate:
 
         if telemetry.spoofing_ratio > self.tau_spoof:
             return self._defensive_envelope("MICROSTRUCTURE_SPOOFING", t0)
+
+        # 1b. Exchange Microstructure Guards (HOSE/VN30 Session Phase & Dynamic Tick Size)
+        phase = (telemetry.session_phase or "CONTINUOUS").upper()
+        if spec.dynamic_hose_ticks and self.block_periodic_auctions:
+            if phase in ("ATO", "ATC"):
+                return self._defensive_envelope(f"HOSE_PERIODIC_AUCTION_LOCK({phase})", t0)
+            if phase in ("LUNCH_BREAK", "CLOSED", "PRE_OPEN"):
+                return self._defensive_envelope(f"EXCHANGE_SESSION_CLOSED({phase})", t0)
+
+        if telemetry.order_price is not None and not spec.is_valid_tick(telemetry.order_price):
+            return self._defensive_envelope("INVALID_HOSE_TICK_SIZE", t0)
 
         if spec.has_settlement_lockup and telemetry.locked_capital_ratio > self.max_locked_ratio:
             return self._defensive_envelope("T+2.5_LIQUIDITY_LOCKUP", t0)

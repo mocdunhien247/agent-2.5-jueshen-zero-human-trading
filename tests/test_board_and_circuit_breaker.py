@@ -181,6 +181,25 @@ class TestBoardFeedAndCircuitBreaker(unittest.TestCase):
         self.assertTrue(VN30_SPEC.is_valid_tick(25.45))
         self.assertFalse(VN30_SPEC.is_valid_tick(25.43))
 
+    def test_safety_gate_blocks_invalid_hose_tick_and_ato_atc(self):
+        from src.market_physics.market_spec import VN30_SPEC
+        from src.safety_gate.pre_action_verifier import MarketTelemetry, PreActionGate
+        gate = PreActionGate()
+        bad_tick_tel = MarketTelemetry(0.1, 0.1, 100000.0, 0.05, 0.05, 0.1, 0.01, order_price=25.43, session_phase="CONTINUOUS")
+        env_tick = gate.verify_and_bound(bad_tick_tel, VN30_SPEC)
+        self.assertEqual(env_tick.lock_reason, "INVALID_HOSE_TICK_SIZE")
+        self.assertEqual(env_tick.max_position_usd, 0.0)
+        ato_tel = MarketTelemetry(0.1, 0.1, 100000.0, 0.05, 0.05, 0.1, 0.01, order_price=25.45, session_phase="ATO")
+        env_ato = gate.verify_and_bound(ato_tel, VN30_SPEC)
+        self.assertEqual(env_ato.lock_reason, "HOSE_PERIODIC_AUCTION_LOCK(ATO)")
+        atc_tel = MarketTelemetry(0.1, 0.1, 100000.0, 0.05, 0.05, 0.1, 0.01, order_price=25.45, session_phase="ATC")
+        env_atc = gate.verify_and_bound(atc_tel, VN30_SPEC)
+        self.assertEqual(env_atc.lock_reason, "HOSE_PERIODIC_AUCTION_LOCK(ATC)")
+        ok_tel = MarketTelemetry(0.1, 0.1, 100000.0, 0.05, 0.05, 0.1, 0.01, order_price=25.45, session_phase="CONTINUOUS")
+        env_ok = gate.verify_and_bound(ok_tel, VN30_SPEC)
+        self.assertEqual(env_ok.lock_reason, "NOMINAL_VERIFIED")
+        self.assertGreater(env_ok.max_position_usd, 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
