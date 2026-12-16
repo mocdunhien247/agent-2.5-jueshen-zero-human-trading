@@ -166,7 +166,7 @@ class ForensicAuditLogger:
         if self._conn is not None:
             self._conn.execute(
                 """
-                INSERT INTO forensic_ledger (
+                INSERT OR IGNORE INTO forensic_ledger (
                     record_index, timestamp_utc, event_type, venue,
                     record_hash_sha256, prev_hash_sha256,
                     telemetry_json, safe_envelope_json, ai_proposal_json, executed_decision_json
