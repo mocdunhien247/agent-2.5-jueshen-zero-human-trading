@@ -60,6 +60,19 @@ class TestLiveBoardFeed(unittest.TestCase):
         self.assertEqual(src, "STALE_FEED")
         self.assertEqual(payload["symbol"], "FPT.VN")
 
+    def test_network_error_with_cached_entry_returns_stale_offline(self):
+        board_feed._LIVE_CACHE["ETHUSDT"] = (
+            0.0,
+            {"symbol": "ETHUSDT", "match_price": 2450.0, "tick_ts": 1700000000.0, "source": "LIVE_1S_BINANCE"},
+        )
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
+            with patch("urllib.request.urlopen", side_effect=TimeoutError("timeout")):
+                res = board_feed.fetch_live_board_row("ETHUSDT")
+        self.assertIsNotNone(res)
+        src_tag, payload = res
+        self.assertEqual(src_tag, "STALE_OFFLINE")
+        self.assertEqual(payload["source"], "STALE_OFFLINE")
+
     def test_network_error_falls_back_safely_without_raising(self):
         with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
             with patch("urllib.request.urlopen", side_effect=TimeoutError("timeout")):
