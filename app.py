@@ -85,6 +85,18 @@ def build_market_status_matrix(
     return rows
 
 
+def format_market_status_table(rows) -> list:
+    formatted = []
+    for r in (rows or []):
+        formatted.append({
+            'market': str(r.get('market', 'UNKNOWN')),
+            'mode': str(r.get('mode', 'LOCKED')),
+            'reason': str(r.get('reason', 'UNKNOWN')),
+            'is_stale': bool(r.get('is_stale', False)),
+        })
+    return formatted
+
+
 def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
     import base64
     from pathlib import Path

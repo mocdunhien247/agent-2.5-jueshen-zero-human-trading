@@ -42,3 +42,13 @@ if __name__ == "__main__":
         self.assertTrue(by_m["VN"]["is_stale"])
         self.assertEqual(by_m["US"]["mode"], "LOCKED")
         self.assertEqual(by_m["JP/KR/HK"]["mode"], "LOCKED")
+
+    def test_format_market_status_table_schema(self):
+        from app import build_market_status_matrix, format_market_status_table
+        rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=15.0)
+        table = format_market_status_table(rows)
+        self.assertEqual(len(table), 4)
+        for row in table:
+            self.assertEqual(set(row.keys()), {"market", "mode", "reason", "is_stale"})
+            self.assertIn(row["mode"], {"LIVE", "PAPER", "LOCKED"})
+            self.assertIsInstance(row["is_stale"], bool)
