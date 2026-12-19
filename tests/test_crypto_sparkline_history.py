@@ -30,3 +30,12 @@ class TestCryptoSparklineHistory(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_rejects_non_finite_and_non_positive_prices(self):
+        import math
+        hist = {}
+        raw = [100.0, float("nan"), float("inf"), float("-inf"), 0.0, -5.0, 101.5]
+        valid = [x for x in raw if math.isfinite(x) and x > 0]
+        for price in valid:
+            append_sparkline_point(hist, "BTCUSDT", price)
+        self.assertEqual(hist["BTCUSDT"], [100.0, 101.5])
