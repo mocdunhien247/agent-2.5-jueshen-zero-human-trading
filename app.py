@@ -210,6 +210,13 @@ with tab_live:
                 if "pct_change" in live_payload:
                     _updates["pct_change"] = float(live_payload["pct_change"])
                 board_row = _dc_replace(board_row, **_updates)
+            if "LIVE_1S" in str(live_src).upper() and board_row is not None:
+                _hist = st.session_state.setdefault("crypto_spark_hist", {})
+                _sym = board_row.symbol.strip().upper()
+                _series = list(_hist.get(_sym, []))
+                _series.append(float(board_row.match_price))
+                _hist[_sym] = _series[-60:]
+
             if live_src.startswith("STALE"):
                 is_stale_feed = True
                 st.warning(f"Dữ liệu {live_payload.get('symbol')} đang STALE (age={live_payload.get('age_sec')}s) — khuyến nghị giữ HOLD.")
@@ -253,6 +260,11 @@ with tab_live:
         _src_u = str(board_src or "").upper()
         _pill_cls = "pill-live" if "LIVE_1S" in _src_u else ("pill-off" if "OFFLINE" in _src_u else "pill-stale")
         _live_env = __import__("os").environ.get("JUSHEN_LIVE_FEED", "0")
+        _spark_sym = board_row.symbol.strip().upper()
+        _spark_series = st.session_state.get("crypto_spark_hist", {}).get(_spark_sym, [])
+        if len(_spark_series) >= 2:
+            st.line_chart(_spark_series, height=90)
+
         st.markdown(
             f'<div class="jueshen-banner" translate="no">'
             f'<div><b>{board_row.symbol}</b> · {board_row.exchange} · Phiên: <b>{active_phase}</b></div>'
