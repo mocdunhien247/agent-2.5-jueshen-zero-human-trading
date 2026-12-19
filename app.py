@@ -191,7 +191,12 @@ with tab_live:
     c1, c2 = st.columns([1, 2.5])
     with c1:
         symbol = st.selectbox("MARKET FEED (GLOBAL MULTI-ASSET)", ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "SPY", "QQQ", "7203.T", "005930.KS", "0700.HK", "FPT.VN", "VIC.VN", "HPG.VN", "VCB.VN", "VNM.VN", "MWG.VN", "MBB.VN", "VIX.VN", "SHB.VN", "HAG.VN"])
-        board_row = get_board_row(symbol)
+        board_src, board_row = st.session_state.engine.feed_cache.fetch_with_failover(
+            symbol,
+            [("LIVE_BOARD", get_board_row), ("FALLBACK_NONE", lambda _s: False)],
+        )
+        if board_row is False:
+            board_row = None
         if board_row is None:
             ref_px = float(st.session_state.mark_prices.get(symbol, 100.0))
             is_vn = symbol.endswith(".VN")

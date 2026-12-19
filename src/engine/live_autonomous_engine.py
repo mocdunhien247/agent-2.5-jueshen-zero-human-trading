@@ -7,6 +7,8 @@ from src.safety_gate.hysteresis_recovery import HysteresisRecoveryController
 from src.ai_policy.constrained_agent import ConstrainedJueshenAgent, AIProposal, ExecutedDecision
 from src.execution.smart_order_router import SmartOrderRouter, ExecutionPlan
 from src.audit.forensic_logger import ForensicAuditLogger, ForensicSnapshot
+from src.risk.volatility_sizer import DynamicVolatilitySizer
+from src.market_physics.failover_cache import FailoverTTLCache
 
 
 @dataclass
@@ -32,16 +34,20 @@ class AutonomousJueshenEngine:
         self.agent = ConstrainedJueshenAgent(max_allowed_uq=max_allowed_uq)
         self.router = SmartOrderRouter()
         self.audit = ForensicAuditLogger(persist_path="live_forensic_ledger.json")
+        self.sizer = DynamicVolatilitySizer(max_risk_per_trade=0.01, target_atr_pct=0.02, kelly_multiplier=0.25)
+        self.feed_cache = FailoverTTLCache(ttl_seconds=5.0)
 
     def generate_ai_proposal(self, market: LiveMarketSnapshot) -> AIProposal:
         # Momentum + mean-reversion signal generator with epistemic uncertainty estimation
         chg = market.price_change_pct_24h
+        atr_est = max(0.01, abs(chg) / 100.0)
+        sizing = self.sizer.compute_size(equity_usd=self.capital_usd, atr_pct=atr_est, win_prob=0.58, payoff_ratio=1.6)
         if chg > 0.5:
             action = "BUY"
-            raw_size = round(self.capital_usd * min(0.60, 0.20 + abs(chg) * 0.05), 2)
+            raw_size = sizing.approved_usd
         elif chg < -0.5:
             action = "SELL"
-            raw_size = round(self.capital_usd * min(0.60, 0.20 + abs(chg) * 0.05), 2)
+            raw_size = sizing.approved_usd
         else:
             action = "HOLD"
             raw_size = 0.0
