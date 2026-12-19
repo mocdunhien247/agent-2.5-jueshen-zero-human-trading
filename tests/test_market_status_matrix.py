@@ -145,3 +145,14 @@ if __name__ == "__main__":
         for thresh in (0.0, -5.0, 1e9):
             rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=thresh)
             self.assertEqual(len(rows), 4)
+
+    def test_format_market_status_table_row_keys(self):
+        from app import build_market_status_matrix, format_market_status_table
+        rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=15.0)
+        table = format_market_status_table(rows)
+        self.assertTrue(len(table) >= 1)
+        first = table[0]
+        if isinstance(first, dict):
+            self.assertTrue(len(first.keys()) >= 1)
+        else:
+            self.assertTrue(len(first) >= 1)
