@@ -131,3 +131,11 @@ if __name__ == "__main__":
         rows = build_market_status_matrix(None, live_enabled=False)
         self.assertEqual(len(rows), 4)
         self.assertEqual(render_market_status_matrix_ui(None, st_module=None), [])
+
+    def test_resolve_market_status_fail_closed_edges(self):
+        from app import resolve_market_status
+        for bad_age in (-1.0, float("nan"), float("inf"), "invalid", None):
+            res = resolve_market_status("CRYPTO", bad_age, live_enabled=True, stale_threshold_sec=15.0)
+            self.assertEqual(res["mode"], "LOCKED")
+        unknown = resolve_market_status("UNKNOWN_MKT", 1.0, live_enabled=True, stale_threshold_sec=15.0)
+        self.assertEqual(unknown["mode"], "LOCKED")
