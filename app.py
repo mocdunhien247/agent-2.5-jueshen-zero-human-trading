@@ -212,10 +212,7 @@ with tab_live:
                 board_row = _dc_replace(board_row, **_updates)
             if "LIVE_1S" in str(live_src).upper() and board_row is not None:
                 _hist = st.session_state.setdefault("crypto_spark_hist", {})
-                _sym = board_row.symbol.strip().upper()
-                _series = list(_hist.get(_sym, []))
-                _series.append(float(board_row.match_price))
-                _hist[_sym] = _series[-60:]
+                append_sparkline_point(_hist, board_row.symbol, board_row.match_price, max_len=60)
 
             if live_src.startswith("STALE"):
                 is_stale_feed = True
