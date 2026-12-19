@@ -139,3 +139,9 @@ if __name__ == "__main__":
             self.assertEqual(res["mode"], "LOCKED")
         unknown = resolve_market_status("UNKNOWN_MKT", 1.0, live_enabled=True, stale_threshold_sec=15.0)
         self.assertEqual(unknown["mode"], "LOCKED")
+
+    def test_build_matrix_stale_threshold_edges(self):
+        from app import build_market_status_matrix
+        for thresh in (0.0, -5.0, 1e9):
+            rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=thresh)
+            self.assertEqual(len(rows), 4)
