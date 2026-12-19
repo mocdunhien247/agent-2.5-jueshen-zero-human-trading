@@ -754,3 +754,18 @@ if "st" in globals():
         """,
         unsafe_allow_html=True,
     )
+
+
+import math as _math
+
+def append_sparkline_point(history: dict, symbol: str, price: float, max_len: int = 60) -> list:
+    sym = str(symbol).strip().upper()
+    val = float(price)
+    series = list(history.get(sym, []))
+    if not (_math.isfinite(val) and val > 0.0):
+        return series
+    series.append(val)
+    if len(series) > max_len:
+        series = series[-max_len:]
+    history[sym] = series
+    return series
