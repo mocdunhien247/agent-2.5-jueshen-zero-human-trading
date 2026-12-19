@@ -65,3 +65,31 @@ def run_server(port: int = 8080):
 
 if __name__ == "__main__":
     run_server()
+
+
+def verify_hmac_request(
+    secret: str,
+    timestamp_header: str,
+    signature_header: str,
+    body_bytes: bytes,
+    max_skew_seconds: int = 30,
+    now_ts: float | None = None,
+) -> tuple[bool, str]:
+    import hashlib, hmac, time
+    if not secret or not timestamp_header or not signature_header:
+        return False, "MISSING_AUTH_HEADERS"
+    try:
+        req_ts = float(timestamp_header)
+    except ValueError:
+        return False, "INVALID_TIMESTAMP"
+    now = time.time() if now_ts is None else float(now_ts)
+    if abs(now - req_ts) > max_skew_seconds:
+        return False, "TIMESTAMP_SKEW_EXCEEDED"
+    msg = timestamp_header.encode("utf-8") + b"." + body_bytes
+    expected = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    provided = signature_header.strip().lower()
+    if provided.startswith("sha256="):
+        provided = provided.split("=", 1)[1]
+    if not hmac.compare_digest(expected, provided):
+        return False, "INVALID_SIGNATURE"
+    return True, "OK"
