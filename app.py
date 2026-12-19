@@ -197,16 +197,18 @@ with tab_live:
         )
         if board_row is False:
             board_row = None
-        live_feed = fetch_live_board_row(board_row.symbol if board_row is not None else selected_symbol) if 'selected_symbol' in locals() else None
+        live_feed = fetch_live_board_row(board_row.symbol if board_row is not None else symbol)
         if live_feed is not None:
             live_src, live_payload = live_feed
             board_src = live_src
             if board_row is not None and live_payload.get("match_price") is not None:
-                board_row.match_price = float(live_payload["match_price"])
+                from dataclasses import replace as _dc_replace
+                _updates = {"match_price": float(live_payload["match_price"])}
                 if "change" in live_payload:
-                    board_row.change = float(live_payload["change"])
+                    _updates["change"] = float(live_payload["change"])
                 if "pct_change" in live_payload:
-                    board_row.pct_change = float(live_payload["pct_change"])
+                    _updates["pct_change"] = float(live_payload["pct_change"])
+                board_row = _dc_replace(board_row, **_updates)
             if live_src.startswith("STALE"):
                 st.warning(f"Dữ liệu {live_payload.get('symbol')} đang STALE (age={live_payload.get('age_sec')}s) — khuyến nghị giữ HOLD.")
         auto_1s = st.sidebar.checkbox("Auto-refresh 1s (Live Feed)", value=False, key="_jueshen_auto_1s")
