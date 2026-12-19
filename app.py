@@ -39,6 +39,33 @@ def append_sparkline_point(history: dict, symbol: str, price: float, max_len: in
     return series
 
 
+def resolve_market_status(
+    market: str,
+    age_sec=None,
+    live_enabled: bool = True,
+    stale_threshold_sec: float = 15.0,
+) -> dict:
+    m = str(market or '').strip().upper()
+    supported = {'VN', 'US', 'JP/KR/HK', 'CRYPTO'}
+    if m not in supported:
+        return {'market': m or 'UNKNOWN', 'mode': 'LOCKED', 'reason': 'UNKNOWN_MARKET'}
+    if not live_enabled:
+        return {'market': m, 'mode': 'PAPER', 'reason': 'FEED_DISABLED'}
+    if age_sec is None:
+        return {'market': m, 'mode': 'LOCKED', 'reason': 'MISSING_AGE'}
+    try:
+        age = float(age_sec)
+    except (TypeError, ValueError):
+        return {'market': m, 'mode': 'LOCKED', 'reason': 'INVALID_AGE'}
+    if not _math.isfinite(age) or age < 0:
+        return {'market': m, 'mode': 'LOCKED', 'reason': 'INVALID_AGE'}
+    if age > float(stale_threshold_sec):
+        return {'market': m, 'mode': 'LOCKED', 'reason': 'STALE_FEED'}
+    mode = 'LIVE' if m == 'CRYPTO' else 'PAPER'
+    reason = 'LIVE_1S_FRESH' if mode == 'LIVE' else 'HUMAN_PAPER_GUARD'
+    return {'market': m, 'mode': mode, 'reason': reason}
+
+
 def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
     import base64
     from pathlib import Path
