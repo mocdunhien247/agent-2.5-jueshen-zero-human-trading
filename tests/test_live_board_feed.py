@@ -1,0 +1,71 @@
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from src.market_physics import board_feed
+
+
+class _FakeResponse:
+    def __init__(self, payload: dict, status: int = 200):
+        self._raw = json.dumps(payload).encode("utf-8")
+        self.status = status
+
+    def read(self) -> bytes:
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+
+class TestLiveBoardFeed(unittest.TestCase):
+    def setUp(self):
+        board_feed._LIVE_CACHE.clear()
+
+    def tearDown(self):
+        board_feed._LIVE_CACHE.clear()
+
+    def test_binance_live_feed_returns_live_1s_payload(self):
+        fake = _FakeResponse({"symbol": "BTCUSDT", "bidPrice": "47136.00", "askPrice": "47138.00"})
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
+            with patch("urllib.request.urlopen", return_value=fake):
+                res = board_feed.fetch_live_board_row("BTCUSDT")
+        self.assertIsNotNone(res)
+        src, payload = res
+        self.assertEqual(src, "LIVE_1S_BINANCE")
+        self.assertEqual(payload["symbol"], "BTCUSDT")
+        self.assertAlmostEqual(payload["match_price"], 47137.0, places=2)
+
+    def test_non_crypto_symbol_returns_stale_feed_fail_closed(self):
+        old_ts = 1700000000.0
+        fake = _FakeResponse({
+            "chart": {
+                "result": [{
+                    "meta": {
+                        "regularMarketPrice": 100.0,
+                        "chartPreviousClose": 98.0,
+                        "regularMarketTime": old_ts,
+                    }
+                }]
+            }
+        })
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
+            with patch("urllib.request.urlopen", return_value=fake):
+                res = board_feed.fetch_live_board_row("FPT.VN")
+        self.assertIsNotNone(res)
+        src, payload = res
+        self.assertEqual(src, "STALE_FEED")
+        self.assertEqual(payload["symbol"], "FPT.VN")
+
+    def test_network_error_falls_back_safely_without_raising(self):
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
+            with patch("urllib.request.urlopen", side_effect=TimeoutError("timeout")):
+                res = board_feed.fetch_live_board_row("ETHUSDT")
+        self.assertIsNone(res)
+
+
+if __name__ == "__main__":
+    unittest.main()
