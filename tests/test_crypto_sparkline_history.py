@@ -51,3 +51,15 @@ if __name__ == "__main__":
         self.assertEqual(len(hist["BTCUSDT"]), 60)
         self.assertEqual(hist["BTCUSDT"][0], 11.0)
         self.assertEqual(hist["BTCUSDT"][-1], 70.0)
+
+    def test_board_row_live_1s_ignores_non_positive_and_caps(self):
+        from app import append_sparkline_point
+        hist = {}
+        for px in [-10.0, 0.0, float("nan"), float("inf")]:
+            append_sparkline_point(hist, " btcusdt ", px, max_len=60)
+        self.assertEqual(hist, {})
+        for i in range(1, 80):
+            append_sparkline_point(hist, " btcusdt ", float(i), max_len=60)
+        self.assertEqual(len(hist["BTCUSDT"]), 60)
+        self.assertEqual(hist["BTCUSDT"][0], 20.0)
+        self.assertEqual(hist["BTCUSDT"][-1], 79.0)
