@@ -534,3 +534,66 @@ def get_hose_session_phase(dt: Optional[datetime] = None) -> str:
     if t < dtime(15, 0):
         return "PLO"
     return "CLOSED"
+
+
+import json as _json
+import os as _os
+import time as _time
+import urllib.request as _urlreq
+
+_LIVE_CACHE: dict[str, tuple[float, dict]] = {}
+
+def _http_json(url: str, timeout: float = 1.2) -> dict:
+    req = _urlreq.Request(url, headers={"User-Agent": "JueshenLiveFeed/2.5"})
+    with _urlreq.urlopen(req, timeout=timeout) as resp:
+        return _json.loads(resp.read().decode("utf-8"))
+
+def fetch_live_board_row(symbol: str, ttl_sec: float = 1.0, stale_after_sec: float = 3.0):
+    """Fetch near-real-time quote with stdlib only. Returns (source_tag, payload_or_None)."""
+    if _os.environ.get("JUSHEN_LIVE_FEED", "0").strip().lower() not in ("1", "true", "yes"):
+        return None
+    sym = symbol.strip().upper()
+    now = _time.time()
+    cached = _LIVE_CACHE.get(sym)
+    if cached and (now - cached[0]) <= ttl_sec:
+        return cached[1]["source"], cached[1]
+    try:
+        if sym.endswith("USDT") and "." not in sym:
+            d = _http_json(f"https://api.binance.com/api/v3/ticker/bookTicker?symbol={sym}")
+            bid, ask = float(d["bidPrice"]), float(d["askPrice"])
+            payload = {
+                "symbol": sym,
+                "bid": bid,
+                "ask": ask,
+                "match_price": (bid + ask) * 0.5,
+                "tick_ts": now,
+                "age_sec": 0.0,
+                "source": "LIVE_1S_BINANCE",
+            }
+        else:
+            d = _http_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1m&range=1d")
+            meta = (d.get("chart", {}).get("result") or [{}])[0].get("meta", {})
+            price = float(meta["regularMarketPrice"])
+            prev = float(meta.get("chartPreviousClose") or meta.get("previousClose") or price)
+            tick_ts = float(meta.get("regularMarketTime") or now)
+            age = max(0.0, now - tick_ts)
+            src_tag = "LIVE_FEED" if age <= stale_after_sec else "STALE_FEED"
+            payload = {
+                "symbol": sym,
+                "match_price": price,
+                "prev_close": prev,
+                "change": price - prev,
+                "pct_change": ((price - prev) / prev * 100.0) if prev else 0.0,
+                "tick_ts": tick_ts,
+                "age_sec": round(age, 2),
+                "source": src_tag,
+            }
+        _LIVE_CACHE[sym] = (now, payload)
+        return payload["source"], payload
+    except Exception:
+        if cached:
+            stale = dict(cached[1])
+            stale["age_sec"] = round(max(0.0, now - stale.get("tick_ts", now)), 2)
+            stale["source"] = "STALE_OFFLINE"
+            return "STALE_OFFLINE", stale
+        return None

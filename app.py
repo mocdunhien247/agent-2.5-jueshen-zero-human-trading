@@ -17,7 +17,7 @@ from src.audit.forensic_logger import ForensicAuditLogger
 from src.audit.counterfactual_replay import replay_forensic_history
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker
 from src.reporting.session_report import SessionReporter
-from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_hose_session_phase, get_board_rows, get_board_row
+from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_hose_session_phase, get_board_rows, get_board_row, fetch_live_board_row
 from src.market_physics.false_breakout_detector import evaluate_false_breakout
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
@@ -197,6 +197,18 @@ with tab_live:
         )
         if board_row is False:
             board_row = None
+        live_feed = fetch_live_board_row(board_row.symbol if board_row is not None else selected_symbol) if 'selected_symbol' in locals() else None
+        if live_feed is not None:
+            live_src, live_payload = live_feed
+            board_src = live_src
+            if board_row is not None and live_payload.get("match_price") is not None:
+                board_row.match_price = float(live_payload["match_price"])
+                if "change" in live_payload:
+                    board_row.change = float(live_payload["change"])
+                if "pct_change" in live_payload:
+                    board_row.pct_change = float(live_payload["pct_change"])
+            if live_src.startswith("STALE"):
+                st.warning(f"Dữ liệu {live_payload.get('symbol')} đang STALE (age={live_payload.get('age_sec')}s) — khuyến nghị giữ HOLD.")
         if board_row is None:
             ref_px = float(st.session_state.mark_prices.get(symbol, 100.0))
             is_vn = symbol.endswith(".VN")
