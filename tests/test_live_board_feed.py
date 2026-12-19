@@ -72,6 +72,40 @@ class TestLiveBoardFeed(unittest.TestCase):
         self.assertEqual(r2[0], "LIVE_1S_BINANCE")
         self.assertEqual(mock_open.call_count, 1)
 
+    def test_disabled_live_feed_returns_none_without_network(self):
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "0"}, clear=False):
+            with patch("urllib.request.urlopen") as mock_open:
+                res = board_feed.fetch_live_board_row("BTCUSDT")
+        self.assertIsNone(res)
+        self.assertEqual(mock_open.call_count, 0)
+
+    def test_expired_ttl_refetches_and_updates_cache(self):
+        board_feed._LIVE_CACHE.clear()
+        resp1 = _FakeResponse({"symbol": "BTCUSDT", "bidPrice": "47100.00", "askPrice": "47102.00"})
+        resp2 = _FakeResponse({"symbol": "BTCUSDT", "bidPrice": "47200.00", "askPrice": "47202.00"})
+        now = [1000.0]
+
+        class _FakeClock:
+            @staticmethod
+            def time():
+                return now[0]
+
+            @staticmethod
+            def monotonic():
+                return now[0]
+
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
+            with patch("src.market_physics.board_feed._time", _FakeClock):
+                with patch("urllib.request.urlopen", side_effect=[resp1, resp2]) as mock_open:
+                    r1 = board_feed.fetch_live_board_row("BTCUSDT", ttl_sec=1.0)
+                    now[0] += 10.0
+                    r2 = board_feed.fetch_live_board_row("BTCUSDT", ttl_sec=1.0)
+        self.assertIsNotNone(r1)
+        self.assertIsNotNone(r2)
+        self.assertEqual(mock_open.call_count, 2)
+        self.assertAlmostEqual(r1[1]["match_price"], 47101.0, places=2)
+        self.assertAlmostEqual(r2[1]["match_price"], 47201.0, places=2)
+
     def test_network_error_with_cached_entry_returns_stale_offline(self):
         board_feed._LIVE_CACHE["ETHUSDT"] = (
             0.0,
