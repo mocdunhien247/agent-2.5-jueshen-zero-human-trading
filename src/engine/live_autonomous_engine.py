@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from src.market_physics.market_spec import MarketSpec
 from src.market_physics.live_feed import LiveMarketSnapshot
@@ -46,6 +47,9 @@ class AutonomousJueshenEngine:
     def generate_ai_proposal(self, market: LiveMarketSnapshot) -> AIProposal:
         # Momentum + mean-reversion signal generator with epistemic uncertainty estimation
         chg = market.price_change_pct_24h
+        ood = market.telemetry.ood_score
+        if not (math.isfinite(chg) and math.isfinite(ood) and math.isfinite(self.capital_usd) and self.capital_usd > 0):
+            return AIProposal(action="HOLD", size_usd=0.0, uncertainty_uq=1.0)
         atr_est = max(0.01, abs(chg) / 100.0)
         sizing = self.sizer.compute_size(equity_usd=self.capital_usd, atr_pct=atr_est, win_prob=0.58, payoff_ratio=1.6)
         if chg > 0.5:
