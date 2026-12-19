@@ -24,6 +24,8 @@ st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="w
 
 import base64
 
+import math as _math
+
 def append_sparkline_point(history: dict, symbol: str, price: float, max_len: int = 60) -> list:
     sym = str(symbol).strip().upper()
     val = float(price)
