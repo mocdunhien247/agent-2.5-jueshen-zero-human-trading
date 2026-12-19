@@ -71,3 +71,36 @@ class TestJueshenUpgrades(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_daily_drawdown_and_sector_guard(self):
+        from src.safety_gate.pre_action_verifier import SafeActionEnvelope
+        from src.safety_gate.sector_drawdown_guard import DailyDrawdownAndSectorGuard, SectorDrawdownState
+
+        guard = DailyDrawdownAndSectorGuard(max_daily_dd_pct=0.03, max_sector_allocation_pct=0.35)
+        base_env = SafeActionEnvelope(
+            allowed_actions=["BUY", "SELL", "HOLD"],
+            max_position_usd=50_000.0,
+            lock_reason="NONE",
+            latency_ms=0.01,
+        )
+
+        # 1. Cắt giảm trần lệnh khi nhóm ngành VN_BANKING đã chiếm 25,000 / 100,000 (còn dư 10,000 tới ngưỡng 35%)
+        state_sector = SectorDrawdownState(
+            session_start_equity_usd=100_000.0,
+            current_equity_usd=100_000.0,
+            sector_exposures_usd={"VN_BANKING": 25_000.0},
+        )
+        res_sector = guard.enforce_bounds(base_env, "VCB.VN", state_sector)
+        self.assertEqual(res_sector.max_position_usd, 10_000.0)
+        self.assertEqual(res_sector.lock_reason, "SECTOR_THROTTLED_VN_BANKING")
+
+        # 2. Khóa cứng khi sụt giảm trong ngày chạm 3.5% (> 3.0%)
+        state_dd = SectorDrawdownState(
+            session_start_equity_usd=100_000.0,
+            current_equity_usd=96_500.0,
+            sector_exposures_usd={},
+        )
+        res_dd = guard.enforce_bounds(base_env, "BTCUSDT", state_dd)
+        self.assertEqual(res_dd.max_position_usd, 0.0)
+        self.assertIn("DAILY_MAXDD_LOCK", res_dd.lock_reason)
+        self.assertEqual(res_dd.allowed_actions, ["HOLD", "REDUCE_ONLY"])

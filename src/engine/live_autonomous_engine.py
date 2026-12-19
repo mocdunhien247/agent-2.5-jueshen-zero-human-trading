@@ -4,6 +4,7 @@ from src.market_physics.live_feed import LiveMarketSnapshot
 from src.safety_gate.pre_action_verifier import PreActionGate
 from src.safety_gate.contagion_guard import ContagionGuard
 from src.safety_gate.hysteresis_recovery import HysteresisRecoveryController
+from src.safety_gate.sector_drawdown_guard import DailyDrawdownAndSectorGuard, SectorDrawdownState
 from src.ai_policy.constrained_agent import ConstrainedJueshenAgent, AIProposal, ExecutedDecision
 from src.execution.smart_order_router import SmartOrderRouter, ExecutionPlan
 from src.audit.forensic_logger import ForensicAuditLogger, ForensicSnapshot
@@ -30,6 +31,9 @@ class AutonomousJueshenEngine:
         self.capital_usd = initial_capital_usd
         self.gate = PreActionGate()
         self.contagion = ContagionGuard()
+        self.sector_dd_guard = DailyDrawdownAndSectorGuard()
+        self.session_start_equity_usd = initial_capital_usd
+        self.sector_exposures_usd = {}
         self.recovery = HysteresisRecoveryController(unlock_ood_threshold=0.45, required_stable_ticks=2)
         self.agent = ConstrainedJueshenAgent(max_allowed_uq=max_allowed_uq)
         self.router = SmartOrderRouter()
@@ -58,7 +62,14 @@ class AutonomousJueshenEngine:
         proposal = custom_proposal or self.generate_ai_proposal(market)
         env1 = self.gate.verify_and_bound(market.telemetry, spec)
         env2 = self.contagion.enforce_portfolio_bounds(env1, market.portfolio)
-        final_env = self.recovery.apply_recovery_policy(env2, market.telemetry.ood_score)
+        env3 = self.recovery.apply_recovery_policy(env2, market.telemetry.ood_score)
+        dd_state = SectorDrawdownState(
+            session_start_equity_usd=self.session_start_equity_usd,
+            current_equity_usd=self.capital_usd,
+            sector_exposures_usd=self.sector_exposures_usd,
+        )
+        target_symbol = getattr(market, "symbol", None) or getattr(spec, "symbol", None) or spec.venue_name
+        final_env = self.sector_dd_guard.enforce_bounds(env3, target_symbol, dd_state)
         decision = self.agent.execute_within_envelope(proposal, final_env)
         plan = self.router.plan_execution(
             decision.final_size_usd,
