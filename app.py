@@ -210,6 +210,7 @@ with tab_live:
                     _updates["pct_change"] = float(live_payload["pct_change"])
                 board_row = _dc_replace(board_row, **_updates)
             if live_src.startswith("STALE"):
+                is_stale_feed = True
                 st.warning(f"Dữ liệu {live_payload.get('symbol')} đang STALE (age={live_payload.get('age_sec')}s) — khuyến nghị giữ HOLD.")
         auto_1s = st.sidebar.checkbox("Auto-refresh 1s (Live Feed)", value=False, key="_jueshen_auto_1s")
         if board_row is None:
