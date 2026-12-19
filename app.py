@@ -246,6 +246,18 @@ with tab_live:
             )
         active_phase = get_hose_session_phase() if board_row.symbol.endswith(".VN") else "CONTINUOUS"
         vol_scale = getattr(st.session_state.engine, "last_sizing_scale", 1.0)
+        _src_u = str(board_src or "").upper()
+        _pill_cls = "pill-live" if "LIVE_1S" in _src_u else ("pill-off" if "OFFLINE" in _src_u else "pill-stale")
+        _live_env = __import__("os").environ.get("JUSHEN_LIVE_FEED", "0")
+        st.markdown(
+            f'<div class="jueshen-banner" translate="no">'
+            f'<div><b>{board_row.symbol}</b> · {board_row.exchange} · Phiên: <b>{active_phase}</b></div>'
+            f'<div style="display:flex;gap:8px;align-items:center;">'
+            f'<span class="jueshen-pill {_pill_cls}">{board_src}</span>'
+            f'<span class="jueshen-pill" style="color:#94a3b8;">LIVE_FEED={_live_env}</span>'
+            f'</div></div>',
+            unsafe_allow_html=True,
+        )
         st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange} | Phiên: {active_phase}) — Nguồn: {board_src} | VolScale: {vol_scale:.2f}x | Imbalance: {board_row.bid_ask_imbalance():+.2%}")
         st.dataframe(
             [{
@@ -698,3 +710,28 @@ if "st" in globals() and st.session_state.get("_jueshen_auto_1s"):
     import time as _t
     _t.sleep(1.0)
     st.rerun()
+
+# === JUSHEN_UI_V2_5_UPGRADE ===
+if "st" in globals():
+    st.markdown(
+        """
+        <style>
+        .block-container { padding-top: 1.1rem; padding-bottom: 2rem; max-width: 1380px; }
+        [data-testid="stMetricValue"], table td, table th { font-variant-numeric: tabular-nums; }
+        .jueshen-banner {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+            padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(148,163,184,.25);
+            background: linear-gradient(90deg, rgba(15,23,42,.95), rgba(30,41,59,.88));
+            margin-bottom: 12px;
+        }
+        .jueshen-pill {
+            padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+            letter-spacing: .04em; border: 1px solid currentColor;
+        }
+        .pill-live { color: #22c55e; background: rgba(34,197,94,.12); }
+        .pill-stale { color: #f59e0b; background: rgba(245,158,11,.14); }
+        .pill-off { color: #ef4444; background: rgba(239,68,68,.14); }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
