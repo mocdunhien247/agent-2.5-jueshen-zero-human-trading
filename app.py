@@ -209,6 +209,7 @@ with tab_live:
                     board_row.pct_change = float(live_payload["pct_change"])
             if live_src.startswith("STALE"):
                 st.warning(f"Dữ liệu {live_payload.get('symbol')} đang STALE (age={live_payload.get('age_sec')}s) — khuyến nghị giữ HOLD.")
+        auto_1s = st.sidebar.checkbox("Auto-refresh 1s (Live Feed)", value=False, key="_jueshen_auto_1s")
         if board_row is None:
             ref_px = float(st.session_state.mark_prices.get(symbol, 100.0))
             is_vn = symbol.endswith(".VN")
@@ -691,3 +692,9 @@ with tab_replay:
         )
     else:
         st.info("Chưa có dữ liệu lịch sử trong SQLite WAL. Hãy chạy vài tick ở tab LIVE QUANT TERMINAL để hệ thống ghi nhớ lịch sử.")
+
+
+if "st" in globals() and st.session_state.get("_jueshen_auto_1s"):
+    import time as _t
+    _t.sleep(1.0)
+    st.rerun()
