@@ -66,6 +66,25 @@ def resolve_market_status(
     return {'market': m, 'mode': mode, 'reason': reason}
 
 
+def build_market_status_matrix(
+    ages_by_market=None,
+    live_enabled: bool = True,
+    stale_threshold_sec: float = 15.0,
+) -> list:
+    ages = ages_by_market or {}
+    rows = []
+    for market in ('VN', 'US', 'JP/KR/HK', 'CRYPTO'):
+        entry = resolve_market_status(
+            market,
+            age_sec=ages.get(market),
+            live_enabled=live_enabled,
+            stale_threshold_sec=stale_threshold_sec,
+        )
+        entry['is_stale'] = entry['mode'] == 'LOCKED' and entry['reason'] in ('STALE_FEED', 'MISSING_AGE', 'INVALID_AGE')
+        rows.append(entry)
+    return rows
+
+
 def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
     import base64
     from pathlib import Path
@@ -240,6 +259,7 @@ with tab_live:
         if board_row is False:
             board_row = None
         is_stale_feed = False
+        _matrix_live_env = os.environ.get('JUSHEN_LIVE_FEED', '0').strip() in ('1', 'true', 'TRUE', 'yes', 'YES')
         live_feed = fetch_live_board_row(board_row.symbol if board_row is not None else symbol)
         if live_feed is not None:
             live_src, live_payload = live_feed

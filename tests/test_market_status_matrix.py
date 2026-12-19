@@ -27,3 +27,18 @@ class TestMarketStatusMatrix(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_matrix_matches_stale_and_live_feed(self):
+        from app import build_market_status_matrix
+        rows = build_market_status_matrix(
+            {"CRYPTO": 2.0, "VN": 120.0},
+            live_enabled=True,
+            stale_threshold_sec=15.0,
+        )
+        by_m = {r["market"]: r for r in rows}
+        self.assertEqual(by_m["CRYPTO"]["mode"], "LIVE")
+        self.assertFalse(by_m["CRYPTO"]["is_stale"])
+        self.assertEqual(by_m["VN"]["mode"], "LOCKED")
+        self.assertTrue(by_m["VN"]["is_stale"])
+        self.assertEqual(by_m["US"]["mode"], "LOCKED")
+        self.assertEqual(by_m["JP/KR/HK"]["mode"], "LOCKED")
