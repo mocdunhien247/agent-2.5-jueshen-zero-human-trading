@@ -24,6 +24,19 @@ st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="w
 
 import base64
 
+def append_sparkline_point(history: dict, symbol: str, price: float, max_len: int = 60) -> list:
+    sym = str(symbol).strip().upper()
+    val = float(price)
+    series = list(history.get(sym, []))
+    if not (_math.isfinite(val) and val > 0.0):
+        return series
+    series.append(val)
+    if len(series) > max_len:
+        series = series[-max_len:]
+    history[sym] = series
+    return series
+
+
 def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
     import base64
     from pathlib import Path
@@ -755,14 +768,3 @@ if "st" in globals():
 
 import math as _math
 
-def append_sparkline_point(history: dict, symbol: str, price: float, max_len: int = 60) -> list:
-    sym = str(symbol).strip().upper()
-    val = float(price)
-    series = list(history.get(sym, []))
-    if not (_math.isfinite(val) and val > 0.0):
-        return series
-    series.append(val)
-    if len(series) > max_len:
-        series = series[-max_len:]
-    history[sym] = series
-    return series
