@@ -39,3 +39,15 @@ if __name__ == "__main__":
         for price in valid:
             append_sparkline_point(hist, "BTCUSDT", price)
         self.assertEqual(hist["BTCUSDT"], [100.0, 101.5])
+
+    def test_app_helper_bounds_and_filters_nan(self):
+        from app import append_sparkline_point
+        hist = {}
+        for i in range(70):
+            append_sparkline_point(hist, "BTCUSDT", float(i + 1))
+        append_sparkline_point(hist, "BTCUSDT", float("nan"))
+        append_sparkline_point(hist, "BTCUSDT", float("inf"))
+        append_sparkline_point(hist, "BTCUSDT", 0.0)
+        self.assertEqual(len(hist["BTCUSDT"]), 60)
+        self.assertEqual(hist["BTCUSDT"][0], 11.0)
+        self.assertEqual(hist["BTCUSDT"][-1], 70.0)
