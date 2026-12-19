@@ -259,7 +259,8 @@ with tab_live:
         if board_row is False:
             board_row = None
         is_stale_feed = False
-        _matrix_live_env = os.environ.get('JUSHEN_LIVE_FEED', '0').strip() in ('1', 'true', 'TRUE', 'yes', 'YES')
+        import os as _os
+        _matrix_live_env = _os.environ.get('JUSHEN_LIVE_FEED', '0').strip() in ('1', 'true', 'TRUE', 'yes', 'YES')
         live_feed = fetch_live_board_row(board_row.symbol if board_row is not None else symbol)
         if live_feed is not None:
             live_src, live_payload = live_feed
