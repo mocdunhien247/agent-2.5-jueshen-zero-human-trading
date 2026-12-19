@@ -40,6 +40,8 @@ class AutonomousJueshenEngine:
         self.audit = ForensicAuditLogger(persist_path="live_forensic_ledger.json")
         self.sizer = DynamicVolatilitySizer(max_risk_per_trade=0.01, target_atr_pct=0.02, kelly_multiplier=0.25)
         self.feed_cache = FailoverTTLCache(ttl_seconds=5.0)
+        self.last_sizing_scale = 1.0
+        self.last_sizing_reason = "INIT"
 
     def generate_ai_proposal(self, market: LiveMarketSnapshot) -> AIProposal:
         # Momentum + mean-reversion signal generator with epistemic uncertainty estimation
@@ -56,6 +58,8 @@ class AutonomousJueshenEngine:
             action = "HOLD"
             raw_size = 0.0
         uq = round(min(0.90, 0.12 + market.telemetry.ood_score * 0.35), 3)
+        self.last_sizing_scale = sizing.vol_scale
+        self.last_sizing_reason = sizing.reason
         return AIProposal(action=action, size_usd=raw_size, uncertainty_uq=uq)
 
     def run_cycle(self, spec: MarketSpec, market: LiveMarketSnapshot, custom_proposal: AIProposal = None) -> AutonomousCycleReport:

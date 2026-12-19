@@ -232,7 +232,8 @@ with tab_live:
                 foreign_sell=12.0,
             )
         active_phase = get_hose_session_phase() if board_row.symbol.endswith(".VN") else "CONTINUOUS"
-        st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange} | Phiên: {active_phase}) — Imbalance: {board_row.bid_ask_imbalance():+.2%}")
+        vol_scale = getattr(st.session_state.engine, "last_sizing_scale", 1.0)
+        st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange} | Phiên: {active_phase}) — Nguồn: {board_src} | VolScale: {vol_scale:.2f}x | Imbalance: {board_row.bid_ask_imbalance():+.2%}")
         st.dataframe(
             [{
                 "Mã CK": board_row.symbol,
