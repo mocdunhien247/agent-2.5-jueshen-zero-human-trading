@@ -845,3 +845,13 @@ if "st" in globals():
 
 import math as _math
 
+
+
+# P17_UI_MATRIX_HOOK
+try:
+    _st_hook = globals().get('st')
+    if _st_hook is not None and getattr(_st_hook, 'runtime', None) is not None:
+        _live_env = globals().get('_os').environ.get('JUSHEN_LIVE_FEED', '0').strip() in ('1', 'true', 'TRUE', 'yes', 'YES') if globals().get('_os') else False
+        render_market_status_matrix_ui(build_market_status_matrix({}, live_enabled=_live_env), st_module=_st_hook)
+except Exception:
+    pass
