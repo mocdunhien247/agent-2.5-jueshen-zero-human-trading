@@ -60,6 +60,18 @@ class TestLiveBoardFeed(unittest.TestCase):
         self.assertEqual(src, "STALE_FEED")
         self.assertEqual(payload["symbol"], "FPT.VN")
 
+    def test_ttl_cache_avoids_second_network_call(self):
+        fake = _FakeResponse({"symbol": "BTCUSDT", "bidPrice": "47136.00", "askPrice": "47138.00"})
+        with patch.dict(os.environ, {"JUSHEN_LIVE_FEED": "1"}, clear=False):
+            with patch("urllib.request.urlopen", return_value=fake) as mock_open:
+                r1 = board_feed.fetch_live_board_row("BTCUSDT", ttl_sec=5.0)
+                r2 = board_feed.fetch_live_board_row("BTCUSDT", ttl_sec=5.0)
+        self.assertIsNotNone(r1)
+        self.assertIsNotNone(r2)
+        self.assertEqual(r1[0], "LIVE_1S_BINANCE")
+        self.assertEqual(r2[0], "LIVE_1S_BINANCE")
+        self.assertEqual(mock_open.call_count, 1)
+
     def test_network_error_with_cached_entry_returns_stale_offline(self):
         board_feed._LIVE_CACHE["ETHUSDT"] = (
             0.0,
