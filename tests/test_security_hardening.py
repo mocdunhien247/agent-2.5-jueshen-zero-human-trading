@@ -43,7 +43,7 @@ class TestSecurityHardening(unittest.TestCase):
         import os, threading, urllib.error, urllib.request
         from http.server import HTTPServer
         from src.api import rest_server
-        handler_cls = getattr(rest_server, "JueshenRequestHandler", None) or getattr(rest_server, "RestHandler", None)
+        handler_cls = getattr(rest_server, "JueshenAPIHandler", None) or getattr(rest_server, "JueshenRequestHandler", None) or getattr(rest_server, "RestHandler", None)
         if handler_cls is None:
             return
         prev_secret = os.environ.get("JUSHEN_API_HMAC_SECRET")

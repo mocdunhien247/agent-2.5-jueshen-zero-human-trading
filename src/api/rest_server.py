@@ -1,3 +1,4 @@
+import os
 """Zero-dependency HTTP REST API server for commercial B2B bot integration."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -34,9 +35,22 @@ class JueshenAPIHandler(BaseHTTPRequestHandler):
         if self.path != "/v1/verify-order":
             self._send_json(404, {"error": "Endpoint not found"})
             return
+        length = int(self.headers.get("Content-Length", 0))
+        raw_body = self.rfile.read(length)
+        secret = os.environ.get("JUSHEN_API_HMAC_SECRET", "").strip()
+        require_hmac = os.environ.get("JUSHEN_REQUIRE_HMAC", "0").strip().lower() in ("1", "true", "yes")
+        if secret or require_hmac:
+            ok_auth, auth_reason = verify_hmac_request(
+                secret,
+                self.headers.get("X-Timestamp", ""),
+                self.headers.get("X-Signature", ""),
+                raw_body,
+            )
+            if not ok_auth:
+                self._send_json(401, {"error": auth_reason})
+                return
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            data = json.loads(raw_body.decode("utf-8"))
             spec = VN30_SPEC if data.get("venue") == "HOSE_VN30" else CRYPTO_PERP_SPEC
             telemetry = MarketTelemetry(**data["telemetry"])
             portfolio = PortfolioRiskState(**data["portfolio"])
