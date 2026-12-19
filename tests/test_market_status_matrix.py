@@ -52,3 +52,26 @@ if __name__ == "__main__":
             self.assertEqual(set(row.keys()), {"market", "mode", "reason", "is_stale"})
             self.assertIn(row["mode"], {"LIVE", "PAPER", "LOCKED"})
             self.assertIsInstance(row["is_stale"], bool)
+
+    def test_render_market_status_matrix_ui_smoke(self):
+        from app import build_market_status_matrix, render_market_status_matrix_ui
+
+        class _DummyCtx:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        class _DummySt:
+            def __init__(self):
+                self.rendered = None
+            def expander(self, *args, **kwargs):
+                return _DummyCtx()
+            def dataframe(self, data, **kwargs):
+                self.rendered = data
+
+        rows = build_market_status_matrix({"CRYPTO": 1.0, "VN": 30.0}, live_enabled=True, stale_threshold_sec=15.0)
+        dummy = _DummySt()
+        out = render_market_status_matrix_ui(rows, st_module=dummy)
+        self.assertEqual(len(out), 4)
+        self.assertEqual(dummy.rendered, out)

@@ -97,6 +97,21 @@ def format_market_status_table(rows) -> list:
     return formatted
 
 
+def render_market_status_matrix_ui(rows, st_module=None):
+    table = format_market_status_table(rows)
+    target = st_module
+    if target is None:
+        target = globals().get('st')
+    if target is None or not hasattr(target, 'expander'):
+        return table
+    with target.expander('Ma trận trạng thái thị trường (LIVE / PAPER / LOCKED)', expanded=False):
+        if hasattr(target, 'dataframe'):
+            target.dataframe(table, use_container_width=True)
+        elif hasattr(target, 'table'):
+            target.table(table)
+    return table
+
+
 def _inject_custom_wallpaper_css(image_rel_path: str = "assets/bg_lavender_boat.jpg") -> None:
     import base64
     from pathlib import Path
