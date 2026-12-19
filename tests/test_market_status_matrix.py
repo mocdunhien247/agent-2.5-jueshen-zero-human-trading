@@ -125,3 +125,9 @@ if __name__ == "__main__":
         from app import format_market_status_table
         self.assertEqual(format_market_status_table(None), [])
         self.assertEqual(format_market_status_table([]), [])
+
+    def test_matrix_and_render_handle_none_safely(self):
+        from app import build_market_status_matrix, render_market_status_matrix_ui
+        rows = build_market_status_matrix(None, live_enabled=False)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(render_market_status_matrix_ui(None, st_module=None), [])
