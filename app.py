@@ -197,6 +197,7 @@ with tab_live:
         )
         if board_row is False:
             board_row = None
+        is_stale_feed = False
         live_feed = fetch_live_board_row(board_row.symbol if board_row is not None else symbol)
         if live_feed is not None:
             live_src, live_payload = live_feed
@@ -422,9 +423,12 @@ with tab_live:
                 key="quick_pick_board_symbol",
                 on_change=_on_quick_pick_change,
             )
-        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch')
-        exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch')
-        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch')
+        trade_disabled = bool(is_stale_feed or board_row is None)
+        if trade_disabled:
+            st.caption("🔒 Trade actions locked (fail-closed): feed STALE/OFFLINE hoặc thiếu board_row.")
+        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch', disabled=trade_disabled)
+        exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch', disabled=trade_disabled)
+        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch', disabled=trade_disabled)
         reset_btn = st.button("🔄 RESET LEDGER ($100K)", width='stretch')
         if reset_btn:
             if getattr(st.session_state.engine.audit, "_conn", None) is not None:
