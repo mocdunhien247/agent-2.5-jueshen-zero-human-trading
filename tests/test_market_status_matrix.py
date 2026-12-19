@@ -120,3 +120,8 @@ if __name__ == "__main__":
         dummy = _DummySt()
         render_market_status_matrix_ui(rows, st_module=dummy)
         self.assertEqual(dummy.kwargs, {"width": "stretch"})
+
+    def test_format_market_status_table_handles_empty_input(self):
+        from app import format_market_status_table
+        self.assertEqual(format_market_status_table(None), [])
+        self.assertEqual(format_market_status_table([]), [])
