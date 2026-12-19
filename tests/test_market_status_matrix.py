@@ -98,3 +98,25 @@ if __name__ == "__main__":
         render_market_status_matrix_ui(rows, st_module=dummy)
         render_market_status_matrix_ui(rows, st_module=dummy)
         self.assertEqual(dummy.calls, 2)
+
+    def test_render_market_status_matrix_ui_uses_stretch_width(self):
+        from app import build_market_status_matrix, render_market_status_matrix_ui
+
+        class _DummyCtx:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        class _DummySt:
+            def __init__(self):
+                self.kwargs = None
+            def expander(self, *args, **kwargs):
+                return _DummyCtx()
+            def dataframe(self, data, **kwargs):
+                self.kwargs = kwargs
+
+        rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=15.0)
+        dummy = _DummySt()
+        render_market_status_matrix_ui(rows, st_module=dummy)
+        self.assertEqual(dummy.kwargs, {"width": "stretch"})

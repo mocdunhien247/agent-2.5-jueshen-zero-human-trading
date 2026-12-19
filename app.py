@@ -106,7 +106,10 @@ def render_market_status_matrix_ui(rows, st_module=None):
         return table
     with target.expander('Ma trận trạng thái thị trường (LIVE / PAPER / LOCKED)', expanded=False):
         if hasattr(target, 'dataframe'):
-            target.dataframe(table, use_container_width=True)
+            try:
+                target.dataframe(table, width='stretch')
+            except TypeError:
+                target.dataframe(table, use_container_width=True)
         elif hasattr(target, 'table'):
             target.table(table)
     return table
