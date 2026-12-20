@@ -274,3 +274,39 @@ class TestMarketStatusFilter(unittest.TestCase):
             [r["market"] for r in filter_market_status_rows(rows, "ALL", "vn")],
             ["VN"],
         )
+
+    def test_render_market_status_matrix_ui_filters_rows(self):
+        from app import render_market_status_matrix_ui
+
+        class DummyExpander:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        class DummySt:
+            def __init__(self):
+                self.tables = []
+                self.downloads = []
+            def selectbox(self, *args, **kwargs):
+                return "LIVE"
+            def text_input(self, *args, **kwargs):
+                return "CRYPTO"
+            def expander(self, *args, **kwargs):
+                return DummyExpander()
+            def dataframe(self, data, **kwargs):
+                self.tables.append(data)
+            def caption(self, msg):
+                return None
+            def download_button(self, **kwargs):
+                self.downloads.append(kwargs)
+
+        st_dummy = DummySt()
+        rows = [
+            {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0},
+            {"market": "VN", "status": "LOCKED", "age_sec": None},
+        ]
+        render_market_status_matrix_ui(rows, st_module=st_dummy)
+        self.assertEqual(len(st_dummy.tables), 1)
+        self.assertEqual(len(st_dummy.tables[0]), 1)
+        self.assertIn("CRYPTO,LIVE,1.0", st_dummy.downloads[0]["data"])

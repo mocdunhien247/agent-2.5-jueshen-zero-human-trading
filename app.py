@@ -97,8 +97,22 @@ def format_market_status_table(rows) -> list:
     return formatted
 
 
-def render_market_status_matrix_ui(rows, st_module=None):
-    table = format_market_status_table(rows)
+def render_market_status_matrix_ui(rows, st_module=None, status_filter='ALL', search_query=''):
+    selected_status = status_filter
+    selected_query = search_query
+    target_probe = st_module if st_module is not None else globals().get('st')
+    if target_probe is not None and hasattr(target_probe, 'selectbox'):
+        try:
+            selected_status = target_probe.selectbox('Lọc trạng thái', ['ALL', 'LIVE', 'PAPER', 'LOCKED', 'STALE'], index=0)
+        except Exception:
+            selected_status = status_filter
+    if target_probe is not None and hasattr(target_probe, 'text_input'):
+        try:
+            selected_query = target_probe.text_input('Tìm thị trường / mã', value=search_query)
+        except Exception:
+            selected_query = search_query
+    filtered_rows = filter_market_status_rows(rows, selected_status, selected_query)
+    table = format_market_status_table(filtered_rows)
     summary = summarize_market_status_rows(rows)
     st_hook = st_module
     if st_hook is not None and hasattr(st_hook, "caption"):
@@ -122,7 +136,7 @@ def render_market_status_matrix_ui(rows, st_module=None):
         if hasattr(target, 'download_button'):
             target.download_button(
                 label='Tải CSV trạng thái',
-                data=build_status_csv_payload(rows),
+                data=build_status_csv_payload(filtered_rows),
                 file_name='market_status_matrix.csv',
                 mime='text/csv',
             )
