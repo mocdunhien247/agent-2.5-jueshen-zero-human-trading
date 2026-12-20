@@ -115,6 +115,8 @@ def render_market_status_matrix_ui(rows, st_module=None, status_filter='ALL', se
     table = format_market_status_table(filtered_rows)
     summary = summarize_market_status_rows(rows)
     st_hook = st_module
+    if st_hook is not None and hasattr(st_hook, 'caption'):
+        st_hook.caption(f"Hiển thị {len(filtered_rows)}/{len(rows or [])} thị trường")
     if st_hook is not None and hasattr(st_hook, "caption"):
         st_hook.caption(
             f"LOCKED: {summary['LOCKED']} | PAPER: {summary['PAPER']} | "
