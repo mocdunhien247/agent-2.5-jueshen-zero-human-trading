@@ -163,13 +163,16 @@ if __name__ == "__main__":
             rows = [{"market": "CRYPTO", "status": status, "age_sec": 0.5}]
             render_market_status_expander(rows, stale_threshold_sec=15.0)
 
+import unittest
 
-def test_summarize_market_status_rows():
-    from app import summarize_market_status_rows
-    rows = [
-        {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0},
-        {"market": "US", "status": "PAPER", "age_sec": 30.0},
-        {"market": "VN", "status": "LOCKED", "age_sec": 0.2},
-    ]
-    summary = summarize_market_status_rows(rows, stale_threshold_sec=15.0)
-    assert summary == {"LOCKED": 1, "PAPER": 1, "LIVE": 1, "STALE": 1}
+
+class TestSummarizeMarketStatusRows(unittest.TestCase):
+    def test_summarize_market_status_rows(self):
+        from app import summarize_market_status_rows
+        rows = [
+            {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0},
+            {"market": "US", "status": "PAPER", "age_sec": 30.0},
+            {"market": "VN", "status": "LOCKED", "age_sec": 0.2},
+        ]
+        summary = summarize_market_status_rows(rows, stale_threshold_sec=15.0)
+        self.assertEqual(summary, {"LOCKED": 1, "PAPER": 1, "LIVE": 1, "STALE": 1})
