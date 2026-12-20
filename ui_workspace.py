@@ -275,6 +275,7 @@ def render_trading_workspace_ui(
         except Exception:
             pass
 
+    render_price_board_section(target)
     return {
         "kpis": kpis,
         "signals": signals,
@@ -285,3 +286,35 @@ def render_trading_workspace_ui(
         "fail_closed_counts": fail_closed_counts,
         "status_filter": selected_filter,
     }
+
+
+def render_price_board_section(
+    st_module: Any,
+    board_rows: Iterable[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    from market_board import DEFAULT_BOARD_ROWS, build_price_board_html, filter_board_rows
+
+    rows = list(board_rows) if board_rows is not None else DEFAULT_BOARD_ROWS
+    query = ""
+    board = "ALL"
+
+    if st_module is not None:
+        if hasattr(st_module, "markdown"):
+            st_module.markdown("### Bảng giá trực tuyến (Local / Fail-Closed)")
+        if hasattr(st_module, "columns"):
+            try:
+                c1, c2 = st_module.columns([1.2, 2.0])
+                if hasattr(c1, "selectbox"):
+                    board = str(c1.selectbox("Bảng", ["ALL", "VN30", "HOSE"], key="jueshen_board_tab"))
+                if hasattr(c2, "text_input"):
+                    query = str(c2.text_input("Tìm mã CK", value="", key="jueshen_board_search"))
+            except Exception:
+                pass
+
+    filtered = filter_board_rows(rows, query=query, board=board)
+    if st_module is not None and hasattr(st_module, "markdown"):
+        try:
+            st_module.markdown(build_price_board_html(filtered), unsafe_allow_html=True)
+        except Exception:
+            pass
+    return filtered
