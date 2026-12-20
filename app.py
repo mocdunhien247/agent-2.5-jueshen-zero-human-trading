@@ -119,6 +119,13 @@ def render_market_status_matrix_ui(rows, st_module=None):
                 target.dataframe(table, use_container_width=True)
         elif hasattr(target, 'table'):
             target.table(table)
+        if hasattr(target, 'download_button'):
+            target.download_button(
+                label='Tải CSV trạng thái',
+                data=build_status_csv_payload(rows),
+                file_name='market_status_matrix.csv',
+                mime='text/csv',
+            )
     return table
 
 
