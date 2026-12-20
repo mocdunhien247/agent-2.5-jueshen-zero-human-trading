@@ -874,6 +874,21 @@ except Exception:
     pass
 
 
+def filter_market_status_rows(rows, status_filter="ALL", search_query=""):
+    st_f = (status_filter or "ALL").strip().upper()
+    q = (search_query or "").strip().lower()
+    out = []
+    for r in rows or []:
+        row_status = str(r.get("status", "")).upper()
+        market_name = str(r.get("market", ""))
+        if st_f != "ALL" and row_status != st_f:
+            continue
+        if q and q not in market_name.lower() and q not in row_status.lower():
+            continue
+        out.append(r)
+    return out
+
+
 def summarize_market_status_rows(rows, stale_threshold_sec=15.0):
     """Tổng hợp số lượng LOCKED/PAPER/LIVE và trạng thái stale phục vụ UI."""
     counts = {"LOCKED": 0, "PAPER": 0, "LIVE": 0, "STALE": 0}

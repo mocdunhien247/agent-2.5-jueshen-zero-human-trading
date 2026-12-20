@@ -254,3 +254,23 @@ class TestStatusDownloadButton(unittest.TestCase):
         render_market_status_matrix_ui(rows, st_module=st_dummy)
         self.assertEqual(len(st_dummy.downloads), 1)
         self.assertIn("CRYPTO,LIVE,1.0", st_dummy.downloads[0]["data"])
+
+
+class TestMarketStatusFilter(unittest.TestCase):
+    def test_filter_market_status_rows(self):
+        from app import filter_market_status_rows
+
+        rows = [
+            {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0},
+            {"market": "VN", "status": "LOCKED", "age_sec": None},
+            {"market": "US", "status": "PAPER", "age_sec": 3.0},
+        ]
+        self.assertEqual(len(filter_market_status_rows(rows, "ALL", "")), 3)
+        self.assertEqual(
+            [r["market"] for r in filter_market_status_rows(rows, "LIVE", "")],
+            ["CRYPTO"],
+        )
+        self.assertEqual(
+            [r["market"] for r in filter_market_status_rows(rows, "ALL", "vn")],
+            ["VN"],
+        )
