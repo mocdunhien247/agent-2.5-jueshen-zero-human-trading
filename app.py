@@ -880,3 +880,20 @@ def summarize_market_status_rows(rows, stale_threshold_sec=15.0):
         if age_sec is not None and float(age_sec) > float(stale_threshold_sec):
             counts["STALE"] += 1
     return counts
+
+
+def build_status_csv_payload(rows) -> str:
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=["market", "status", "age_sec"])
+    writer.writeheader()
+    for r in rows or []:
+        age = r.get("age_sec")
+        writer.writerow({
+            "market": r.get("market", ""),
+            "status": r.get("status", ""),
+            "age_sec": "" if age is None else age,
+        })
+    return buf.getvalue()

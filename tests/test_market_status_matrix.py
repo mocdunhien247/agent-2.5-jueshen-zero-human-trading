@@ -212,3 +212,16 @@ def test_summarize_market_status_rows_edge_cases(self):
             summarize_market_status_rows(rows, stale_threshold_sec=15.0),
             {"LOCKED": 1, "PAPER": 0, "LIVE": 0, "STALE": 0},
         )
+
+
+class TestStatusCsvPayload(unittest.TestCase):
+    def test_build_status_csv_payload(self):
+        from app import build_status_csv_payload
+
+        csv_out = build_status_csv_payload([
+            {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.2},
+            {"market": "VN", "status": "LOCKED", "age_sec": None},
+        ])
+        self.assertIn("market,status,age_sec", csv_out)
+        self.assertIn("CRYPTO,LIVE,1.2", csv_out)
+        self.assertIn("VN,LOCKED,", csv_out)
