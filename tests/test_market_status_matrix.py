@@ -176,3 +176,28 @@ class TestSummarizeMarketStatusRows(unittest.TestCase):
         ]
         summary = summarize_market_status_rows(rows, stale_threshold_sec=15.0)
         self.assertEqual(summary, {"LOCKED": 1, "PAPER": 1, "LIVE": 1, "STALE": 1})
+
+class TestMarketStatusCaption(unittest.TestCase):
+    def test_render_market_status_matrix_ui_caption(self):
+        from app import render_market_status_matrix_ui
+
+        class DummyExpander:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        class DummySt:
+            def __init__(self):
+                self.captions = []
+            def expander(self, *args, **kwargs):
+                return DummyExpander()
+            def dataframe(self, *args, **kwargs):
+                return None
+            def caption(self, msg):
+                self.captions.append(msg)
+
+        st_dummy = DummySt()
+        rows = [{"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0}]
+        render_market_status_matrix_ui(rows, st_module=st_dummy)
+        self.assertTrue(any("LIVE: 1" in c and "STALE:" in c for c in st_dummy.captions))
