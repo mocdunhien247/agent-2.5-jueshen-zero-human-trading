@@ -225,3 +225,32 @@ class TestStatusCsvPayload(unittest.TestCase):
         self.assertIn("market,status,age_sec", csv_out)
         self.assertIn("CRYPTO,LIVE,1.2", csv_out)
         self.assertIn("VN,LOCKED,", csv_out)
+
+
+class TestStatusDownloadButton(unittest.TestCase):
+    def test_render_market_status_matrix_ui_download_button(self):
+        from app import render_market_status_matrix_ui
+
+        class DummyExpander:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        class DummySt:
+            def __init__(self):
+                self.downloads = []
+            def expander(self, *args, **kwargs):
+                return DummyExpander()
+            def dataframe(self, *args, **kwargs):
+                return None
+            def caption(self, msg):
+                return None
+            def download_button(self, **kwargs):
+                self.downloads.append(kwargs)
+
+        st_dummy = DummySt()
+        rows = [{"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0}]
+        render_market_status_matrix_ui(rows, st_module=st_dummy)
+        self.assertEqual(len(st_dummy.downloads), 1)
+        self.assertIn("CRYPTO,LIVE,1.0", st_dummy.downloads[0]["data"])
