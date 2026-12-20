@@ -935,3 +935,16 @@ def build_status_csv_payload(rows) -> str:
             "age_sec": "" if age is None else age,
         })
     return buf.getvalue()
+
+try:
+    from ui_workspace import render_trading_workspace_ui as _render_trading_workspace_ui
+    _st_ws = globals().get('st')
+    if _st_ws is not None and getattr(_st_ws, 'runtime', None) is not None:
+        _live_ws = globals().get('_os').environ.get('JUSHEN_LIVE_FEED', '0').strip() in ('1', 'true', 'TRUE', 'yes', 'YES') if globals().get('_os') else False
+        _render_trading_workspace_ui(
+            build_market_status_matrix({}, live_enabled=_live_ws),
+            st_module=_st_ws,
+            render_matrix_fn=render_market_status_matrix_ui,
+        )
+except Exception:
+    pass
