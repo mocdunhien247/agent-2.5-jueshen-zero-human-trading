@@ -64,3 +64,25 @@ class TestUiWorkspace(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAppWorkspaceSmoke(unittest.TestCase):
+    def test_app_py_headless_contract(self):
+        import importlib.util
+        from pathlib import Path
+
+        app_path = Path("app.py")
+        self.assertTrue(app_path.exists(), "app.py must exist")
+        spec = importlib.util.spec_from_file_location("jueshen_app_smoke", app_path)
+        self.assertIsNotNone(spec)
+        source = app_path.read_text(encoding="utf-8")
+        self.assertIn("render_trading_workspace_ui", source)
+
+    def test_fail_closed_counts_snapshot(self):
+        rows = [
+            {"market": "VN", "status": "LOCKED", "age_sec": None},
+            {"market": "US", "status": "STALE", "age_sec": 999.0},
+            {"market": "CRYPTO", "status": "PAPER", "age_sec": 2.0},
+        ]
+        out = render_trading_workspace_ui(rows, st_module=None)
+        self.assertEqual(out["fail_closed_counts"], {"blocked": 2, "hold": 2})

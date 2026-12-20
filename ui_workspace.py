@@ -101,6 +101,13 @@ def build_workspace_kpis(
     }
 
 
+def build_fail_closed_counts(signals: Iterable[dict[str, Any]] | None) -> dict[str, int]:
+    sig_list = list(signals or [])
+    blocked = sum(1 for s in sig_list if str(s.get("mode", "")).upper() == "LOCKED")
+    hold = sum(1 for s in sig_list if str(s.get("action", "")).upper() == "HOLD")
+    return {"blocked": blocked, "hold": hold}
+
+
 def build_session_summary_csv(
     signals: Iterable[dict[str, Any]] | None,
     logs: Iterable[str] | None = None,
@@ -183,6 +190,7 @@ def render_trading_workspace_ui(
     series = build_local_series(filtered_rows)
     log_lines = list(logs or [])
     alerts = [s for s in signals if s["mode"] != "PAPER_ONLY"]
+    fail_closed_counts = build_fail_closed_counts(signals)
     csv_payload = build_session_summary_csv(signals, log_lines)
 
     if target is None:
@@ -193,6 +201,7 @@ def render_trading_workspace_ui(
             "alerts": alerts,
             "series": series,
             "csv": csv_payload,
+            "fail_closed_counts": fail_closed_counts,
             "status_filter": selected_filter,
         }
 
@@ -247,6 +256,8 @@ def render_trading_workspace_ui(
             c_right.caption(f"LOCKED · {lbl} ({a['reason']})")
     elif hasattr(c_right, "caption"):
         c_right.caption("All feeds healthy (PAPER_ONLY).")
+    if hasattr(c_right, "caption"):
+        c_right.caption(f"Fail-Closed: BLOCKED={fail_closed_counts['blocked']} | HOLD={fail_closed_counts['hold']}")
 
     merged_logs = log_lines + [f"ALERT {a['market']}: {a['status']}" for a in alerts]
     if merged_logs and hasattr(c_right, "code"):
@@ -271,5 +282,6 @@ def render_trading_workspace_ui(
         "alerts": alerts,
         "series": series,
         "csv": csv_payload,
+        "fail_closed_counts": fail_closed_counts,
         "status_filter": selected_filter,
     }
