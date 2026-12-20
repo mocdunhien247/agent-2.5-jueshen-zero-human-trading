@@ -86,3 +86,13 @@ class TestAppWorkspaceSmoke(unittest.TestCase):
         ]
         out = render_trading_workspace_ui(rows, st_module=None)
         self.assertEqual(out["fail_closed_counts"], {"blocked": 2, "hold": 2})
+
+    def test_app_status_filter_contract(self):
+        from pathlib import Path
+
+        source = Path("app.py").read_text(encoding="utf-8")
+        self.assertIn("render_trading_workspace_ui", source)
+        self.assertTrue(
+            all(k in source for k in ("ALL", "LIVE", "PAPER", "LOCKED", "STALE"))
+            or "STATUS_FILTERS" in source
+        )
