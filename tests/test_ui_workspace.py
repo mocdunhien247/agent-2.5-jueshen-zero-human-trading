@@ -1,7 +1,9 @@
 import unittest
 
 from ui_workspace import (
+    build_local_series,
     build_paper_signal_rows,
+    build_sample_paper_rows,
     build_workspace_kpis,
     render_trading_workspace_ui,
 )
@@ -23,16 +25,19 @@ class TestUiWorkspace(unittest.TestCase):
         self.assertEqual(kpis["total_markets"], 3)
         self.assertEqual(kpis["locked_or_stale"], 2)
 
-    def test_render_trading_workspace_ui_headless_and_hook(self):
-        called = []
-        rows = [{"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0}]
-        out = render_trading_workspace_ui(
-            rows,
-            st_module=None,
-            render_matrix_fn=lambda r, st_module=None: called.append(len(r)),
-        )
-        self.assertEqual(out["kpis"]["total_markets"], 1)
-        self.assertEqual(called, [])
+    def test_sample_paper_fixture_and_local_series(self):
+        base_rows = [{"market": "VN", "status": "LOCKED", "age_sec": None}]
+        out_default = render_trading_workspace_ui(base_rows, st_module=None, include_sample_paper=False)
+        self.assertEqual(out_default["kpis"]["total_markets"], 1)
+
+        out_sample = render_trading_workspace_ui(base_rows, st_module=None, include_sample_paper=True)
+        self.assertEqual(out_sample["kpis"]["total_markets"], 3)
+        self.assertEqual(out_sample["kpis"]["actionable_paper"], 2)
+
+        sample = build_sample_paper_rows()
+        series = build_local_series(sample)
+        self.assertEqual(len(series), 2)
+        self.assertGreater(series[1]["index"], series[0]["index"])
 
 
 if __name__ == "__main__":
