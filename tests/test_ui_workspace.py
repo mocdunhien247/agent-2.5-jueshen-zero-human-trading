@@ -15,13 +15,13 @@ class TestUiWorkspace(unittest.TestCase):
             {"market": "US", "status": "STALE", "age_sec": 999.0},
         ]
         signals = build_paper_signal_rows(rows)
-        self.assertEqual(signals[0]["execution_mode"], "PAPER_ONLY")
-        self.assertEqual(signals[1]["execution_mode"], "BLOCKED (FAIL-CLOSED)")
+        self.assertEqual(signals[0]["mode"], "PAPER_ONLY")
+        self.assertEqual(signals[1]["mode"], "LOCKED")
         self.assertEqual(signals[2]["action"], "HOLD")
 
         kpis = build_workspace_kpis(rows, {"LIVE": 1, "LOCKED": 1, "STALE": 1})
         self.assertEqual(kpis["total_markets"], 3)
-        self.assertEqual(kpis["actionable_paper"], 1)
+        self.assertEqual(kpis["locked_or_stale"], 2)
 
     def test_render_trading_workspace_ui_headless_and_hook(self):
         called = []
