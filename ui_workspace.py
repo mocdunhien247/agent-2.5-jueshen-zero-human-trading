@@ -15,6 +15,13 @@ div[data-testid="stMetric"] {
 </style>
 """
 
+MARKET_LABELS = {
+    "VN": "VN",
+    "US": "US",
+    "JP/KR/HK": "JP/KR/HK",
+    "CRYPTO": "CRYPTO",
+}
+
 
 def build_paper_signal_rows(rows: Iterable[dict[str, Any]] | None) -> list[dict[str, Any]]:
     signals: list[dict[str, Any]] = []
@@ -27,24 +34,36 @@ def build_paper_signal_rows(rows: Iterable[dict[str, Any]] | None) -> list[dict[
             {
                 "market": market,
                 "status": status,
-                "execution_mode": "BLOCKED (FAIL-CLOSED)" if stale else "PAPER_ONLY",
-                "action": "HOLD" if stale else "WATCH_SIGNAL",
-                "reason": "stale_or_locked" if stale else "feed_fresh_local_sim",
+                "mode": "LOCKED" if stale else "PAPER_ONLY",
+                "action": "HOLD" if stale else "WATCH",
+                "reason": "stale_or_locked" if stale else "fresh_local_sim",
             }
         )
     return signals
 
 
-def build_workspace_kpis(rows: Iterable[dict[str, Any]] | None, summary: dict[str, int] | None = None) -> dict[str, int]:
+def build_workspace_kpis(
+    rows: Iterable[dict[str, Any]] | None,
+    summary: dict[str, int] | None = None,
+) -> dict[str, int]:
     row_list = list(rows or [])
-    sum_map = summary or {}
     signals = build_paper_signal_rows(row_list)
+    live_cnt = sum(1 for r in row_list if str(r.get("status", "")).upper() == "LIVE")
+    paper_cnt = sum(1 for r in row_list if str(r.get("status", "")).upper() == "PAPER")
+    locked_cnt = sum(1 for r in row_list if str(r.get("status", "")).upper() in {"LOCKED", "STALE"})
+    actionable = sum(1 for s in signals if s["mode"] == "PAPER_ONLY")
+
+    if summary:
+        live_cnt = int(summary.get("LIVE", live_cnt))
+        paper_cnt = int(summary.get("PAPER", paper_cnt))
+        locked_cnt = int(summary.get("LOCKED", 0)) + int(summary.get("STALE", 0))
+
     return {
         "total_markets": len(row_list),
-        "live": int(sum_map.get("LIVE", 0)),
-        "paper": int(sum_map.get("PAPER", 0)),
-        "locked_or_stale": int(sum_map.get("LOCKED", 0)) + int(sum_map.get("STALE", 0)),
-        "actionable_paper": sum(1 for s in signals if s["execution_mode"] == "PAPER_ONLY"),
+        "live": live_cnt,
+        "paper": paper_cnt,
+        "locked_or_stale": locked_cnt,
+        "actionable_paper": actionable,
     }
 
 
@@ -53,12 +72,13 @@ def render_trading_workspace_ui(
     st_module: Any = None,
     render_matrix_fn: Callable[..., Any] | None = None,
     logs: Iterable[str] | None = None,
+    summary: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     row_list = list(rows or [])
     signals = build_paper_signal_rows(row_list)
-    kpis = build_workspace_kpis(row_list)
+    kpis = build_workspace_kpis(row_list, summary=summary)
     log_lines = list(logs or [])
-    alerts = [s for s in signals if s["execution_mode"] != "PAPER_ONLY"]
+    alerts = [s for s in signals if s["mode"] != "PAPER_ONLY"]
 
     target = st_module if st_module is not None else globals().get("st")
     if target is None:
@@ -66,22 +86,21 @@ def render_trading_workspace_ui(
 
     if hasattr(target, "markdown"):
         try:
-            target.markdown(TERMINAL_CSS, unsafe_allow_html=True)
+            target.markdown('<meta name="google" content="notranslate">' + TERMINAL_CSS, unsafe_allow_html=True)
         except Exception:
             pass
 
     if hasattr(target, "subheader"):
-        target.subheader("AGENT -2.5 JUSHEN_ZERO — Terminal cục bộ (100% miễn phí / Paper & Fail-Closed)")
+        target.subheader("AGENT -2.5 JUSHEN_ZERO — Local Terminal (100% Free / Paper & Fail-Closed)")
 
-    # Thanh ticker / KPI trên cùng
     if hasattr(target, "columns"):
         try:
             top_cols = target.columns(4)
             metrics = [
-                ("Thị trường", kpis["total_markets"]),
+                ("Markets", kpis["total_markets"]),
                 ("LIVE", kpis["live"]),
                 ("PAPER", kpis["paper"]),
-                ("Khả dụng mô phỏng", kpis["actionable_paper"]),
+                ("Locked / Stale", kpis["locked_or_stale"]),
             ]
             for col, (label, val) in zip(top_cols, metrics):
                 if hasattr(col, "metric"):
@@ -89,10 +108,9 @@ def render_trading_workspace_ui(
         except Exception:
             pass
 
-    # Bố cục 3 cột kiểu Fialda Web Terminal
     if hasattr(target, "columns"):
         try:
-            c_left, c_mid, c_right = target.columns([1.2, 1.3, 1.0])
+            c_left, c_mid, c_right = target.columns([1.15, 1.35, 1.0])
         except Exception:
             c_left = c_mid = c_right = target
     else:
@@ -102,21 +120,26 @@ def render_trading_workspace_ui(
         render_matrix_fn(row_list, st_module=c_left)
 
     if hasattr(c_mid, "markdown"):
-        c_mid.markdown("**Tín hiệu & Mô phỏng lệnh (Fail-Closed)**")
+        c_mid.markdown("**Signals & Paper Queue (Fail-Closed)**")
     if hasattr(c_mid, "dataframe"):
         try:
-            c_mid.dataframe(signals, width="stretch")
+            c_mid.dataframe(signals, width="stretch", hide_index=True)
         except TypeError:
-            c_mid.dataframe(signals, use_container_width=True)
+            try:
+                c_mid.dataframe(signals, use_container_width=True)
+            except Exception:
+                c_mid.dataframe(signals)
 
     if hasattr(c_right, "markdown"):
-        c_right.markdown("**Cảnh báo & Nhật ký hệ thống**")
-    if hasattr(c_right, "write"):
-        if alerts:
-            c_right.write([f"⚠️ {a['market']}: {a['status']} ({a['reason']})" for a in alerts])
-        else:
-            c_right.write(["✅ Không có cảnh báo STALE/LOCKED."])
-        if log_lines:
-            c_right.write(log_lines)
+        c_right.markdown("**Feed Alerts & Local Logs**")
+    if alerts and hasattr(c_right, "caption"):
+        for a in alerts:
+            lbl = MARKET_LABELS.get(a["market"], a["market"])
+            c_right.caption(f"LOCKED · {lbl} ({a['reason']})")
+    elif hasattr(c_right, "caption"):
+        c_right.caption("All feeds healthy.")
+
+    if log_lines and hasattr(c_right, "code"):
+        c_right.code("\n".join(log_lines[-8:]), language="text")
 
     return {"kpis": kpis, "signals": signals, "logs": log_lines, "alerts": alerts}
