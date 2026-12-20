@@ -858,3 +858,18 @@ try:
         render_market_status_matrix_ui(build_market_status_matrix({}, live_enabled=_live_env), st_module=_st_hook)
 except Exception:
     pass
+
+
+def summarize_market_status_rows(rows, stale_threshold_sec=15.0):
+    """Tổng hợp số lượng LOCKED/PAPER/LIVE và trạng thái stale phục vụ UI."""
+    counts = {"LOCKED": 0, "PAPER": 0, "LIVE": 0, "STALE": 0}
+    if not rows:
+        return counts
+    for row in rows:
+        status = str(row.get("status", "")).upper()
+        if status in counts:
+            counts[status] += 1
+        age_sec = row.get("age_sec")
+        if age_sec is not None and float(age_sec) > float(stale_threshold_sec):
+            counts["STALE"] += 1
+    return counts
