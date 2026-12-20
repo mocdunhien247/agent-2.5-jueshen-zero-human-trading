@@ -156,3 +156,9 @@ if __name__ == "__main__":
             self.assertTrue(len(first.keys()) >= 1)
         else:
             self.assertTrue(len(first) >= 1)
+
+    def test_render_market_status_expander_states(self):
+        from app import render_market_status_expander
+        for status in ("LOCKED", "PAPER", "LIVE"):
+            rows = [{"market": "CRYPTO", "status": status, "age_sec": 0.5}]
+            render_market_status_expander(rows, stale_threshold_sec=15.0)
