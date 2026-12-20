@@ -4,7 +4,9 @@ from ui_workspace import (
     build_local_series,
     build_paper_signal_rows,
     build_sample_paper_rows,
+    build_session_summary_csv,
     build_workspace_kpis,
+    filter_rows_by_status,
     render_trading_workspace_ui,
 )
 
@@ -38,6 +40,26 @@ class TestUiWorkspace(unittest.TestCase):
         series = build_local_series(sample)
         self.assertEqual(len(series), 2)
         self.assertGreater(series[1]["index"], series[0]["index"])
+
+    def test_status_filter_and_csv_export(self):
+        rows = [
+            {"market": "VN", "status": "LOCKED", "age_sec": None},
+            {"market": "CRYPTO", "status": "PAPER", "age_sec": 2.0},
+        ]
+        locked = filter_rows_by_status(rows, "LOCKED")
+        self.assertEqual(len(locked), 1)
+        self.assertEqual(locked[0]["market"], "VN")
+
+        out = render_trading_workspace_ui(
+            rows,
+            st_module=None,
+            status_filter="PAPER",
+            logs=["local run ok"],
+        )
+        self.assertEqual(out["kpis"]["total_markets"], 1)
+        csv_text = build_session_summary_csv(out["signals"], out["logs"])
+        self.assertIn("CRYPTO", csv_text)
+        self.assertIn("local run ok", csv_text)
 
 
 if __name__ == "__main__":

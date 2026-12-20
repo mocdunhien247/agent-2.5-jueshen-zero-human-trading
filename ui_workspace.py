@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 from typing import Any, Callable, Iterable
 
 
@@ -22,12 +24,25 @@ MARKET_LABELS = {
     "CRYPTO": "CRYPTO",
 }
 
+STATUS_FILTERS = ("ALL", "LIVE", "PAPER", "LOCKED", "STALE")
+
 
 def build_sample_paper_rows() -> list[dict[str, Any]]:
     return [
         {"market": "CRYPTO", "status": "PAPER", "age_sec": 3.0},
         {"market": "US", "status": "PAPER", "age_sec": 12.0},
     ]
+
+
+def filter_rows_by_status(
+    rows: Iterable[dict[str, Any]] | None,
+    status_filter: str = "ALL",
+) -> list[dict[str, Any]]:
+    row_list = list(rows or [])
+    normalized = str(status_filter or "ALL").upper().strip()
+    if normalized in {"", "ALL"}:
+        return row_list
+    return [r for r in row_list if str(r.get("status", "")).upper() == normalized]
 
 
 def build_local_series(rows: Iterable[dict[str, Any]] | None) -> list[dict[str, Any]]:
@@ -86,6 +101,29 @@ def build_workspace_kpis(
     }
 
 
+def build_session_summary_csv(
+    signals: Iterable[dict[str, Any]] | None,
+    logs: Iterable[str] | None = None,
+) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["record_type", "market", "status", "mode", "action", "detail"])
+    for s in signals or []:
+        writer.writerow(
+            [
+                "signal",
+                s.get("market", ""),
+                s.get("status", ""),
+                s.get("mode", ""),
+                s.get("action", ""),
+                s.get("reason", ""),
+            ]
+        )
+    for line in logs or []:
+        writer.writerow(["log", "", "", "", "", str(line)])
+    return buf.getvalue()
+
+
 def render_trading_workspace_ui(
     rows: Iterable[dict[str, Any]] | None,
     st_module: Any = None,
@@ -93,49 +131,70 @@ def render_trading_workspace_ui(
     logs: Iterable[str] | None = None,
     summary: dict[str, int] | None = None,
     include_sample_paper: bool = False,
+    status_filter: str = "ALL",
 ) -> dict[str, Any]:
-    row_list = list(rows or [])
+    base_rows = list(rows or [])
     if include_sample_paper:
-        row_list = row_list + build_sample_paper_rows()
-
-    signals = build_paper_signal_rows(row_list)
-    kpis = build_workspace_kpis(row_list, summary=summary)
-    series = build_local_series(row_list)
-    log_lines = list(logs or [])
-    alerts = [s for s in signals if s["mode"] != "PAPER_ONLY"]
+        base_rows = base_rows + build_sample_paper_rows()
 
     target = st_module if st_module is not None else globals().get("st")
-    if target is None:
-        return {"kpis": kpis, "signals": signals, "logs": log_lines, "alerts": alerts, "series": series}
-
-    if hasattr(target, "markdown"):
-        try:
-            target.markdown('<meta name="google" content="notranslate">' + TERMINAL_CSS, unsafe_allow_html=True)
-        except Exception:
-            pass
-
-    if hasattr(target, "subheader"):
-        target.subheader("AGENT -2.5 JUSHEN_ZERO — Local Terminal (100% Free / Paper & Fail-Closed)")
-
     use_sample = bool(include_sample_paper)
-    if hasattr(target, "checkbox"):
-        try:
-            use_sample = bool(
-                target.checkbox(
-                    "Load local PAPER fixture (unlock sim)",
-                    value=use_sample,
-                    key="jueshen_sample_paper_fixture",
-                )
-            )
-        except Exception:
-            pass
+    selected_filter = str(status_filter or "ALL").upper()
+
+    if target is not None:
+        if hasattr(target, "markdown"):
+            try:
+                target.markdown('<meta name="google" content="notranslate">' + TERMINAL_CSS, unsafe_allow_html=True)
+            except Exception:
+                pass
+        if hasattr(target, "subheader"):
+            target.subheader("AGENT -2.5 JUSHEN_ZERO — Local Terminal (100% Free / Paper & Fail-Closed)")
+        if hasattr(target, "columns"):
+            try:
+                ctrl_left, ctrl_right = target.columns([1.2, 1.0])
+                if hasattr(ctrl_left, "selectbox"):
+                    selected_filter = str(
+                        ctrl_left.selectbox(
+                            "Status filter",
+                            list(STATUS_FILTERS),
+                            index=list(STATUS_FILTERS).index(selected_filter)
+                            if selected_filter in STATUS_FILTERS
+                            else 0,
+                            key="jueshen_status_filter",
+                        )
+                    )
+                if hasattr(ctrl_right, "checkbox"):
+                    use_sample = bool(
+                        ctrl_right.checkbox(
+                            "Load local PAPER fixture (unlock sim)",
+                            value=use_sample,
+                            key="jueshen_sample_paper_fixture",
+                        )
+                    )
+            except Exception:
+                pass
 
     if use_sample and not include_sample_paper:
-        row_list = row_list + build_sample_paper_rows()
-        signals = build_paper_signal_rows(row_list)
-        kpis = build_workspace_kpis(row_list, summary=summary)
-        series = build_local_series(row_list)
-        alerts = [s for s in signals if s["mode"] != "PAPER_ONLY"]
+        base_rows = base_rows + build_sample_paper_rows()
+
+    filtered_rows = filter_rows_by_status(base_rows, selected_filter)
+    signals = build_paper_signal_rows(filtered_rows)
+    kpis = build_workspace_kpis(filtered_rows, summary=summary if selected_filter == "ALL" else None)
+    series = build_local_series(filtered_rows)
+    log_lines = list(logs or [])
+    alerts = [s for s in signals if s["mode"] != "PAPER_ONLY"]
+    csv_payload = build_session_summary_csv(signals, log_lines)
+
+    if target is None:
+        return {
+            "kpis": kpis,
+            "signals": signals,
+            "logs": log_lines,
+            "alerts": alerts,
+            "series": series,
+            "csv": csv_payload,
+            "status_filter": selected_filter,
+        }
 
     if hasattr(target, "columns"):
         try:
@@ -161,7 +220,7 @@ def render_trading_workspace_ui(
         c_left = c_mid = c_right = target
 
     if render_matrix_fn is not None:
-        render_matrix_fn(row_list, st_module=c_left)
+        render_matrix_fn(filtered_rows, st_module=c_left)
 
     if hasattr(c_mid, "markdown"):
         c_mid.markdown("**Signals & Paper Queue (Fail-Closed)**")
@@ -178,8 +237,7 @@ def render_trading_workspace_ui(
         c_right.markdown("**Local Index Curve & Alerts**")
     if hasattr(c_right, "line_chart"):
         try:
-            chart_vals = [pt["index"] for pt in series]
-            c_right.line_chart(chart_vals)
+            c_right.line_chart([pt["index"] for pt in series])
         except Exception:
             pass
 
@@ -190,7 +248,28 @@ def render_trading_workspace_ui(
     elif hasattr(c_right, "caption"):
         c_right.caption("All feeds healthy (PAPER_ONLY).")
 
-    if log_lines and hasattr(c_right, "code"):
-        c_right.code("\n".join(log_lines[-8:]), language="text")
+    merged_logs = log_lines + [f"ALERT {a['market']}: {a['status']}" for a in alerts]
+    if merged_logs and hasattr(c_right, "code"):
+        c_right.code("\n".join(merged_logs[-8:]), language="text")
 
-    return {"kpis": kpis, "signals": signals, "logs": log_lines, "alerts": alerts, "series": series}
+    if hasattr(c_right, "download_button"):
+        try:
+            c_right.download_button(
+                "Export session CSV",
+                data=csv_payload,
+                file_name="jueshen_session_summary.csv",
+                mime="text/csv",
+                key="jueshen_export_csv",
+            )
+        except Exception:
+            pass
+
+    return {
+        "kpis": kpis,
+        "signals": signals,
+        "logs": log_lines,
+        "alerts": alerts,
+        "series": series,
+        "csv": csv_payload,
+        "status_filter": selected_filter,
+    }
