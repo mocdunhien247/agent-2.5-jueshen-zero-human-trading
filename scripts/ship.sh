@@ -4,8 +4,7 @@ set -euo pipefail
 MSG="${1:-chore(p46): update workspace}"
 
 python3 -m py_compile app.py ui_workspace.py market_board.py tests/*.py
-PYTHONPATH=. python3 -m unittest discover -s tests -q
-
+set -o pipefail; PYTHONPATH=. python3 -m unittest discover -s tests -q 2>&1 | grep -vE "ScriptRunContext|Session state does not function|streamlit run python3 -m unittest|Warning: to view this Streamlit app"
 git add -A
 if ! git diff --cached --quiet; then
   git commit -m "$MSG"
