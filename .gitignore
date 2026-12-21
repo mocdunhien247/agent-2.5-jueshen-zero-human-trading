@@ -231,3 +231,4 @@ audit_autopilot_*.json
 *.db-shm
 *.sqlite
 *.sqlite3
+artifacts/
