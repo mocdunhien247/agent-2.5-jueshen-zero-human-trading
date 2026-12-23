@@ -202,17 +202,9 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
     if q4.button("🛡️ Có mất tiền thật?", use_container_width=True, key="dlg_q4"):
         quick_prompt = "Dùng web này có mất tiền thật không?"
 
-    # 3. Thanh nhập tin nhắn (nhấn Enter hoặc bấm Gửi đều xử lý trực tiếp tại chỗ)
-    with st.form("jueshen_floating_chat_form", clear_on_submit=True):
-        c_in, c_btn = st.columns([3.8, 1.2])
-        typed_q = c_in.text_input(
-            "Hỏi trợ lý...",
-            placeholder="Nhập 'phân tích' hoặc câu hỏi của bạn...",
-            label_visibility="collapsed",
-        )
-        submitted = c_btn.form_submit_button("Gửi", type="primary", use_container_width=True)
-
-    active_q = quick_prompt or (typed_q.strip() if submitted and typed_q.strip() else None)
+    # 3. Dùng st.chat_input gốc bên trong dialog -> nhấn Enter hoặc bấm nút Gửi hoạt động 100%
+    typed_q = st.chat_input("Nhập 'phân tích' hoặc câu hỏi của bạn...", key="jueshen_dialog_chat_input")
+    active_q = quick_prompt or (typed_q.strip() if typed_q and typed_q.strip() else None)
     if active_q:
         st.session_state["jueshen_chat_history"].append({"role": "user", "content": active_q})
         st.session_state["jueshen_chat_history"].append(
