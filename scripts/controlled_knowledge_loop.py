@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -63,6 +64,7 @@ def ingest_knowledge_and_verify(
             [sys.executable, "-m", "pytest", "-q", "tests/test_hedge_and_intent_binding.py", "tests/test_mxv_commodities.py"],
             capture_output=True,
             text=True,
+            env={**os.environ, "PYTHONPATH": "."}, 
         )
         tests_ok = proc.returncode == 0
         test_summary = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "OK"

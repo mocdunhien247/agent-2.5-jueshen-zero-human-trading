@@ -58,6 +58,31 @@ if ctrl3.button("🔄 Đặt lại đường đua", use_container_width=True):
 ctrl4.caption("Hệ thống tự động rèn luyện & chạy vượt dốc liên tục không cần bấm tay.")
 
 # Nếu bật Tự động học liên tục -> mỗi nhịp tự rèn luyện thêm 1 thế hệ (100 vũ trụ) và tiến 1 bước chạy
+
+st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát")
+from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
+
+hc1, hc2, hc3 = st.columns([1.5, 1.5, 2.0])
+if hc1.button("📥 Nạp tri thức tối ưu Basis", use_container_width=True):
+    ingest_knowledge_and_verify("LIVE_VN30F_BASIS_UPDATE", {"base_h": 0.01, "basis_sens": 0.15, "ofi_trigger": 20.0})
+    st.rerun()
+if hc2.button("🧪 Thử tri thức lỗi (Test Tự Sửa)", use_container_width=True):
+    ingest_knowledge_and_verify("ADVERSARIAL_NOISY_INPUT", {"base_h": -0.35, "basis_sens": -1.20, "ofi_trigger": -400.0})
+    st.rerun()
+hc3.caption("Mọi tri thức mới đều phải qua Pytest + 100-World Audit trước khi cập nhật.")
+
+if LEDGER_PATH.exists():
+    h_logs = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))[-5:][::-1]
+    for item in h_logs:
+        badge_col = "#10b981" if "PROMOTED" in item["status"] else "#f43f5e"
+        st.markdown(
+            f"<div class='notranslate' translate='no' style='padding:8px 14px;margin-bottom:6px;border-left:3px solid {badge_col};background:rgba(10,16,14,0.85);font-family:JetBrains Mono,monospace;font-size:12px;color:#e2e8f0;'>"
+            f"<b style='color:{badge_col};'>[{item['status']}]</b> Nguồn: <b>{item['knowledge_source']}</b> · "
+            f"Fitness: {item['baseline_fitness']:+.4f} &rarr; {item['final_fitness']:+.4f} · SHA256: <code>{item['audit_sha256'][:12]}</code><br>"
+            f"<span style='color:#94a3b8;'>↳ {item['actions'][0] if item.get('actions') else ''}</span></div>",
+            unsafe_allow_html=True,
+        )
+
 if auto_evolve:
     run_isaac_parallel_gym(generations=1, delay_sec=0.0)
     st.session_state["arena_frame"] = (st.session_state["arena_frame"] + 1) % 10
