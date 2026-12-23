@@ -114,6 +114,67 @@ def _gauge_svg(label: str, sublabel: str, pct: float, color: str) -> str:
         f'</div>'
     )
 
+
+@st.dialog("🧭 Cẩm nang Sử dụng Hệ thống JUESHEN_ZERO", width="large")
+def _show_centered_guide_dialog():
+    steps = [
+        (
+            "Trang 1/5 · Tổng quan & Nguyên tắc An toàn (PAPER_ONLY)",
+            "JUESHEN_ZERO là Hệ điều hành Quản trị Rủi ro Tự động giúp bảo vệ danh mục trước bẫy kẹt vốn thanh toán T+2.5 và giảm sàn mất thanh khoản. Toàn bộ hệ thống hoạt động dưới khóa an toàn PAPER_ONLY (live_execution = false), tuyệt đối không phát lệnh thật ra thị trường.",
+            "💡 Mẹo: Bạn có thể bấm 'Bỏ qua' bất cứ lúc nào để đóng hướng dẫn và thao tác ngay trên bảng điều khiển.",
+        ),
+        (
+            "Trang 2/5 · Cách kiểm thử Kịch bản Sập sàn T+2.5 (S0 → S3)",
+            "1. Bấm nút đỏ '🔴 Stress T+2.5 (S2)' ở thanh công cụ để nạp kịch bản cổ phiếu giảm sàn cạn bên mua.\n"
+            "2. Hoặc dùng thanh trượt 'Replay Tick Index (0 → 5)' để tua từng nhịp biến động và quan sát hệ thống tự chuyển vùng từ S0 (Bình thường) sang S2/S3 (Phòng hộ khẩn cấp).",
+            "📊 Quan sát: Đồng hồ Xác suất nhốt sàn P(LOCK) sẽ tăng vọt khi dư mua (Bid) cạn kiệt.",
+        ),
+        (
+            "Trang 3/5 · Cách đọc Tỷ lệ Phòng hộ VN30F1M & Margin Guard",
+            "1. Đồng hồ giữa (h*_t): Hiển thị tỷ lệ phòng hộ tối ưu phương sai, tự động điều chỉnh theo độ lệch Basis (F - S) để tránh bán đuổi ở vùng đáy.\n"
+            "2. Đồng hồ phải (Margin Guard): Giám sát tỷ lệ ký quỹ ban đầu tại VSD (tự động nâng ngưỡng kiểm soát từ 17.5% lên 21.5%–25.0% khi biến động mạnh) và tính số hợp đồng nguyên cần Short.",
+            "🛡️ Kết quả: Dải thẻ bên dưới sẽ báo rõ số hợp đồng VN30F1M được phân bổ và khóa chiều mua mới trên HOSE.",
+        ),
+        (
+            "Trang 4/5 · Theo dõi Dữ liệu Thật 24/7 & Tùy chỉnh Layer",
+            "1. Bấm nút '⚡ Live Feed (24/7)' (hoặc chọn BTCUSDT, ETHUSDT, PAXGUSDT trong hộp Telemetry Source) để xem dữ liệu sổ lệnh thật miễn phí không cần Token.\n"
+            "2. Bấm vào '🎛️ Display Layers' để bật/tắt độc lập từng lớp thông tin (Order-Book Depth L2, Basis Spread, Replay Markers) cho gọn màn hình khi trình chiếu.",
+            "⏱️ Bật 'Auto-refresh 1s' ở thanh bên trái nếu muốn bảng giá tự động cập nhật từng giây.",
+        ),
+        (
+            "Trang 5/5 · Đối chiếu P&L Giả định & Sổ cái Kiểm toán SHA-256",
+            "1. Khối 'Counterfactual Risk Impact' ở cuối bảng điều khiển so sánh trực tiếp tổng vốn được duyệt (Approved Capital) với phần vốn rủi ro đã được Safety Gate chặn đứng (Blocked Risk Capital).\n"
+            "2. Cuộn xuống cuối trang và mở mục 'Legacy Diagnostics & Forensic SHA-256 Ledger' để kiểm tra chuỗi băm mật mã chống chỉnh sửa.",
+            "✅ Bạn đã nắm toàn bộ cách vận hành hệ thống. Bấm 'Tiếp tục' để bắt đầu sử dụng!",
+        ),
+    ]
+
+    if "cz_modal_step" not in st.session_state:
+        st.session_state["cz_modal_step"] = 0
+
+    idx = max(0, min(len(steps) - 1, st.session_state["cz_modal_step"]))
+    title, body, tip = steps[idx]
+
+    st.progress((idx + 1) / len(steps))
+    st.subheader(title)
+    st.markdown(body)
+    st.info(tip)
+
+    c_skip, c_space, c_next = st.columns([1.2, 2.0, 1.4])
+    if c_skip.button("Bỏ qua", use_container_width=True, key="dlg_skip"):
+        st.session_state["cz_guide_dismissed"] = True
+        st.rerun()
+
+    next_label = "Tiếp tục ➡️" if idx < len(steps) - 1 else "Tiếp tục (Bắt đầu)"
+    if c_next.button(next_label, type="primary", use_container_width=True, key="dlg_next"):
+        if idx < len(steps) - 1:
+            st.session_state["cz_modal_step"] = idx + 1
+            st.rerun()
+        else:
+            st.session_state["cz_guide_dismissed"] = True
+            st.session_state["cz_modal_step"] = 0
+            st.rerun()
+
 def render_cyber_showcase(
     latency_us: float = 6.48,
     audit_blocks: int = 942,
@@ -187,26 +248,16 @@ def render_cyber_showcase(
     # Thanh công cụ trình diễn gọn nhẹ: Tour 4 bước cho hội đồng + Bật/tắt Layer hiển thị + Preset 1-Click
     t_col1, t_col2, t_col3, t_col4, t_col5 = st.columns([1.25, 1.25, 1.15, 1.25, 1.1])
 
-    with t_col1:
-        with st.expander("🧭 Hướng dẫn Sử dụng Nhanh (4 Bước)", expanded=True):
-            tour_steps = [
-                ("1/4 · Stress Replay (S0 → S3)", "Phát hiện cạn thanh khoản sổ lệnh L2 (Micro-Price, OFI) và tự động khóa chiều mua mới để tránh bẫy kẹt vốn T+2.5."),
-                ("2/4 · Dynamic Overlay (VN30F1M)", "Tính tỷ lệ phòng hộ tối ưu phương sai h*_t hiệu chỉnh theo độ lệch Basis và mở vị thế Short hợp đồng nguyên."),
-                ("3/4 · Margin Guard (IM 17–25%)", "Giám sát biến động tỷ lệ ký quỹ ban đầu tại VSD theo thời gian thực, chặn lệnh vượt ngưỡng ký quỹ khi thị trường biến động mạnh."),
-                ("4/4 · Forensic Audit (SQLite + SHA-256)", "Niêm phong toàn bộ chuỗi quyết định vào SQLite bất biến với độ trễ lõi p50 = 6.48 µs và E2E = 0.729 ms."),
-            ]
-            if "cz_defense_step" not in st.session_state:
-                st.session_state["cz_defense_step"] = 0
-            s_idx = st.session_state["cz_defense_step"]
-            st.markdown(f"**{tour_steps[s_idx][0]}**")
-            st.caption(tour_steps[s_idx][1])
-            p1, p2 = st.columns(2)
-            if p1.button("Quay lại", disabled=(s_idx == 0), use_container_width=True, key="def_prev"):
-                st.session_state["cz_defense_step"] = max(0, s_idx - 1)
-                st.rerun()
-            if p2.button("Tiếp theo" if s_idx < 3 else "Đặt lại", type="primary", use_container_width=True, key="def_next"):
-                st.session_state["cz_defense_step"] = (s_idx + 1) % 4
-                st.rerun()
+    if "cz_guide_dismissed" not in st.session_state:
+        st.session_state["cz_guide_dismissed"] = False
+
+    if not st.session_state["cz_guide_dismissed"]:
+        _show_centered_guide_dialog()
+
+    if t_col1.button("🧭 Hướng dẫn (5 trang)", use_container_width=True, key="reopen_centered_guide"):
+        st.session_state["cz_guide_dismissed"] = False
+        st.session_state["cz_modal_step"] = 0
+        st.rerun()
 
     with t_col2:
         with st.popover("🎛️ Display Layers", use_container_width=True):
