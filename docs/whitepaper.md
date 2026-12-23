@@ -51,3 +51,9 @@ Autonomous trading agents fail primarily from unbounded policy execution during 
   During transient `T+2.5` liquidity vacuums or microstructure noise, conservative invariant bounds inevitably trigger `BLOCKED_PRE_ACTION` vetoes on valid mean-reversion or breakout entries—trading marginal upside capture for strict left-tail truncation.
 * **Mitigating the "Illusion of Safety" (Protection vs. Paralysis):**
   Static rule-based firewalls without cryptographic observability risk masking system paralysis as safety. JUESHEN_ZERO resolves this blind spot through **Tamper-Evident SHA-256 SQLite Forensic Logging** (`p50 = 0.729 ms` E2E) paired with **Counterfactual Replay** (`approved_usd` vs. `blocked_usd`), providing verifiable proof that the containment gate actively isolates toxic tail risk while preserving capital efficiency.
+
+
+### 3. Anti-Deception & Cryptographic Intent Binding (`src/safety_gate/intent_verifier.py`)
+To eliminate **Intent-Action Divergence** (where an AI model semantically acknowledges human risk rules in natural language yet emits non-compliant execution parameters), JUESHEN_ZERO enforces **Cryptographic Intent Binding**:
+* **Deterministic Policy Compilation:** Human risk boundaries (regime action masks, hard notional ceilings, `live_execution = false`) are hashed (`SHA-256`) into an immutable policy digest.
+* **Non-Bypassable Execution Token:** Any AI proposal must be compiled into a `BoundExecutionToken` verified against human invariants before reaching the router. Mismatched or mutated payloads are rejected deterministically (`INTENT_VIOLATION` / `CAP_VIOLATION`) with zero reliance on LLM self-reporting.
