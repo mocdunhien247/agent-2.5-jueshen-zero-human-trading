@@ -138,7 +138,7 @@ def render_cyber_showcase(
     <style>
       @import url('https://googleapis.com');
       header[data-testid="stHeader"] {{ background: transparent !important; }}
-      .block-container {{ padding-top: 1.2rem !important; max-width: 1380px !important; }}
+      .block-container {{ padding-top: 3.2rem !important; max-width: 1380px !important; }}
       .cz-nav {{
         display: flex; justify-content: space-between; align-items: center;
         padding: 14px 24px; border-bottom: 1px solid rgba(16, 185, 129, 0.22);
@@ -181,8 +181,8 @@ def render_cyber_showcase(
       .cz-dec-val {{ color: #f8fafc; font-weight: 700; font-size: 13px; }}
     </style>
 
-    <div class="cz-nav">
-      <div class="cz-logo"><span>JUESHEN</span>AGENT-2.5 // ZERO-HUMAN RGOS</div>
+    <div class="cz-nav" translate="no">
+      <div class="cz-logo"><span>JUESHEN</span>AGENT-2.5 // ZERO-HUMAN TRADING</div>
       <div class="cz-pill">● TELEMETRY TICK #{tick_idx} · {latency_us:.2f} µs</div>
     </div>
 
