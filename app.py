@@ -130,9 +130,9 @@ def render_market_status_matrix_ui(rows, st_module=None, status_filter='ALL', se
     with target.expander('Ma trận trạng thái thị trường (LIVE / PAPER / LOCKED)', expanded=False):
         if hasattr(target, 'dataframe'):
             try:
-                target.dataframe(table, use_container_width=True)
+                target.dataframe(table, width='stretch')
             except TypeError:
-                target.dataframe(table, use_container_width=True)
+                target.dataframe(table, width='stretch')
         elif hasattr(target, 'table'):
             target.table(table)
         if hasattr(target, 'download_button'):
@@ -558,10 +558,10 @@ with tab_live:
         trade_disabled = bool(is_stale_feed or board_row is None)
         if trade_disabled:
             st.caption("🔒 Trade actions locked (fail-closed): feed STALE/OFFLINE hoặc thiếu board_row.")
-        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", use_container_width=True, disabled=trade_disabled)
-        exec_btn = st.button("⚡ EXECUTE LIVE TICK", use_container_width=True, disabled=trade_disabled)
-        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True, disabled=trade_disabled)
-        reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
+        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch', disabled=trade_disabled)
+        exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch', disabled=trade_disabled)
+        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch', disabled=trade_disabled)
+        reset_btn = st.button("🔄 RESET LEDGER ($100K)", width='stretch')
         if reset_btn:
             if getattr(st.session_state.engine.audit, "_conn", None) is not None:
                 try:
@@ -648,7 +648,7 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
             f"Đã khớp: ${rep_sum['total_executed_usd']:,.2f}"
         )
         rep_rows = st.session_state.session_reporter.to_rows()
-        st.dataframe(rep_rows, use_container_width=True, hide_index=True)
+        st.dataframe(rep_rows, width='stretch', hide_index=True)
         col_dl1, col_dl2 = st.columns(2)
         with col_dl1:
             st.download_button(
@@ -690,7 +690,7 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
         st.caption("AI PROPOSAL vs. SAFE ENVELOPE CAP vs. EXECUTED ($ USD)")
         cols_to_plot = [c for c in ["AI_Size($)", "Safe_Cap($)", "Executed($)"] if c in df.columns]
         st.area_chart(df.set_index("Tick")[cols_to_plot])
-        st.dataframe(df.iloc[::-1], use_container_width=True)
+        st.dataframe(df.iloc[::-1], width='stretch')
 
 with tab_bench:
     n_iter = st.select_slider("Benchmark Cycles", options=[1000, 5000, 10000, 25000], value=10000)
@@ -1034,7 +1034,7 @@ def _render_jueshen_hedge_and_paper_readonly() -> None:
                 )
             trades = data.get("trades", [])[-10:]
             if trades:
-                st.dataframe(trades, use_container_width=True, hide_index=True)
+                st.dataframe(trades, width='stretch', hide_index=True)
         except Exception as exc:
             st.warning(f"Cannot read paper_ledger.json: {exc}")
     else:
