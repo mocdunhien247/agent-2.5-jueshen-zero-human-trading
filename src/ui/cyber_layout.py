@@ -111,7 +111,7 @@ def render_cyber_showcase(
         st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
         st.session_state["cz_tick_slider"] = 5
     if b3.button("⚡ 3. Dữ liệu Thị trường Thật (Live API)", use_container_width=True):
-        st.session_state["cz_real_dataset"] = "LIVE: VNDirect VN30 & VN30F1M (HOSE/HNX)"
+        st.session_state["cz_real_dataset"] = "LIVE: Binance BTCUSDT (24/7 Real-time)"
 
     # Bộ điều khiển chọn dữ liệu thật từ thư mục data/
     c1, c2 = st.columns([1.2, 2.8])
@@ -120,10 +120,10 @@ def render_cyber_showcase(
             "Nguồn dữ liệu (Live API / Stress CSV)",
             [
                 "LIVE: Binance BTCUSDT (24/7 Real-time)",
-                "LIVE: VNDirect VN30 & VN30F1M (HOSE/HNX)",
                 "data/stress_limit_down_t25.csv",
                 "data/stress_basis_blowout.csv",
                 "data/sample_local_prices.csv",
+                "LIVE: VNDirect VN30 & VN30F1M (HOSE/HNX)",
             ],
             index=0,
             key="cz_real_dataset",
