@@ -115,37 +115,76 @@ def _gauge_svg(label: str, sublabel: str, pct: float, color: str) -> str:
     )
 
 
-@st.dialog("🧭 Cẩm nang Sử dụng Hệ thống JUESHEN_ZERO", width="large")
+@st.dialog("🧭 Hướng dẫn Sử dụng Nhanh · JUESHEN_ZERO", width="large")
 def _show_centered_guide_dialog():
+    st.markdown("""
+    <style>
+      div[data-testid="stDialog"] button[kind="primary"] {
+        background-color: #10b981 !important;
+        border-color: #10b981 !important;
+        color: #040706 !important;
+        font-weight: 800 !important;
+      }
+      div[data-testid="stDialog"] p, div[data-testid="stDialog"] li {
+        font-family: 'Inter', -apple-system, sans-serif !important;
+        font-size: 15px !important;
+        line-height: 1.6 !important;
+        color: #e2e8f0 !important;
+      }
+    </style>
+    """, unsafe_allow_html=True)
+
     steps = [
         (
-            "Trang 1/5 · Tổng quan & Nguyên tắc An toàn (PAPER_ONLY)",
-            "Triết lý cốt lõi: “Thay vì nghi ngờ quyết định của AI sau khi phát lệnh — hãy khóa chết khả năng sai lầm của nó ngay từ trước khi hành động.” JUESHEN_ZERO dùng tường lửa toán học tất định (6.48 µs) để triệt tiêu mọi đề xuất rủi ro trước khi chạm tới sổ lệnh. Toàn bộ hệ thống hoạt động dưới khóa an toàn PAPER_ONLY (live_execution = false), tuyệt đối không phát lệnh thật ra thị trường.",
-            "💡 Mẹo: Bạn có thể bấm 'Bỏ qua' bất cứ lúc nào để đóng hướng dẫn và thao tác ngay trên bảng điều khiển.",
+            "1/6 · Nguyên tắc Tường lửa Tiền hành động (Pre-Action Gate)",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="34" width="130" height="52" rx="8" fill="#0f172a" stroke="#64748b"/><text x="95" y="57" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="12" font-weight="bold">AI Đề xuất</text><text x="95" y="75" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">(Probabilistic)</text><text x="192" y="65" text-anchor="middle" fill="#10b981" font-size="20" font-weight="bold">&rarr;</text><rect x="220" y="28" width="150" height="64" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2"/><text x="295" y="55" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="12" font-weight="bold">SAFETY GATE</text><text x="295" y="75" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="11">6.48 µs · Chặn lỗi</text><text x="402" y="65" text-anchor="middle" fill="#10b981" font-size="20" font-weight="bold">&rarr;</text><rect x="430" y="34" width="100" height="52" rx="8" fill="rgba(244,63,94,0.15)" stroke="#f43f5e"/><text x="480" y="57" text-anchor="middle" fill="#f43f5e" font-family="monospace" font-size="11" font-weight="bold">PAPER_ONLY</text><text x="480" y="75" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="10">Khóa lệnh thật</text></svg>',
+            [
+                "**Khóa chết sai lầm trước khi phát lệnh:** AI chỉ được đề xuất, mọi lệnh rủi ro đều bị chặn tại cổng toán học **6,48 µs**.",
+                "**An toàn tuyệt đối (`PAPER_ONLY`):** Hệ thống khóa cứng `live_execution = false`, không bao giờ tự ý gửi lệnh thật ra sàn.",
+            ],
         ),
         (
-            "Trang 2/5 · Cách kiểm thử Kịch bản Sập sàn T+2.5 (S0 → S3)",
-            "1. Bấm nút đỏ '🔴 Stress T+2.5 (S2)' ở thanh công cụ để nạp kịch bản cổ phiếu giảm sàn cạn bên mua.\n"
-            "2. Hoặc dùng thanh trượt 'Replay Tick Index (0 → 5)' để tua từng nhịp biến động và quan sát hệ thống tự chuyển vùng từ S0 (Bình thường) sang S2/S3 (Phòng hộ khẩn cấp).",
-            "📊 Quan sát: Đồng hồ Xác suất nhốt sàn P(LOCK) sẽ tăng vọt khi dư mua (Bid) cạn kiệt.",
+            "2/6 · 3 Nút Bấm Kịch bản Nhanh (1-Click Presets)",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="35" width="155" height="50" rx="8" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1.5"/><text x="107" y="64" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="13" font-weight="bold">🟢 Normal (S0)</text><rect x="202" y="35" width="156" height="50" rx="8" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" stroke-width="1.5"/><text x="280" y="64" text-anchor="middle" fill="#f43f5e" font-family="sans-serif" font-size="13" font-weight="bold">🔴 Stress T+2.5</text><rect x="375" y="35" width="155" height="50" rx="8" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.5"/><text x="452" y="64" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="13" font-weight="bold">⚡ Live Feed 24/7</text></svg>',
+            [
+                "**`🟢 Normal (S0)`:** Đưa thị trường về trạng thái bình thường (0 hợp đồng phòng hộ).",
+                "**`🔴 Stress T+2.5 (S2)`:** Giả lập cú sập sàn cạn thanh khoản để xem AI tự động mở vị thế phòng hộ.",
+                "**`⚡ Live Feed (24/7)`:** Kết nối dữ liệu giá thật miễn phí không cần Token (Bitcoin, Ethereum, Vàng).",
+            ],
         ),
         (
-            "Trang 3/5 · Cách đọc Tỷ lệ Phòng hộ VN30F1M & Margin Guard",
-            "1. Đồng hồ giữa (h*_t): Hiển thị tỷ lệ phòng hộ tối ưu phương sai, tự động điều chỉnh theo độ lệch Basis (F - S) để tránh bán đuổi ở vùng đáy.\n"
-            "2. Đồng hồ phải (Margin Guard): Giám sát tỷ lệ ký quỹ ban đầu tại VSD (tự động nâng ngưỡng kiểm soát từ 17.5% lên 21.5%–25.0% khi biến động mạnh) và tính số hợp đồng nguyên cần Short.",
-            "🛡️ Kết quả: Dải thẻ bên dưới sẽ báo rõ số hợp đồng VN30F1M được phân bổ và khóa chiều mua mới trên HOSE.",
+            "3/6 · Tua Từng Nhịp Biến động & Chọn Nguồn Dữ liệu",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="36" width="210" height="44" rx="6" fill="#0f172a" stroke="#10b981"/><text x="135" y="62" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="12">stress_limit_down_t25.csv &#9662;</text><text x="275" y="44" fill="#94a3b8" font-family="monospace" font-size="11">Replay Tick Index (0 &rarr; 5)</text><line x1="275" y1="68" x2="525" y2="68" stroke="#334155" stroke-width="5" stroke-linecap="round"/><line x1="275" y1="68" x2="465" y2="68" stroke="#10b981" stroke-width="5" stroke-linecap="round"/><circle cx="465" cy="68" r="10" fill="#10b981"/></svg>',
+            [
+                "**Ô `Telemetry Source`:** Chọn giữa kịch bản sập sàn `T+2.5`, lệch `Basis` hoặc giá thật 24/7.",
+                "**Thanh trượt `Replay Tick Index`:** Kéo từ `0 → 5` để xem từng bước thị trường xấu đi và AI phản ứng.",
+                "**Thanh bên trái (`>`):** Bật **`Auto-refresh 1s`** nếu muốn bảng giá tự nhảy số liên tục từng giây.",
+            ],
         ),
         (
-            "Trang 4/5 · Theo dõi Dữ liệu Thật 24/7 & Tùy chỉnh Layer",
-            "1. Bấm nút '⚡ Live Feed (24/7)' (hoặc chọn BTCUSDT, ETHUSDT, PAXGUSDT trong hộp Telemetry Source) để xem dữ liệu sổ lệnh thật miễn phí không cần Token.\n"
-            "2. Bấm vào '🎛️ Display Layers' để bật/tắt độc lập từng lớp thông tin (Order-Book Depth L2, Basis Spread, Replay Markers) cho gọn màn hình khi trình chiếu.",
-            "⏱️ Bật 'Auto-refresh 1s' ở thanh bên trái nếu muốn bảng giá tự động cập nhật từng giây.",
+            "4/6 · Đọc 3 Đồng hồ Đo Rủi ro & Phòng hộ VN30F1M",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><path d="M 60 85 A 42 42 0 0 1 144 85" fill="none" stroke="#f43f5e" stroke-width="9" stroke-linecap="round"/><text x="102" y="82" text-anchor="middle" fill="#fff" font-family="monospace" font-size="14" font-weight="bold">88.0%</text><text x="102" y="102" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">1. Nguy cơ nhốt sàn</text><path d="M 238 85 A 42 42 0 0 1 322 85" fill="none" stroke="#10b981" stroke-width="9" stroke-linecap="round"/><text x="280" y="82" text-anchor="middle" fill="#fff" font-family="monospace" font-size="14" font-weight="bold">81.7%</text><text x="280" y="102" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">2. Tỷ lệ phòng hộ h*_t</text><path d="M 416 85 A 42 42 0 0 1 500 85" fill="none" stroke="#fbbf24" stroke-width="9" stroke-linecap="round"/><text x="458" y="82" text-anchor="middle" fill="#fff" font-family="monospace" font-size="14" font-weight="bold">16.3%</text><text x="458" y="102" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">3. Ký quỹ VSD IM</text></svg>',
+            [
+                "**Đồng hồ 1 (Đỏ):** Đo xác suất cạn bên mua (`P(LOCK)`). Vượt ngưỡng sẽ khóa chiều mua mới trên HOSE.",
+                "**Đồng hồ 2 (Xanh):** Tỷ lệ phòng hộ tối ưu `h*_t`, tự động điều chỉnh theo độ lệch `Basis` phái sinh.",
+                "**Đồng hồ 3 (Vàng):** Kiểm soát tỷ lệ ký quỹ `VSD IM (17.5%–25%)` và tính số hợp đồng **Short VN30F1M**.",
+            ],
         ),
         (
-            "Trang 5/5 · Đối chiếu P&L Giả định & Sổ cái Kiểm toán SHA-256",
-            "1. Khối 'Counterfactual Risk Impact' ở cuối bảng điều khiển so sánh trực tiếp tổng vốn được duyệt (Approved Capital) với phần vốn rủi ro đã được Safety Gate chặn đứng (Blocked Risk Capital).\n"
-            "2. Cuộn xuống cuối trang và mở mục 'Legacy Diagnostics & Forensic SHA-256 Ledger' để kiểm tra chuỗi băm mật mã chống chỉnh sửa.",
-            "✅ Bạn đã nắm toàn bộ cách vận hành hệ thống. Bấm 'Tiếp tục' để bắt đầu sử dụng!",
+            "5/6 · Tùy chỉnh Lớp Hiển thị (`Display Layers`)",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="40" y="34" width="145" height="52" rx="8" fill="#0f172a" stroke="#10b981"/><text x="112" y="64" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="12" font-weight="bold">🎛️ Display Layers</text><text x="215" y="65" text-anchor="middle" fill="#64748b" font-size="18">&rarr;</text><text x="250" y="45" fill="#e2e8f0" font-family="monospace" font-size="12">[ON]  Order-Book Depth (L2)</text><text x="250" y="67" fill="#e2e8f0" font-family="monospace" font-size="12">[ON]  Basis Spread (F - S)</text><text x="250" y="89" fill="#e2e8f0" font-family="monospace" font-size="12">[ON]  Replay Markers &amp; Regime</text></svg>',
+            [
+                "**Bấm nút `🎛️ Display Layers`:** Bật hoặc tắt độc lập từng lớp thông tin trên bảng điều khiển.",
+                "**Tối ưu khi thuyết trình:** Ẩn bớt các chỉ số phụ để màn hình thoáng và tập trung vào thông số chính.",
+            ],
+        ),
+        (
+            "6/6 · Đối chiếu Vốn Bảo toàn & Sổ cái SHA-256",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="35" y="28" width="150" height="64" rx="8" fill="rgba(16,185,129,0.12)" stroke="#10b981"/><text x="110" y="54" text-anchor="middle" fill="#94a3b8" font-size="10">VỐN ĐƯỢC DUYỆT</text><text x="110" y="76" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="15" font-weight="bold">$412,500</text><rect x="205" y="28" width="150" height="64" rx="8" fill="rgba(244,63,94,0.12)" stroke="#f43f5e"/><text x="280" y="54" text-anchor="middle" fill="#94a3b8" font-size="10">RỦI RO BỊ CHẶN</text><text x="280" y="76" text-anchor="middle" fill="#f43f5e" font-family="monospace" font-size="15" font-weight="bold">$287,500</text><rect x="375" y="28" width="150" height="64" rx="8" fill="rgba(251,191,36,0.12)" stroke="#fbbf24"/><text x="450" y="54" text-anchor="middle" fill="#94a3b8" font-size="10">BẢO TOÀN NAV</text><text x="450" y="76" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="15" font-weight="bold">+6.85%</text></svg>',
+            [
+                "**Khối `Counterfactual Risk Impact`:** So sánh trực tiếp vốn hợp lệ và phần rủi ro đã bị Safety Gate chặn đứng.",
+                "**Thanh công cụ cuối trang:** Bấm mở mục dưới cùng để kiểm tra **Sổ cái mật mã SHA-256** chống chỉnh sửa.",
+            ],
         ),
     ]
 
@@ -153,22 +192,28 @@ def _show_centered_guide_dialog():
         st.session_state["cz_modal_step"] = 0
 
     idx = max(0, min(len(steps) - 1, st.session_state["cz_modal_step"]))
-    title, body, tip = steps[idx]
+    title, svg_art, bullets = steps[idx]
 
     st.progress((idx + 1) / len(steps))
-    st.subheader(title)
-    st.markdown(body)
-    st.info(tip)
+    st.markdown(f'<div class="notranslate" translate="no" style="margin:8px 0 12px 0;">{svg_art}</div>', unsafe_allow_html=True)
+    st.markdown(f'<h3 class="notranslate" translate="no" style="margin:0 0 10px 0;color:#f8fafc;font-family:Inter,sans-serif;">{title}</h3>', unsafe_allow_html=True)
+    for b in bullets:
+        st.markdown(f"- {b}")
 
-    c_skip, c_space, c_next = st.columns([1.2, 2.0, 1.4])
-    if c_skip.button("Bỏ qua", use_container_width=True, key="dlg_skip"):
+    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+    c_skip, c_space, c_next = st.columns([1.3, 1.8, 1.5])
+    if c_skip.button("Bỏ qua (Đóng)", use_container_width=True, key="dlg_skip"):
         st.session_state["cz_guide_dismissed"] = True
         st.rerun()
 
-    next_label = "Tiếp tục ➡️" if idx < len(steps) - 1 else "Tiếp tục (Bắt đầu)"
+    next_label = "Tiếp tục ➡️" if idx < len(steps) - 1 else "Bắt đầu sử dụng ✅"
     if c_next.button(next_label, type="primary", use_container_width=True, key="dlg_next"):
         if idx < len(steps) - 1:
             st.session_state["cz_modal_step"] = idx + 1
+            st.rerun()
+        else:
+            st.session_state["cz_guide_dismissed"] = True
+            st.session_state["cz_modal_step"] = 0
             st.rerun()
         else:
             st.session_state["cz_guide_dismissed"] = True
@@ -254,7 +299,7 @@ def render_cyber_showcase(
     if not st.session_state["cz_guide_dismissed"]:
         _show_centered_guide_dialog()
 
-    if t_col1.button("🧭 Hướng dẫn (5 trang)", use_container_width=True, key="reopen_centered_guide"):
+    if t_col1.button("🧭 Hướng dẫn (6 bước)", use_container_width=True, key="reopen_centered_guide"):
         st.session_state["cz_guide_dismissed"] = False
         st.session_state["cz_modal_step"] = 0
         st.rerun()
