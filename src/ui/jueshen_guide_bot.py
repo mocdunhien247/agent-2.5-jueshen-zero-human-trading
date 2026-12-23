@@ -11,57 +11,50 @@ def _analyze_candlestick_image(uploaded_bytes: bytes, filename: str) -> str:
     arr = np.asarray(img, dtype=np.float32)
     h, w, _ = arr.shape
 
-    # Cắt bỏ 12% viền ngoài để tập trung vào vùng nến chính giữa
     y0, y1 = int(h * 0.12), int(h * 0.88)
     x0, x1 = int(w * 0.08), int(w * 0.92)
     core = arr[y0:y1, x0:x1]
 
     r, g, b = core[:, :, 0], core[:, :, 1], core[:, :, 2]
-    # Nhận diện điểm ảnh nến xanh (lực mua) và nến đỏ (lực bán)
-    green_mask = (g > r * 1.18) & (g > b * 1.15) & (g > 75)
-    red_mask = (r > g * 1.22) & (r > b * 1.20) & (r > 85)
+    green_mask = (g > r * 1.15) & (g > b * 1.12) & (g > 70)
+    red_mask = (r > g * 1.18) & (r > b * 1.15) & (r > 80)
 
     total_candles_px = max(1.0, float(np.sum(green_mask) + np.sum(red_mask)))
     bull_pct = (float(np.sum(green_mask)) / total_candles_px) * 100.0
     bear_pct = (float(np.sum(red_mask)) / total_candles_px) * 100.0
 
-    # Phân tích 25% phần bên phải biểu đồ (diễn biến giá gần nhất)
     right_cut = int(core.shape[1] * 0.75)
-    r_recent = r[:, right_cut:]
-    g_recent = g[:, right_cut:]
-    b_recent = b[:, right_cut:]
-    rec_green = float(np.sum((g_recent > r_recent * 1.18) & (g_recent > b_recent * 1.15) & (g_recent > 75)))
-    rec_red = float(np.sum((r_recent > g_recent * 1.22) & (r_recent > b_recent * 1.20) & (r_recent > 85)))
+    r_recent, g_recent, b_recent = r[:, right_cut:], g[:, right_cut:], b[:, right_cut:]
+    rec_green = float(np.sum((g_recent > r_recent * 1.15) & (g_recent > b_recent * 1.12) & (g_recent > 70)))
+    rec_red = float(np.sum((r_recent > g_recent * 1.18) & (r_recent > b_recent * 1.15) & (r_recent > 80)))
     rec_total = max(1.0, rec_green + rec_red)
     recent_bear_ratio = (rec_red / rec_total) * 100.0
 
-    # Phân loại trạng thái rủi ro JUESHEN dựa trên cấu trúc biểu đồ
-    if recent_bear_ratio >= 62.0:
+    if recent_bear_ratio >= 60.0:
         regime_tag = "🔴 BÁO ĐỘNG ĐỎ (S2) · ÁP LỰC XẢ HÀNG MẠNH"
         action = (
-            "- **Khuyến nghị Jueshen:** **CẤM MUA ĐUỔI / KHÔNG BẮT ĐÁY.** Lực cung ở cụm nến cuối chiếm ưu thế áp đảo (**{:.0f}%**).\n"
-            "- **Phòng hộ T+2.5:** Nếu đang nắm giữ cổ phiếu trên HOSE, hãy hạ tỷ trọng ngay khi hồi kỹ thuật hoặc mở vị thế đối ứng **Short VN30F1M** để tránh rủi ro kẹt thanh khoản."
-        ).format(recent_bear_ratio)
-    elif recent_bear_ratio >= 46.0 or abs(bull_pct - bear_pct) < 12.0:
+            f"- **Khuyến nghị Jueshen:** **CẤM MUA ĐUỔI / KHÔNG BẮT ĐÁY.** Lực cung ở cụm nến cuối chiếm ưu thế áp đảo (**{recent_bear_ratio:.0f}%**).\n"
+            "- **Phòng hộ T+2.5:** Nếu đang nắm giữ cổ phiếu trên HOSE, hãy hạ tỷ trọng ngay khi hồi kỹ thuật hoặc mở vị thế đối ứng **Short VN30F1M** để tránh kẹt thanh khoản."
+        )
+    elif recent_bear_ratio >= 45.0 or abs(bull_pct - bear_pct) < 12.0:
         regime_tag = "🟡 THẬN TRỌNG (S1) · GIẰNG CO & NHIỄU SÓNG"
         action = (
-            "- **Khuyến nghị Jueshen:** **CHỈ GIẢI NGÂN THĂM DÒ (TỐI ĐA 20–30% VỐN).** Biểu đồ đang xuất hiện trạng thái cân bằng cung-cầu dễ dính bẫy phá vỡ giả (Fake Breakout).\n"
+            "- **Khuyến nghị Jueshen:** **CHỈ GIẢI NGÂN THĂM DÒ (TỐI ĐA 20–30% VỐN).** Biểu đồ đang giằng co cung-cầu dễ dính bẫy phá vỡ giả.\n"
             "- **Kỷ luật cắt lỗ:** Đặt ngưỡng dừng lỗ cứng **-3.5%** ngay dưới đáy cụm nến gần nhất."
         )
     else:
         regime_tag = "🟢 XU HƯỚNG TÍCH CỰC (S0) · DÒNG TIỀN MUA ÁP ĐẢO"
         action = (
-            "- **Khuyến nghị Jueshen:** **AN TOÀN · CÓ THỂ MỞ VỊ THẾ THEO XU HƯỚNG.** Lực cầu ở cụm nến hiện tại chiếm **{:.0f}%**, cấu trúc nâng đáy ổn định.\n"
-            "- **Quản trị vốn:** Giải ngân từng phần tại vùng hỗ trợ, không dùng đòn bẩy quá mức và tuân thủ khóa an toàn `PAPER_ONLY`."
-        ).format(100.0 - recent_bear_ratio)
+            f"- **Khuyến nghị Jueshen:** **AN TOÀN · CÓ THỂ MỞ VỊ THẾ THEO XU HƯỚNG.** Lực cầu ở cụm nến gần nhất chiếm **{100.0 - recent_bear_ratio:.0f}%**, cấu trúc nâng đáy ổn định.\n"
+            "- **Quản trị vốn:** Giải ngân từng phần tại vùng hỗ trợ, tuân thủ khóa an toàn `PAPER_ONLY`."
+        )
 
     return (
         f"### 📊 Kết Quả Quét Biểu Đồ: `{filename}`\n"
-        f"- **Độ phân giải ảnh:** `{w}x{h} px` · **Trạng thái:** **{regime_tag}**\n"
+        f"- **Độ phân giải:** `{w}x{h} px` · **Trạng thái:** **{regime_tag}**\n"
         f"- **Cân bằng Cung – Cầu toàn khung:** Lực Mua (Nến xanh) **`{bull_pct:.1f}%`** vs Lực Bán (Nến đỏ) **`{bear_pct:.1f}%`**\n"
         f"- **Xung lực cụm nến gần nhất (25% bên phải):** Áp lực bán **`{recent_bear_ratio:.1f}%`**\n\n"
-        f"{action}\n\n"
-        f"_⚠️ Lưu ý: Phân tích hình thái thị giác tự động phục vụ quản trị rủi ro (`PAPER_ONLY`), không phải lời khuyên ủy thác đầu tư._"
+        f"{action}"
     )
 
 def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
@@ -72,11 +65,18 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     h_pct = ctx.get("h_star_pct", 0.0)
     spot_px = ctx.get("spot_px", 1315.0)
 
+    # Nếu người dùng gõ "phân tích" khi đã có ảnh tải lên -> phân tích ngay bức ảnh đó
+    if any(k in q for k in ["phân tích", "xem ảnh", "biểu đồ", "nến", "mã này", "soi"]):
+        last_img = st.session_state.get("jueshen_last_uploaded_img")
+        if last_img:
+            return _analyze_candlestick_image(last_img["bytes"], last_img["name"])
+        return "Bạn hãy bấm **Browse files** ở khung **📎 Tải ảnh biểu đồ nến** ngay bên trên để tải ảnh lên trước nhé, mình sẽ tự động quét ngay!"
+
     if any(k in q for k in ["cách dùng", "sử dụng", "bắt đầu", "làm sao", "a-z", "hướng dẫn"]):
         return (
             "**🧭 Cách dùng JUESHEN_ZERO trong 3 bước:**\n"
             "1. **Xem 4 thẻ trên cùng:** Xanh lá (**🟢 An toàn**) là dòng tiền ổn định; Đỏ (**🔴 Cấm mua**) là thị trường đang nguy hiểm.\n"
-            "2. **Tải ảnh biểu đồ nến ngay tại đây:** Bấm vào khung **📎 Tải ảnh biểu đồ nến** bên dưới để AI tự quét lực mua/bán và khuyến nghị.\n"
+            "2. **Tải ảnh biểu đồ nến ngay tại đây:** Bấm **Browse files** ở khung bên dưới để AI tự quét lực mua/bán.\n"
             "3. **Hoàn toàn an toàn:** Hệ thống khóa cứng chế độ `PAPER_ONLY`, không phát sinh lệnh tiền thật."
         )
 
@@ -108,7 +108,7 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
 
     return (
         f"Hệ thống đang ở trạng thái **{regime}** (Nguy cơ kẹt sàn: **{p_lock:.0f}%**, Phòng hộ: **{contracts} HĐ VN30F1M**).\n\n"
-        "Bạn có thể **tải ảnh biểu đồ nến của một mã cổ phiếu** ngay bên dưới để mình quét tự động, hoặc chọn nhanh một gợi ý nhé!"
+        "Bạn có thể **tải ảnh biểu đồ nến** rồi gõ **`phân tích`**, hoặc chọn nhanh một gợi ý bên dưới nhé!"
     )
 
 def _on_close_chat_dialog() -> None:
@@ -152,34 +152,26 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         st.session_state["jueshen_chat_history"] = [
             {
                 "role": "assistant",
-                "content": "Xin chào! Bạn có thể **tải lên ảnh biểu đồ nến của một mã cổ phiếu** bất kỳ ngay bên dưới để mình tự phân tích cung/cầu và rủi ro, hoặc đặt câu hỏi về cách dùng web nhé!",
+                "content": "Xin chào! Hãy tải ảnh biểu đồ nến cổ phiếu bên dưới để mình tự động phân tích cung/cầu và rủi ro, hoặc chọn câu hỏi gợi ý nhé!",
             }
         ]
 
-    # 1. Khung hội thoại nằm trên cùng
-    chat_box = st.container(height=240, border=True)
-    with chat_box:
-        for msg in st.session_state["jueshen_chat_history"]:
-            with st.chat_message(msg["role"], avatar="🧠" if msg["role"] == "assistant" else "👤"):
-                if msg.get("image_bytes"):
-                    st.image(msg["image_bytes"], width=220)
-                st.markdown(msg["content"])
-
-    # 2. Chỗ tải lên ảnh biểu đồ nến cổ phiếu để tự phân tích
+    # 1. Tải ảnh biểu đồ nến & tự động ghi nhận kết quả ngay lập tức (không gọi rerun gây đóng dialog)
     uploaded_chart = st.file_uploader(
-        "📎 Tải ảnh biểu đồ nến cổ phiếu (PNG, JPG, WEBP) để tự phân tích",
+        "📎 Tải ảnh biểu đồ nến cổ phiếu (PNG, JPG, WEBP)",
         type=["png", "jpg", "jpeg", "webp"],
         key="jueshen_chart_uploader",
     )
     if uploaded_chart is not None:
         raw_bytes = uploaded_chart.getvalue()
         img_sig = f"{uploaded_chart.name}_{len(raw_bytes)}"
+        st.session_state["jueshen_last_uploaded_img"] = {"bytes": raw_bytes, "name": uploaded_chart.name}
         if st.session_state.get("last_analyzed_chart_sig") != img_sig:
             st.session_state["last_analyzed_chart_sig"] = img_sig
             st.session_state["jueshen_chat_history"].append(
                 {
                     "role": "user",
-                    "content": f"Phân tích giúp tôi biểu đồ nến: **{uploaded_chart.name}**",
+                    "content": f"Phân tích biểu đồ nến: **{uploaded_chart.name}**",
                     "image_bytes": raw_bytes,
                 }
             )
@@ -188,9 +180,8 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
                 {"role": "assistant", "content": analysis_reply}
             )
             st.session_state["jueshen_chat_history"] = st.session_state["jueshen_chat_history"][-8:]
-            st.rerun()
 
-    # 3. 4 nút gợi ý nhanh
+    # 2. 4 nút gợi ý nhanh
     q1, q2 = st.columns(2)
     q3, q4 = st.columns(2)
     quick_prompt = None
@@ -203,12 +194,12 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
     if q4.button("🛡️ Có mất tiền thật?", use_container_width=True, key="dlg_q4"):
         quick_prompt = "Dùng web này có mất tiền thật không?"
 
-    # 4. Thanh nhập tin nhắn
+    # 3. Thanh nhập tin nhắn (nhấn Enter hoặc bấm Gửi đều xử lý trực tiếp tại chỗ)
     with st.form("jueshen_floating_chat_form", clear_on_submit=True):
         c_in, c_btn = st.columns([3.8, 1.2])
         typed_q = c_in.text_input(
             "Hỏi trợ lý...",
-            placeholder="Nhập câu hỏi của bạn...",
+            placeholder="Nhập 'phân tích' hoặc câu hỏi của bạn...",
             label_visibility="collapsed",
         )
         submitted = c_btn.form_submit_button("Gửi", type="primary", use_container_width=True)
@@ -220,7 +211,15 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
             {"role": "assistant", "content": _generate_jueshen_reply(active_q, ctx)}
         )
         st.session_state["jueshen_chat_history"] = st.session_state["jueshen_chat_history"][-8:]
-        st.rerun()
+
+    # 4. Khung hội thoại hiển thị kết quả mới nhất ngay bên dưới
+    chat_box = st.container(height=250, border=True)
+    with chat_box:
+        for msg in reversed(st.session_state["jueshen_chat_history"]):
+            with st.chat_message(msg["role"], avatar="🧠" if msg["role"] == "assistant" else "👤"):
+                if msg.get("image_bytes"):
+                    st.image(msg["image_bytes"], width=210)
+                st.markdown(msg["content"])
 
 def render_jueshen_guide_chat(ctx: dict) -> None:
     """Ghim nút trợ lý hình bộ não ở cạnh phải màn hình (kiểu floating tab)."""
