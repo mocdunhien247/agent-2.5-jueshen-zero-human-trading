@@ -7,6 +7,7 @@ import streamlit as st
 
 from scripts.autolearn_daemon import run_isaac_parallel_gym
 from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
+from src.safety_gate.owner_guard import render_owner_lock_sidebar
 
 st.set_page_config(
     page_title="JUESHEN_ZERO · Live Multi-Agent Obstacle Arena",
@@ -43,13 +44,14 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 REGISTRY_PATH = Path("data/autolearn_registry.json")
+is_admin = render_owner_lock_sidebar()
 
 if "arena_frame" not in st.session_state:
     st.session_state["arena_frame"] = 0
 
 ctrl1, ctrl2, ctrl3, ctrl4 = st.columns([1.4, 1.4, 1.5, 1.7])
-auto_evolve = ctrl1.toggle("🚀 Tự động học liên tục", value=True)
-if ctrl2.button("🔥 Tăng tốc +20 Thế hệ", type="primary", use_container_width=True):
+auto_evolve = ctrl1.toggle("🚀 Tự động học liên tục", value=is_admin, disabled=not is_admin)
+if ctrl2.button("🔥 Tăng tốc +20 Thế hệ", type="primary", disabled=not is_admin, use_container_width=True):
     run_isaac_parallel_gym(generations=20, delay_sec=0.0)
     st.rerun()
 if ctrl3.button("🔄 Đặt lại đường đua", use_container_width=True):
@@ -161,10 +163,10 @@ if hist:
 # 4. Khối Nạp Tri Thức – Kiểm Tra – Sửa Lỗi đặt gọn ở dưới cùng
 st.markdown('<h3 class="notranslate" translate="no">🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát</h3>', unsafe_allow_html=True)
 hc1, hc2, hc3 = st.columns([1.4, 1.4, 2.2])
-if hc1.button("🧠 Nạp Tri Thức Mới", use_container_width=True):
+if hc1.button("🧠 Nạp Tri Thức Mới", disabled=not is_admin, use_container_width=True):
     ingest_knowledge_and_verify("KNOWLEDGE_BASE_WARM_OPTIMIZATION", {"base_h": 0.012, "basis_sens": 0.15, "ofi_trigger": 20.0}, use_warm_start=True)
     st.rerun()
-if hc2.button("🧪 Thử Nghiệm Tự Sửa Lỗi", use_container_width=True):
+if hc2.button("🧪 Thử Nghiệm Tự Sửa Lỗi", disabled=not is_admin, use_container_width=True):
     ingest_knowledge_and_verify("ADVERSARIAL_NOISY_INPUT", {"base_h": -0.35, "basis_sens": -1.20, "ofi_trigger": -400.0})
     st.rerun()
 hc3.caption("Mọi tri thức mới đều phải qua kiểm định mù OOS & bất biến toán học trước khi cập nhật.")

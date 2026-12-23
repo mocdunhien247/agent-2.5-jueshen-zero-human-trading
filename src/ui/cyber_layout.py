@@ -38,6 +38,7 @@ from src.risk.hedge_engine import (
 )
 from src.alerts.telegram_notifier import ALERT_LOG_PATH, send_investor_alert
 from src.safety_gate.intent_verifier import bind_and_verify_intent
+from src.safety_gate.owner_guard import render_owner_lock_sidebar
 
 def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
     p = Path(csv_path)
@@ -157,6 +158,7 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
+    is_admin = render_owner_lock_sidebar()
     # Hàng nút điều khiển siêu đơn giản (4 nút rõ nghĩa)
     b1, b2, b3, b4 = st.columns(4)
     if b1.button("🟢 Thị trường Bình thường", use_container_width=True):
@@ -271,7 +273,7 @@ def render_cyber_showcase(
 
     # Hộp kết nối thực tế: Gửi cảnh báo trực tiếp về điện thoại nhà đầu tư
     ac1, ac2 = st.columns([1.6, 2.4])
-    if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", use_container_width=True):
+    if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", disabled=not is_admin, use_container_width=True):
         v_str = "🔴 CẤM MUA · PHÒNG HỘ" if regime in ("S2", "S3") else ("🟡 THẬN TRỌNG" if regime == "S1" else "🟢 AN TOÀN")
         adv_str = f"Khóa mua mới & Short {n_contracts} HĐ VN30F1M" if (regime in ("S2", "S3") and not is_live) else "Theo dõi thanh khoản ổn định"
         res_al = send_investor_alert(
