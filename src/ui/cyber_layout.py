@@ -188,7 +188,7 @@ def render_cyber_showcase(
     t_col1, t_col2, t_col3, t_col4, t_col5 = st.columns([1.25, 1.25, 1.15, 1.25, 1.1])
 
     with t_col1:
-        with st.popover("🧭 Defense Tour (4 Steps)", use_container_width=True):
+        with st.expander("🧭 Hướng dẫn Sử dụng Nhanh (4 Bước)", expanded=True):
             tour_steps = [
                 ("1/4 · Stress Replay (S0 → S3)", "Phát hiện cạn thanh khoản sổ lệnh L2 (Micro-Price, OFI) và tự động khóa chiều mua mới để tránh bẫy kẹt vốn T+2.5."),
                 ("2/4 · Dynamic Overlay (VN30F1M)", "Tính tỷ lệ phòng hộ tối ưu phương sai h*_t hiệu chỉnh theo độ lệch Basis và mở vị thế Short hợp đồng nguyên."),
