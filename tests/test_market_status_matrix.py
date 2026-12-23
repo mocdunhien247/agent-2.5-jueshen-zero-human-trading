@@ -201,17 +201,17 @@ class TestMarketStatusCaption(unittest.TestCase):
         rows = [{"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0}]
         render_market_status_matrix_ui(rows, st_module=st_dummy)
         self.assertTrue(any("LIVE: 1" in c and "STALE:" in c for c in st_dummy.captions))
-def test_summarize_market_status_rows_edge_cases(self):
-        from app import summarize_market_status_rows
-        self.assertEqual(
-            summarize_market_status_rows([], stale_threshold_sec=15.0),
-            {"LOCKED": 0, "PAPER": 0, "LIVE": 0, "STALE": 0},
-        )
-        rows = [{"market": "VN", "status": "LOCKED", "age_sec": None}]
-        self.assertEqual(
-            summarize_market_status_rows(rows, stale_threshold_sec=15.0),
-            {"LOCKED": 1, "PAPER": 0, "LIVE": 0, "STALE": 0},
-        )
+    def test_summarize_market_status_rows_edge_cases(self):
+            from app import summarize_market_status_rows
+            self.assertEqual(
+                summarize_market_status_rows([], stale_threshold_sec=15.0),
+                {"LOCKED": 0, "PAPER": 0, "LIVE": 0, "STALE": 0},
+            )
+            rows = [{"market": "VN", "status": "LOCKED", "age_sec": None}]
+            self.assertEqual(
+                summarize_market_status_rows(rows, stale_threshold_sec=15.0),
+                {"LOCKED": 1, "PAPER": 0, "LIVE": 0, "STALE": 0},
+            )
 
 
 class TestStatusCsvPayload(unittest.TestCase):
