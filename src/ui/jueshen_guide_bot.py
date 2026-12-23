@@ -12,73 +12,115 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
 
     if any(k in q for k in ["cách dùng", "sử dụng", "bắt đầu", "làm sao", "a-z", "hướng dẫn"]):
         return (
-            "### 🧭 Hướng Dẫn Sử Dụng JUESHEN_ZERO Trong 3 Bước:\n"
-            "1. **Xem Phần 1 (4 thẻ trên cùng):** Thẻ nào báo **🟢 AN TOÀN** là dòng tiền ổn định; thẻ nào báo **🔴 CẤM MUA · PHÒNG HỘ** là thị trường đang nguy hiểm.\n"
-            "2. **Bấm thử 3 nút kịch bản phía trên:** `🟢 Thị trường Bình thường`, `🔴 Giả lập Sập sàn T+2.5`, hoặc `⚡ Dữ liệu Thật 24/7`.\n"
-            "3. **An tâm trải nghiệm:** Hệ thống khóa cứng chế độ **PAPER_ONLY**, không bao giờ phát sinh lệnh tiền thật."
+            "**🧭 Cách dùng JUESHEN_ZERO trong 3 bước:**\n"
+            "1. **Xem 4 thẻ trên cùng:** Xanh lá (**🟢 An toàn**) là dòng tiền ổn định; Đỏ (**🔴 Cấm mua**) là thị trường đang nguy hiểm.\n"
+            "2. **Bấm thử 3 nút kịch bản:** *Thị trường Bình thường*, *Giả lập Sập sàn T+2.5*, hoặc *Dữ liệu Thật 24/7*.\n"
+            "3. **Hoàn toàn an toàn:** Hệ thống khóa cứng chế độ `PAPER_ONLY`, không phát sinh lệnh tiền thật."
         )
 
     if any(k in q for k in ["báo đỏ", "cấm mua", "sập sàn", "t+2.5", "phòng hộ", "short", "vn30f"]):
         if regime in ("S2", "S3"):
             return (
-                f"### 🔴 Giải Thích Trạng Thái Báo Động ({regime}):\n"
-                f"- **Tình hình:** Chỉ số ở mức **{spot_px:,.1f}**, nguy cơ kẹt sàn lên tới **{p_lock:.0f}%** (> 50%).\n"
-                f"- **Hành động của Jueshen:** Tự động **khóa chiều mua mới** và đề xuất **Short {contracts} HĐ VN30F1M** (tỷ lệ **{h_pct:.0f}%**) để bù lỗ cho danh mục 1 tỷ VND đang kẹt T+2.5."
+                f"**🔴 Giải thích trạng thái báo động ({regime}):**\n"
+                f"- Chỉ số đang ở mức **{spot_px:,.1f}**, nguy cơ kẹt sàn lên tới **{p_lock:.0f}%**.\n"
+                f"- Jueshen tự động **khóa chiều mua mới** và đề xuất **Short {contracts} HĐ VN30F1M** (**{h_pct:.0f}%**) để bù lỗ cho danh mục đang kẹt T+2.5."
             )
         return (
-            "### 🟢 Hiện Tại Thị Trường Đang An Toàn (S0):\n"
-            "- Chưa có dấu hiệu sập sàn. Bạn hãy bấm thử nút **`🔴 Giả lập Sập sàn T+2.5`** ở đầu trang để xem Jueshen kích hoạt báo động đỏ và mở hợp đồng phòng hộ cứu tài khoản nhé!"
+            "**🟢 Hiện tại thị trường đang an toàn (S0):**\n"
+            "Chưa có dấu hiệu sập sàn. Bạn hãy bấm thử nút **🔴 Giả lập Sập sàn T+2.5** ở đầu trang để xem cách AI tự động mở phòng hộ cứu tài khoản nhé!"
         )
 
     if any(k in q for k in ["tiền thật", "mất tiền", "paper_only", "an toàn", "rủi ro"]):
         return (
-            "### 🛡️ Cam Kết An Toàn (`PAPER_ONLY`):\n"
-            "- **Không giữ tiền, không đặt lệnh thật:** JUESHEN_ZERO chỉ phân tích và cảnh báo rủi ro (`live_execution = false`), bạn bấm thử thoải mái mà không lo mất tiền."
+            "**🛡️ Cam kết an toàn (`PAPER_ONLY`):**\n"
+            "JUESHEN_ZERO chỉ phân tích và cảnh báo rủi ro (`live_execution = false`), **không giữ tiền** và **không tự đặt lệnh tiền thật**."
         )
 
     if any(k in q for k in ["đồng hồ", "ký quỹ", "vsd", "kẹt sàn", "chỉ số"]):
         return (
-            "### ⏱️ Ý Nghĩa 3 Đồng Hồ Đo:\n"
-            f"1. **Nguy cơ Kẹt sàn (`{p_lock:.0f}%`):** Vượt **50%** là tự động cấm mua mới.\n"
-            f"2. **Tỷ lệ Phòng hộ (`{h_pct:.0f}%`):** Tỷ trọng danh mục được bảo vệ bằng phái sinh `VN30F1M`.\n"
-            "3. **Mức Dùng Tiền Ký Quỹ:** Giữ tỷ lệ ký quỹ VSD trong ngưỡng an toàn (17.5% – 25%)."
+            "**⏱️ Ý nghĩa 3 đồng hồ đo:**\n"
+            f"1. **Nguy cơ Kẹt sàn (`{p_lock:.0f}%`):** Vượt 50% là tự động cấm mua mới.\n"
+            f"2. **Tỷ lệ Phòng hộ (`{h_pct:.0f}%`):** Tỷ trọng cần bảo vệ bằng phái sinh `VN30F1M`.\n"
+            "3. **Mức Dùng Tiền Ký Quỹ:** Giữ tiền ký quỹ VSD trong vùng an toàn (17.5% – 25%)."
         )
 
     return (
-        f"Hiện hệ thống đang ở trạng thái **{regime}** (Nguy cơ kẹt sàn: **{p_lock:.0f}%**, Phòng hộ: **{contracts} HĐ VN30F1M**).\n\n"
-        "Bạn có thể bấm các nút gợi ý phía trên hoặc hỏi mình về: *cách dùng web*, *tại sao báo cấm mua*, *ý nghĩa 3 đồng hồ đo*, hoặc *chế độ an toàn PAPER_ONLY*."
+        f"Hệ thống đang ở trạng thái **{regime}** (Nguy cơ kẹt sàn: **{p_lock:.0f}%**, Phòng hộ: **{contracts} HĐ VN30F1M**).\n\n"
+        "Bạn có thể chọn nhanh một gợi ý bên dưới hoặc hỏi về: *cách dùng web*, *tại sao báo cấm mua*, *ý nghĩa đồng hồ đo*, hoặc *chế độ PAPER_ONLY*."
     )
 
-@st.dialog("🧠 Trợ Lý Hướng Dẫn JUESHEN_ZERO", width="large")
+@st.dialog("🧠 Trợ Lý Hướng Dẫn JUESHEN_ZERO", width="small")
 def _open_floating_chat_dialog(ctx: dict) -> None:
+    st.markdown("""
+    <style>
+      div[data-testid="stDialog"] div[role="dialog"] {
+        background: #08110e !important;
+        border: 1px solid rgba(16, 185, 129, 0.35) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75) !important;
+      }
+      div[data-testid="stDialog"] button[kind="secondary"] {
+        background: rgba(16, 185, 129, 0.08) !important;
+        border: 1px solid rgba(16, 185, 129, 0.28) !important;
+        color: #e2e8f0 !important;
+        border-radius: 8px !important;
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        padding: 6px 10px !important;
+        transition: all 0.15s ease !important;
+      }
+      div[data-testid="stDialog"] button[kind="secondary"]:hover {
+        background: rgba(16, 185, 129, 0.2) !important;
+        border-color: #10b981 !important;
+        color: #ffffff !important;
+      }
+      div[data-testid="stDialog"] button[kind="primary"] {
+        background: #10b981 !important;
+        border-color: #10b981 !important;
+        color: #040706 !important;
+        font-weight: 700 !important;
+        border-radius: 8px !important;
+      }
+    </style>
+    """, unsafe_allow_html=True)
+
     if "jueshen_chat_history" not in st.session_state:
         st.session_state["jueshen_chat_history"] = [
             {
                 "role": "assistant",
-                "content": "Xin chào! Mình là **Trợ lý hướng dẫn riêng của JUESHEN_ZERO**. Hãy chọn nhanh một câu hỏi bên dưới hoặc gõ thắc mắc của bạn về cách sử dụng trang web này nhé!",
+                "content": "Xin chào! Mình là **Trợ lý riêng của JUESHEN_ZERO**. Chọn nhanh câu hỏi gợi ý bên dưới hoặc nhập thắc mắc của bạn nhé!",
             }
         ]
 
+    # 1. Khung hội thoại hiện đại nằm trên cùng
+    chat_box = st.container(height=250, border=True)
+    with chat_box:
+        for msg in st.session_state["jueshen_chat_history"]:
+            with st.chat_message(msg["role"], avatar="🧠" if msg["role"] == "assistant" else "👤"):
+                st.markdown(msg["content"])
+
+    # 2. 4 nút gợi ý tông tối viền xanh ngọc thanh lịch
     q1, q2 = st.columns(2)
     q3, q4 = st.columns(2)
     quick_prompt = None
-    if q1.button("🧭 Cách dùng web từ A-Z", use_container_width=True, key="dlg_q1"):
+    if q1.button("🧭 Cách dùng từ A-Z", use_container_width=True, key="dlg_q1"):
         quick_prompt = "Cách dùng web này từ A-Z như thế nào?"
     if q2.button("🔴 Tại sao báo Cấm mua?", use_container_width=True, key="dlg_q2"):
         quick_prompt = "Tại sao đang báo Cấm mua & Phòng hộ?"
-    if q3.button("⏱️ Ý nghĩa 3 đồng hồ đo", use_container_width=True, key="dlg_q3"):
+    if q3.button("⏱️ Ý nghĩa 3 đồng hồ", use_container_width=True, key="dlg_q3"):
         quick_prompt = "Ý nghĩa 3 đồng hồ đo trên màn hình là gì?"
-    if q4.button("💰 Có mất tiền thật không?", use_container_width=True, key="dlg_q4"):
+    if q4.button("🛡️ Có mất tiền thật?", use_container_width=True, key="dlg_q4"):
         quick_prompt = "Dùng web này có mất tiền thật không?"
 
+    # 3. Thanh nhập tin nhắn gọn gàng ở đáy hộp thoại
     with st.form("jueshen_floating_chat_form", clear_on_submit=True):
-        c_in, c_btn = st.columns([4.2, 1.1])
+        c_in, c_btn = st.columns([3.8, 1.2])
         typed_q = c_in.text_input(
             "Hỏi trợ lý...",
-            placeholder="Nhập câu hỏi về cách dùng Jueshen...",
+            placeholder="Nhập câu hỏi của bạn...",
             label_visibility="collapsed",
         )
-        submitted = c_btn.form_submit_button("Gửi ➤", type="primary", use_container_width=True)
+        submitted = c_btn.form_submit_button("Gửi", type="primary", use_container_width=True)
 
     active_q = quick_prompt or (typed_q.strip() if submitted and typed_q.strip() else None)
     if active_q:
@@ -87,11 +129,7 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
             {"role": "assistant", "content": _generate_jueshen_reply(active_q, ctx)}
         )
         st.session_state["jueshen_chat_history"] = st.session_state["jueshen_chat_history"][-8:]
-
-    with st.container(height=280, border=True):
-        for msg in st.session_state["jueshen_chat_history"]:
-            with st.chat_message(msg["role"], avatar="🧠" if msg["role"] == "assistant" else "👤"):
-                st.markdown(msg["content"])
+        st.rerun()
 
 def render_jueshen_guide_chat(ctx: dict) -> None:
     """Ghim nút trợ lý hình bộ não ở cạnh phải màn hình (kiểu floating tab)."""
