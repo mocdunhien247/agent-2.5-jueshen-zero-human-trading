@@ -522,7 +522,7 @@ def render_cyber_showcase(
         '<div><a href="https://github.com" target="_blank" style="color:#10b981;text-decoration:none;">Whitepaper</a> · '
         '<a href="https://github.com" target="_blank" style="color:#10b981;text-decoration:none;">Investor Memo</a></div></div>'
         '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">COMPLIANCE &amp; CONTAINMENT</div>'
-        '<div style="color:#10b981;">● PAPER_ONLY (live_execution = false)</div></div>'
+        '<div style="color:#10b981;">● PAPER_ONLY (live_execution = false)</div><div style="font-size:10px;color:#64748b;margin-top:3px;">Software risk infrastructure only; not a broker or fund manager.</div></div>'
         '</div>',
         unsafe_allow_html=True,
     )

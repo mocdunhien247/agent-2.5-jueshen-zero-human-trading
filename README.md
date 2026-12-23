@@ -89,3 +89,6 @@ Unlike unregulated retail copy-trading or high-frequency order-spamming bots res
 | **Step 3** | **Attach Pre-Action Gate** | Route bot proposals through `JueshenSafetySDK` or `POST /v1/verify-order` before broker dispatch. | **`6.48 µs`** Core Gate · **`0.729 ms`** E2E Audit |
 
 * **Supported Execution Adapters (`scripts/bot_firewall_demo.py`):** DNSE Lightspeed (Entrade X), SSI FastConnect, Binance USD-M Futures, and any custom Python/REST trading engine.
+
+---
+> **Legal & Architectural Notice:** *JUESHEN_ZERO is a deterministic pre-trade risk governance software infrastructure and does not provide brokerage, custody, or investment advisory services.*
