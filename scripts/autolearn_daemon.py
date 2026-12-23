@@ -12,6 +12,22 @@ from typing import Any
 from src.market_physics.mxv_commodities import evaluate_mxv_margin_guard
 from src.risk.replay_loader import load_stress_scenario
 
+import os
+
+def _safe_read_json(path: Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+def _atomic_write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
 REGISTRY_PATH = Path("data/autolearn_registry.json")
 KNOWLEDGE_BASE_PATH = Path("data/knowledge_base.json")
 
@@ -164,7 +180,7 @@ def evaluate_split_worlds(
 def _save_knowledge_entry(regime: str, policy: dict[str, Any], reason: str) -> None:
     """Lưu cặp (Bối cảnh thị trường + Bộ tham số thắng + Lý do) vào Knowledge Base để Warm-Start."""
     KNOWLEDGE_BASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    kb = json.loads(KNOWLEDGE_BASE_PATH.read_text(encoding="utf-8")) if KNOWLEDGE_BASE_PATH.exists() else []
+    kb = _safe_read_json(KNOWLEDGE_BASE_PATH, [])
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "regime_context": regime,
@@ -179,7 +195,7 @@ def _save_knowledge_entry(regime: str, policy: dict[str, Any], reason: str) -> N
         "sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest()[:16],
     }
     kb = (kb + [entry])[-50:]
-    KNOWLEDGE_BASE_PATH.write_text(json.dumps(kb, indent=2, ensure_ascii=False), encoding="utf-8")
+    _atomic_write_json(KNOWLEDGE_BASE_PATH, kb)
 
 def get_warm_start_policy(regime_context: str = "STRESS_T25") -> dict[str, Any] | None:
     """Truy xuất bộ tham số tối ưu từ Knowledge Base khi gặp chế độ thị trường tương tự."""
@@ -193,7 +209,7 @@ def get_warm_start_policy(regime_context: str = "STRESS_T25") -> dict[str, Any] 
 
 def run_isaac_parallel_gym(generations: int = 8, delay_sec: float = 0.1) -> None:
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    state = json.loads(REGISTRY_PATH.read_text(encoding="utf-8")) if REGISTRY_PATH.exists() else {}
+    state = _safe_read_json(REGISTRY_PATH, {})
 
     if "champion" not in state or "oos_blind_fitness" not in state.get("champion", {}):
         demo_evals = [evaluate_split_worlds(d["base_h"], d["basis_sens"], d["ofi_trigger"]) for d in EXPERT_DEMOS]
@@ -250,7 +266,7 @@ def run_isaac_parallel_gym(generations: int = 8, delay_sec: float = 0.1) -> None
             state["last_failure_reasons"] = inv_errors
             state["stagnation_streak"] = stagnation + 1
             state["generations_completed"] += 1
-            REGISTRY_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+            _atomic_write_json(REGISTRY_PATH, state)
             continue
 
         cand_eval = evaluate_split_worlds(cand_h, cand_sens, cand_ofi)
@@ -290,7 +306,7 @@ def run_isaac_parallel_gym(generations: int = 8, delay_sec: float = 0.1) -> None
             "champion_sha256": champ_hash,
         }
         state["history"] = (state["history"] + [record])[-100:]
-        REGISTRY_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+        _atomic_write_json(REGISTRY_PATH, state)
 
         tag = "🏆 THĂNG CẤP (OOS VERIFIED)" if promoted else f"🛡️ GIỮ NGUYÊN (Stag:{state['stagnation_streak']})"
         print(

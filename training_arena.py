@@ -61,7 +61,10 @@ if auto_evolve:
     run_isaac_parallel_gym(generations=1, delay_sec=0.0)
     st.session_state["arena_frame"] = (st.session_state["arena_frame"] + 1) % 10
 
-state = json.loads(REGISTRY_PATH.read_text(encoding="utf-8")) if REGISTRY_PATH.exists() else {}
+try:
+    state = json.loads(REGISTRY_PATH.read_text(encoding="utf-8")) if REGISTRY_PATH.exists() else {}
+except Exception:
+    state = {}
 champ = state.get("champion", {})
 hist = state.get("history", [])
 total_gen = state.get("generations_completed", len(hist))
