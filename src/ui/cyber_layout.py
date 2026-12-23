@@ -91,7 +91,7 @@ def render_cyber_showcase(
     spot_value_vnd: float = 1_000_000_000.0,
 ):
     st.markdown(f"""
-    <div class="cz-nav" translate="no" style="display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.92);backdrop-filter:blur(12px);font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:1.5rem;margin-bottom:22px;border-radius:8px;border:1px solid rgba(16,185,129,0.2);">
+    <div class="cz-nav notranslate" translate="no" style="display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.92);backdrop-filter:blur(12px);font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:1.5rem;margin-bottom:22px;border-radius:8px;border:1px solid rgba(16,185,129,0.2);">
       <div style="font-weight:700;color:#fff;letter-spacing:1px;font-size:15px;">
         <span style="background:#10b981;color:#040706;padding:2px 8px;border-radius:3px;margin-right:10px;">JUESHEN</span>AGENT-2.5 // ZERO-HUMAN TRADING
       </div>
@@ -196,7 +196,7 @@ def render_cyber_showcase(
 
     <div class="cz-hero-split">
       <div class="cz-hero">
-        <h1 translate="no">JUESHEN // <em>ZERO-HUMAN TRADING</em></h1>
+        <h1 translate="no" class="notranslate">JUESHEN // <em translate="no" class="notranslate">ZERO-HUMAN TRADING</em></h1>
         <p>Dữ liệu đang chạy trực tiếp từ <b>{dataset}</b> (Tick #{tick_idx}/{len(snaps)-1}): tính toán vi cấu trúc sổ lệnh L2 và mở vị thế Short VN30F1M tự động.</p>
         <div class="cz-mini-stats">
           <div><div class="cz-stat-num">{latency_us:.2f} µs</div><div class="cz-stat-lbl">Core Gate Latency</div></div>
