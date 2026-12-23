@@ -98,6 +98,17 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
             "JUESHEN_ZERO chỉ phân tích và cảnh báo rủi ro (`live_execution = false`), **không giữ tiền** và **không tự đặt lệnh tiền thật**."
         )
 
+    if any(k in q for k in ["khẩu vị", "tự động", "fomo", "cảm xúc", "bsc", "danh mục", "bao nhiêu vốn"]):
+        return (
+            "**🎯 Đầu tư tự động theo Khẩu vị Rủi ro với JUESHEN_ZERO:**\n"
+            "1. **Loại bỏ tâm lý FOMO & Hoảng loạn:** Thay vì mua đuổi lúc hưng phấn hay bán tháo đáy, Jueshen đo áp lực cung-cầu thực tế trên sổ lệnh 24/7.\n"
+            "2. **Phân bổ theo 3 Khẩu vị Rủi ro:**\n"
+            "   - *Thận trọng (Bảo toàn vốn):* Khóa mua ngay từ trạng thái `S1`, ưu tiên giữ tiền mặt & phòng hộ sớm.\n"
+            "   - *Cân bằng:* Chỉ mở phòng hộ phái sinh khi rơi vào vùng `S2` (nguy cơ kẹt sàn > 50%).\n"
+            "   - *Chủ động:* Tận dụng nhịp hồi sau khi áp lực bán cạn kiệt.\n"
+            "3. **Con người luôn nắm quyền quyết định (`PAPER_ONLY`):** Hệ thống tính toán con số tối ưu, còn quyền bấm lệnh thật luôn nằm trong tay bạn."
+        )
+
     if any(k in q for k in ["khác gì", "robot", "đi ngang", "sideway", "làm giá", "nhiễu", "vndirect"]):
         return (
             "**⚖️ JUESHEN_ZERO khác gì Robot Trading truyền thống?**\n"
