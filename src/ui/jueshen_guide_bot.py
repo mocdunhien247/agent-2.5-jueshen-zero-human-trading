@@ -85,6 +85,14 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
             )
         return "**🟢 Hiện thị trường đang an toàn (S0):** Chưa có dấu hiệu sập sàn. Bạn hãy bấm thử nút **🔴 Giả lập Sập sàn T+2.5** ở đầu trang để xem AI kích hoạt phòng hộ nhé!"
 
+    if any(k in q for k in ["crypto", "tiền điện tử", "bitcoin", "btc", "24/7", "ngủ", "trễ", "dữ liệu cũ", "vietstock"]):
+        return (
+            "**🌙 Bảo vệ tài khoản Crypto & Vàng 24/7 xuyên đêm với JUESHEN_ZERO:**\n"
+            "1. **Người gác đền lúc bạn đi ngủ:** Thị trường Crypto (`BTC`, `ETH`) và Vàng chạy 24/7 biến động mạnh chỉ trong vài giây. Jueshen giám sát áp lực sổ lệnh liên tục để cảnh báo kịp thời.\n"
+            "2. **Chống thảm họa dữ liệu lỗi thời (Stale Feed Guard):** Khác với bot thường dễ vào lệnh sai khi mạng lag, Jueshen tự động **khóa chặt lệnh (`Fail-Closed`)** ngay khi nguồn giá bị trễ.\n"
+            "3. **Người mới dễ tiếp cận (`PAPER_ONLY`):** Bạn có thể kiểm tra tín hiệu trên giá thật 24/7 mà không rủi ro mất tiền thật."
+        )
+
     if any(k in q for k in ["khẩu vị", "tự động", "fomo", "cảm xúc", "bsc"]):
         return (
             "**🎯 Đầu tư tự động theo Khẩu vị Rủi ro:**\n"
