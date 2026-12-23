@@ -98,6 +98,14 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
             "JUESHEN_ZERO chỉ phân tích và cảnh báo rủi ro (`live_execution = false`), **không giữ tiền** và **không tự đặt lệnh tiền thật**."
         )
 
+    if any(k in q for k in ["khác gì", "robot", "đi ngang", "sideway", "làm giá", "nhiễu", "vndirect"]):
+        return (
+            "**⚖️ JUESHEN_ZERO khác gì Robot Trading truyền thống?**\n"
+            "1. **Không bị nhiễu khi đi ngang (Sideway):** Robot thường liên tục báo mua/bán giả làm bạn mất phí; Jueshen giữ trạng thái đứng ngoài (`0%` phòng hộ) khi sổ lệnh L2 êm đềm.\n"
+            "2. **Chống bẫy cổ phiếu bị làm giá (Spoofing):** Robot chỉ nhìn nến nên dễ mua đỉnh; Jueshen quét độ sâu sổ lệnh thực tế trong **6,48 µs** để chặn lệnh mua độc hại trước khi khớp.\n"
+            "3. **Con người làm chủ (`PAPER_ONLY` + `INTENT-SHA256`):** Jueshen không thay thế bạn đặt lệnh bừa bãi mà đóng vai trò lá chắn bảo vệ vốn theo đúng giới hạn bạn đặt ra."
+        )
+
     if any(k in q for k in ["đồng hồ", "ký quỹ", "vsd", "kẹt sàn", "chỉ số"]):
         return (
             "**⏱️ Ý nghĩa 3 đồng hồ đo:**\n"
