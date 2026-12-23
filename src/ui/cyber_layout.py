@@ -344,38 +344,29 @@ def render_cyber_showcase(
     spot_chg = ((snap.spot - snaps[0].spot) / max(1.0, snaps[0].spot)) * 100.0
     fut_chg = ((snap.future - snaps[0].future) / max(1.0, snaps[0].future)) * 100.0
 
-    # Dựng các dòng bảng vi cấu trúc theo trạng thái bật/tắt Display Layers
-    board_rows = f"""
-        <div class="cz-mb-row">
-          <div><b>{'PERP / FUTURE' if is_live else 'VN30F1M (Future)'}</b></div>
-          <div style="text-align:right;">{snap.future:,.2f}</div>
-          <div class="{'cz-up' if fut_chg >= 0 else 'cz-dn'}">{fut_chg:+.2f}%</div>
-        </div>
-        <div class="cz-mb-row">
-          <div><b>{'SPOT INDEX' if is_live else 'VN30 (Spot Index)'}</b></div>
-          <div style="text-align:right;">{snap.spot:,.2f}</div>
-          <div class="{'cz-up' if spot_chg >= 0 else 'cz-dn'}">{spot_chg:+.2f}%</div>
-        </div>
-    """
+    # Dựng các dòng bảng vi cấu trúc (không thụt lề HTML để tránh Markdown code-block)
+    board_rows = (
+        f'<div class="cz-mb-row"><div><b>{"PERP / FUTURE" if is_live else "VN30F1M (Future)"}</b></div>'
+        f'<div style="text-align:right;">{snap.future:,.2f}</div>'
+        f'<div class="{"cz-up" if fut_chg >= 0 else "cz-dn"}">{fut_chg:+.2f}%</div></div>'
+        f'<div class="cz-mb-row"><div><b>{"SPOT INDEX" if is_live else "VN30 (Spot Index)"}</b></div>'
+        f'<div style="text-align:right;">{snap.spot:,.2f}</div>'
+        f'<div class="{"cz-up" if spot_chg >= 0 else "cz-dn"}">{spot_chg:+.2f}%</div></div>'
+    )
     if show_depth:
-        board_rows += f"""
-        <div class="cz-mb-row">
-          <div><b>Micro-Price (L2)</b></div>
-          <div style="text-align:right;">{p_micro:,.2f}</div>
-          <div class="{'cz-up' if p_micro >= snap.spot else 'cz-dn'}">{p_micro - snap.spot:+.2f}</div>
-        </div>
-        """
+        board_rows += (
+            f'<div class="cz-mb-row"><div><b>Micro-Price (L2)</b></div>'
+            f'<div style="text-align:right;">{p_micro:,.2f}</div>'
+            f'<div class="{"cz-up" if p_micro >= snap.spot else "cz-dn"}">{p_micro - snap.spot:+.2f}</div></div>'
+        )
     if show_basis:
-        board_rows += f"""
-        <div class="cz-mb-row">
-          <div><b>Basis (F - S)</b></div>
-          <div style="text-align:right;">{snap.future - snap.spot:+.2f}</div>
-          <div class="{'cz-up' if basis >= 0 else 'cz-dn'}">{basis*100:+.2f}%</div>
-        </div>
-        """
+        board_rows += (
+            f'<div class="cz-mb-row"><div><b>Basis (F - S)</b></div>'
+            f'<div style="text-align:right;">{snap.future - snap.spot:+.2f}</div>'
+            f'<div class="{"cz-up" if basis >= 0 else "cz-dn"}">{basis*100:+.2f}%</div></div>'
+        )
 
-    st.markdown(f"""
-    <div class="cz-hero-split">
+    st.markdown(f"""<div class="cz-hero-split">
       <div class="cz-hero">
         <h1 translate="no" class="notranslate">JUESHEN // <em translate="no" class="notranslate">ZERO-HUMAN TRADING</em></h1>
         <p>Deterministic Risk Governance OS: phát hiện cạn thanh khoản sổ lệnh L2 và phòng hộ phái sinh tự động cho ma sát thanh toán T+2.5.</p>
