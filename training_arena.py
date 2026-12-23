@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import json
-import random
 import time
 from pathlib import Path
 import streamlit as st
 
 from scripts.autolearn_daemon import run_isaac_parallel_gym
+from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
 
 st.set_page_config(
     page_title="JUESHEN_ZERO · Live Multi-Agent Obstacle Arena",
@@ -57,35 +57,6 @@ if ctrl3.button("🔄 Đặt lại đường đua", use_container_width=True):
     st.rerun()
 ctrl4.caption("Hệ thống tự động rèn luyện & chạy vượt dốc liên tục không cần bấm tay.")
 
-# Nếu bật Tự động học liên tục -> mỗi nhịp tự rèn luyện thêm 1 thế hệ (100 vũ trụ) và tiến 1 bước chạy
-
-
-
-st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát")
-from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
-
-hc1, hc2, hc3 = st.columns([1.5, 1.5, 2.0])
-if hc1.button("🧠 Nạp Tri Thức Tối Ưu", use_container_width=True):
-    ingest_knowledge_and_verify("KNOWLEDGE_BASE_WARM_OPTIMIZATION", {"base_h": 0.012, "basis_sens": 0.15, "ofi_trigger": 20.0}, use_warm_start=True)
-    st.rerun()
-if hc2.button("🧪 Thử Nghiệm Tự Sửa", use_container_width=True):
-    ingest_knowledge_and_verify("ADVERSARIAL_NOISY_INPUT", {"base_h": -0.35, "basis_sens": -1.20, "ofi_trigger": -400.0})
-    st.rerun()
-hc3.caption("Mọi tri thức mới đều phải qua Pytest + 100-World Audit trước khi cập nhật.")
-
-if LEDGER_PATH.exists():
-    h_logs = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))[-5:][::-1]
-    for item in h_logs:
-        badge_col = "#10b981" if "PROMOTED" in item["status"] else "#f43f5e"
-        st.markdown(
-            f"<div class='notranslate' translate='no' style='padding:8px 14px;margin-bottom:6px;border-left:3px solid {badge_col};background:rgba(10,16,14,0.85);font-family:JetBrains Mono,monospace;font-size:12px;color:#e2e8f0;'>"
-            f"<b style='color:{badge_col};'>[{item['status']}]</b> Nguồn: <b>{item['knowledge_source']}</b> · "
-            f"Fitness: {item['baseline_fitness']:+.4f} &rarr; {item['final_fitness']:+.4f} · SHA256: <code>{item['audit_sha256'][:12]}</code><br>"
-            f"<span style='color:#94a3b8;'>↳ {' | '.join(item.get('actions', []))}</span>"
-            f"{('<br><span style="color:#fbbf24;">⚠️ Mã lỗi phản hồi: ' + '; '.join(item.get('error_codes', [])) + '</span>') if item.get('error_codes') else ''}</div>",
-            unsafe_allow_html=True,
-        )
-
 if auto_evolve:
     run_isaac_parallel_gym(generations=1, delay_sec=0.0)
     st.session_state["arena_frame"] = (st.session_state["arena_frame"] + 1) % 10
@@ -96,13 +67,14 @@ hist = state.get("history", [])
 total_gen = state.get("generations_completed", len(hist))
 frame = st.session_state["arena_frame"]
 
+# 1. Hàng 4 chỉ số tổng quan nằm ngay đầu trang
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Tổng thế hệ đã học", f"Gen #{total_gen}", "+1 Gen / nhịp")
 m2.metric("Điểm Vô địch (100 Worlds)", f"{champ.get('robust_fitness', 0):+.4f}", f"Avg100: {champ.get('avg_100_worlds', 0):+.3f}")
 m3.metric("Chống sập đuôi trái (Tail 5%)", f"{champ.get('worst_5pct_tail', 0):+.3f}", f"Hedge: {champ.get('base_h', 0.85)*100:.1f}%")
 m4.metric("Hệ số Basis (Sens)", f"{champ.get('basis_sens', 1.5):.2f}x", f"OFI: {champ.get('ofi_trigger', -800):.0f}")
 
-# === SÂN ĐẤU CHUYỂN ĐỘNG 12 TÁC NHÂN LEO QUA 4 NGỌN ĐỒI RỦI RO ===
+# 2. Đường đua 12 tác nhân vượt 4 dốc rủi ro
 st.markdown(f"### 🏟️ Đường đua Thế hệ #{total_gen} · Nhịp chạy {frame + 1}/10 (12 Tác nhân vượt 4 Dốc Rủi ro)")
 
 obstacles = [
@@ -121,24 +93,20 @@ for ox, otitle, ocol in obstacles:
         f'<line x1="{ox}" y1="26" x2="{ox}" y2="325" stroke="{ocol}" stroke-dasharray="4,4" stroke-opacity="0.35"/>'
     )
 
-# Lấy 12 thế hệ gần nhất làm 12 con Bot đua thực tế trên sân
 recent_12 = hist[-12:] if len(hist) >= 12 else (hist + [{}] * (12 - len(hist)))
 agents_svg = ""
 for i in range(12):
     y_pos = 44 + i * 24
     is_champ = (i == 0)
     entry = recent_12[-(i + 1)] if i < len(recent_12) else {}
-    cand_fit = float(entry.get("candidate", {}).get("robust_fitness", 0.85))
-    champ_fit = float(champ.get("robust_fitness", 1.39))
+    cand_fit = float(entry.get("candidate", {}).get("robust_fitness", 0.30))
+    champ_fit = float(champ.get("robust_fitness", 0.45))
 
-    # Tỷ lệ sức mạnh thực tế quyết định Bot vượt được tới dốc thứ mấy
     ratio = 1.0 if is_champ else max(0.28, min(0.98, cand_fit / max(0.1, champ_fit)))
     max_x = 120.0 + ratio * 725.0
-    # Vị trí hiện tại theo nhịp chạy frame (0 -> 9)
     cur_x = min(max_x, 85.0 + ((frame + 1) / 10.0) * 760.0)
     fallen = (not is_champ) and (cur_x >= max_x) and (max_x < 780.0)
 
-    # Nhún thân robot lên cao đúng lúc leo qua đỉnh từng con dốc
     lift = 0.0
     for ox, _, _ in obstacles:
         if abs(cur_x - ox) < 46:
@@ -178,6 +146,7 @@ arena_svg = f"""
 """
 st.markdown(f'<div class="notranslate" translate="no">{arena_svg}</div>', unsafe_allow_html=True)
 
+# 3. Biểu đồ tiến hóa điểm số
 st.markdown("### 📈 Biểu đồ Tiến hóa Điểm số qua từng Thế hệ")
 if hist:
     chart_data = {
@@ -185,6 +154,34 @@ if hist:
         "Chống Sập Đuôi Trái (Tail 5%)": [h.get("candidate", {}).get("worst_5pct_tail", 0.0) for h in hist[-50:]],
     }
     st.line_chart(chart_data, height=180)
+
+# 4. Khối Nạp Tri Thức – Kiểm Tra – Sửa Lỗi đặt gọn ở dưới cùng
+st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát")
+hc1, hc2, hc3 = st.columns([1.4, 1.4, 2.2])
+if hc1.button("🧠 Nạp Tri Thức (Warm-Start)", use_container_width=True):
+    ingest_knowledge_and_verify("KNOWLEDGE_BASE_WARM_OPTIMIZATION", {"base_h": 0.012, "basis_sens": 0.15, "ofi_trigger": 20.0}, use_warm_start=True)
+    st.rerun()
+if hc2.button("🧪 Thử Nghiệm Tự Sửa Lỗi", use_container_width=True):
+    ingest_knowledge_and_verify("ADVERSARIAL_NOISY_INPUT", {"base_h": -0.35, "basis_sens": -1.20, "ofi_trigger": -400.0})
+    st.rerun()
+hc3.caption("Mọi tri thức mới đều phải qua kiểm định mù OOS & bất biến toán học trước khi cập nhật.")
+
+if LEDGER_PATH.exists():
+    h_logs = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))[-5:][::-1]
+    for item in h_logs:
+        badge_col = "#10b981" if "PROMOTED" in item["status"] else "#f43f5e"
+        err_html = (
+            f"<br><span style='color:#fbbf24;'>⚠️ Mã lỗi phản hồi: {'; '.join(item.get('error_codes', []))}</span>"
+            if item.get("error_codes")
+            else ""
+        )
+        st.markdown(
+            f"<div class='notranslate' translate='no' style='padding:8px 14px;margin-bottom:6px;border-left:3px solid {badge_col};background:rgba(10,16,14,0.85);font-family:JetBrains Mono,monospace;font-size:12px;color:#e2e8f0;'>"
+            f"<b style='color:{badge_col};'>[{item['status']}]</b> Nguồn: <b>{item['knowledge_source']}</b> · "
+            f"Fitness: {item['baseline_fitness']:+.4f} &rarr; {item['final_fitness']:+.4f} · SHA256: <code>{item['audit_sha256'][:12]}</code><br>"
+            f"<span style='color:#94a3b8;'>↳ {' | '.join(item.get('actions', []))}</span>{err_html}</div>",
+            unsafe_allow_html=True,
+        )
 
 if auto_evolve:
     time.sleep(0.85)
