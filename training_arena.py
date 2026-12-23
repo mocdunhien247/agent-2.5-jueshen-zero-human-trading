@@ -60,6 +60,7 @@ ctrl4.caption("Hệ thống tự động rèn luyện & chạy vượt dốc li�
 # Nếu bật Tự động học liên tục -> mỗi nhịp tự rèn luyện thêm 1 thế hệ (100 vũ trụ) và tiến 1 bước chạy
 
 
+
 st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát")
 from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
 
