@@ -17,6 +17,7 @@ from src.risk.hedge_engine import (
     compute_ofi,
     vn30f_contracts,
 )
+from src.alerts.telegram_notifier import ALERT_LOG_PATH, send_investor_alert
 from src.safety_gate.intent_verifier import bind_and_verify_intent
 
 def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
@@ -242,6 +243,23 @@ def render_cyber_showcase(
     g2 = _gauge_svg("Tỷ lệ Phòng hộ Đề xuất", f"Tự động mở {n_contracts if not is_live else 0} HĐ phái sinh", h_star_pct, "#10b981")
     g3 = _gauge_svg("Mức Dùng Tiền Ký Quỹ An Toàn", f"Giới hạn an toàn VSD ({vsd_im_rate*100:.1f}%)", im_used_pct, "#fbbf24")
     st.markdown(f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0 22px 0;">{g1}{g2}{g3}</div>', unsafe_allow_html=True)
+
+
+    # Hộp kết nối thực tế: Gửi cảnh báo trực tiếp về điện thoại nhà đầu tư
+    ac1, ac2 = st.columns([1.6, 2.4])
+    if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", use_container_width=True):
+        v_str = "🔴 CẤM MUA · PHÒNG HỘ" if regime in ("S2", "S3") else ("🟡 THẬN TRỌNG" if regime == "S1" else "🟢 AN TOÀN")
+        adv_str = f"Khóa mua mới & Short {n_contracts} HĐ VN30F1M" if (regime in ("S2", "S3") and not is_live) else "Theo dõi thanh khoản ổn định"
+        res_al = send_investor_alert(
+            symbol="VN30 / VN30F1M" if not is_live else "BTCUSDT (Live)",
+            regime=regime,
+            verdict=v_str,
+            action_advice=adv_str,
+            spot_price=snap.spot,
+            hedge_contracts=n_contracts if (regime in ("S2", "S3") and not is_live) else 0,
+        )
+        st.toast(f"Đã xử lý cảnh báo: {res_al['delivery']}")
+    ac2.caption("Kết nối thực tế: Đặt biến `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` để nhận tin nhắn cảnh báo ngay trên điện thoại.")
 
     # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN (DÀNH CHO LẬP TRÌNH VIÊN & HỘI ĐỒNG THẨM ĐỊNH)
     with st.expander("⚙️ Xem Chi Tiết Kỹ Thuật, So Sánh Lãi/Lỗ & Xuất File Cho Bot (Dành cho Chuyên gia)", expanded=False):
