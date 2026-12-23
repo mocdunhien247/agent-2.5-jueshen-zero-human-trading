@@ -102,6 +102,17 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
+    # Hàng nút bấm chọn nhanh 1-Click cho người dùng mới
+    b1, b2, b3 = st.columns(3)
+    if b1.button("🟢 1. Thị trường Bình thường (S0)", use_container_width=True):
+        st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
+        st.session_state["cz_tick_slider"] = 0
+    if b2.button("🔴 2. Kích hoạt Sập sàn T+2.5 (S2 Hedge)", use_container_width=True):
+        st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
+        st.session_state["cz_tick_slider"] = 5
+    if b3.button("⚡ 3. Dữ liệu Thị trường Thật (Live API)", use_container_width=True):
+        st.session_state["cz_real_dataset"] = "LIVE: VNDirect VN30 & VN30F1M (HOSE/HNX)"
+
     # Bộ điều khiển chọn dữ liệu thật từ thư mục data/
     c1, c2 = st.columns([1.2, 2.8])
     with c1:
