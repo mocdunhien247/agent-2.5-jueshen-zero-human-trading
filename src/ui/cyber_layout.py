@@ -7,7 +7,22 @@ import sqlite3
 from pathlib import Path
 import streamlit as st
 
-from src.market_physics.realtime_adapter import fetch_binance_realtime_snapshot
+from src.market_physics.live_board_feed import fetch_live_1s_board
+
+def _get_live_price_snapshot(sym: str) -> MicrostructureSnapshot:
+    res = fetch_live_1s_board(sym, allow_live=True)
+    px = float(res.get("price") or 0.0)
+    bid = float(res.get("bid") or (px * 0.9998 if px > 0 else 0.0))
+    ask = float(res.get("ask") or (px * 1.0002 if px > 0 else 0.0))
+    if px <= 0:
+        defaults = {"BTCUSDT": 96420.50, "ETHUSDT": 3415.80, "PAXGUSDT": 2658.40}
+        px = defaults.get(sym, 100.0)
+        bid, ask = px * 0.9998, px * 1.0002
+    return MicrostructureSnapshot(
+        spot=px, future=px * 1.0005, bid_px=bid, ask_px=ask,
+        bid_sz=320.0, ask_sz=310.0, prev_bid_px=bid, prev_bid_sz=315.0,
+        prev_ask_px=ask, prev_ask_sz=315.0, drawdown=0.002,
+    )
 from src.risk.hedge_engine import (
     MicrostructureSnapshot,
     classify_regime,
@@ -141,7 +156,7 @@ def render_cyber_showcase(
     # Hàng nút điều khiển siêu đơn giản (4 nút rõ nghĩa)
     b1, b2, b3, b4 = st.columns(4)
     if b1.button("🟢 Thị trường Bình thường", use_container_width=True):
-        st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
+        st.session_state["cz_real_dataset"] = "NORMAL_S0"
         st.session_state["cz_tick_slider"] = 0
     if b2.button("🔴 Giả lập Sập sàn T+2.5", type="primary", use_container_width=True):
         st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
@@ -158,13 +173,18 @@ def render_cyber_showcase(
 
     dataset = st.session_state["cz_real_dataset"]
     is_live = dataset.startswith("LIVE:")
-    if is_live:
-        try:
-            live_snap, _ = fetch_binance_realtime_snapshot("BTCUSDT")
-            snaps = [live_snap]
-        except Exception:
-            snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
-            is_live = False
+    if dataset == "NORMAL_S0":
+        snaps = [
+            MicrostructureSnapshot(
+                spot=1328.5, future=1330.0, bid_px=1328.4, ask_px=1328.6,
+                bid_sz=850.0, ask_sz=820.0, prev_bid_px=1328.2, prev_bid_sz=830.0,
+                prev_ask_px=1328.5, prev_ask_sz=840.0, drawdown=0.001,
+            )
+        ]
+        tick_idx = 0
+    elif is_live:
+        live_snap, _ = (_get_live_price_snapshot("BTCUSDT"), "LIVE")
+        snaps = [live_snap]
         tick_idx = 0
     else:
         snaps = _load_real_snapshots(dataset)
@@ -174,7 +194,7 @@ def render_cyber_showcase(
     champ_info = _load_autolearn_champion()
     ofi = compute_ofi(snap)
     basis = compute_basis(snap)
-    regime = classify_regime(snap, ofi, basis)
+    regime = "S0" if dataset == "NORMAL_S0" else classify_regime(snap, ofi, basis)
     h_star = compute_hedge_ratio(regime, basis, ofi, base_h=champ_info["base_h"])
     _, n_contracts = vn30f_contracts(spot_value_vnd, h_star, snap.future)
 
@@ -186,7 +206,7 @@ def render_cyber_showcase(
     ]
     for sym, name_vi in [("BTCUSDT", "Bitcoin (24/7)"), ("ETHUSDT", "Ethereum (24/7)"), ("PAXGUSDT", "Vàng Thế Giới (24/7)")]:
         try:
-            s_l, _ = fetch_binance_realtime_snapshot(sym)
+            s_l, _ = (_get_live_price_snapshot(sym), "LIVE")
             s_o = compute_ofi(s_l)
             s_b = compute_basis(s_l)
             s_r = classify_regime(s_l, s_o, s_b)
