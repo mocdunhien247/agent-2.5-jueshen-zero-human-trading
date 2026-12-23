@@ -160,8 +160,8 @@ def render_cyber_showcase(
     """, unsafe_allow_html=True)
 
     is_admin = render_owner_lock_sidebar()
-    # Hàng nút điều khiển siêu đơn giản (4 nút rõ nghĩa)
-    b1, b2, b3, b4 = st.columns(4)
+    # Hàng 3 nút kịch bản đối xứng hoàn hảo (hướng dẫn đã có nút nổi 🧠 bên phải)
+    b1, b2, b3 = st.columns(3)
     if b1.button("🟢 Thị trường Bình thường", use_container_width=True):
         st.session_state["cz_real_dataset"] = "NORMAL_S0"
         st.session_state["cz_tick_slider"] = 0
@@ -170,8 +170,6 @@ def render_cyber_showcase(
         st.session_state["cz_tick_slider"] = 5
     if b3.button("⚡ Dữ liệu Thật 24/7", use_container_width=True):
         st.session_state["cz_real_dataset"] = "LIVE: BTCUSDT (Bitcoin 24/7 Real-time)"
-    if b4.button("🧭 Hướng dẫn 30 giây", use_container_width=True):
-        _show_simple_guide()
 
     if "cz_real_dataset" not in st.session_state:
         st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
@@ -272,6 +270,12 @@ def render_cyber_showcase(
     st.markdown(f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0 22px 0;">{g1}{g2}{g3}</div>', unsafe_allow_html=True)
 
 
+
+
+    render_jueshen_guide_chat({"regime": regime, "n_contracts": n_contracts if not is_live else 0, "p_lock_pct": p_lock_pct, "h_star_pct": h_star_pct, "spot_px": snap.spot})
+
+    # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN
+    with st.expander("⚙️ Xem Chi Tiết Kỹ Thuật, Cảnh Báo Telegram & Xuất File Cho Bot", expanded=False):
     # Hộp kết nối thực tế: Gửi cảnh báo trực tiếp về điện thoại nhà đầu tư
     ac1, ac2 = st.columns([1.6, 2.4])
     if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", disabled=not is_admin, use_container_width=True):
@@ -288,11 +292,6 @@ def render_cyber_showcase(
         st.toast(f"Đã xử lý cảnh báo: {res_al['delivery']}")
     ac2.caption("Kết nối thực tế: Đặt biến `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` để nhận tin nhắn cảnh báo ngay trên điện thoại.")
 
-
-    render_jueshen_guide_chat({"regime": regime, "n_contracts": n_contracts if not is_live else 0, "p_lock_pct": p_lock_pct, "h_star_pct": h_star_pct, "spot_px": snap.spot})
-
-    # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN (DÀNH CHO LẬP TRÌNH VIÊN & HỘI ĐỒNG THẨM ĐỊNH)
-    with st.expander("⚙️ Xem Chi Tiết Kỹ Thuật, So Sánh Lãi/Lỗ & Xuất File Cho Bot (Dành cho Chuyên gia)", expanded=False):
         st.markdown(f"**Trạng thái tự học AI:** Đã rèn luyện qua **Gen #{champ_info['gen']}** (100 vũ trụ biến thể) · Tốc độ kiểm duyệt: **`{latency_us:.2f} µs`** · Sổ cái bảo mật: **`{audit_blocks} khối SHA-256`**.")
 
         st.markdown("""
