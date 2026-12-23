@@ -57,3 +57,15 @@ Autonomous trading agents fail primarily from unbounded policy execution during 
 To eliminate **Intent-Action Divergence** (where an AI model semantically acknowledges human risk rules in natural language yet emits non-compliant execution parameters), JUESHEN_ZERO enforces **Cryptographic Intent Binding**:
 * **Deterministic Policy Compilation:** Human risk boundaries (regime action masks, hard notional ceilings, `live_execution = false`) are hashed (`SHA-256`) into an immutable policy digest.
 * **Non-Bypassable Execution Token:** Any AI proposal must be compiled into a `BoundExecutionToken` verified against human invariants before reaching the router. Mismatched or mutated payloads are rejected deterministically (`INTENT_VIOLATION` / `CAP_VIOLATION`) with zero reliance on LLM self-reporting.
+---
+
+## Regulatory Alignment & Solving Algorithmic Trading Blind Spots (Vietnam HOSE/HNX)
+
+Unlike unregulated retail copy-trading or high-frequency order-spamming bots restricted by exchange infrastructure rules, **JUESHEN_ZERO** operates as a **Supervisory Pre-Action Containment Layer** positioned between Level-3 (Execution Automation) and Level-4 (Autonomous Agents):
+
+| Algorithmic Trading Vulnerability | JUESHEN_ZERO Architectural Safeguard | Codebase Enforcement |
+| :--- | :--- | :--- |
+| **Microstructure Spoofing & Fake Breakouts** | Filters L2 `Micro-Price` & `Order Flow Imbalance (OFI)` in `6.48 µs`; vetoes toxic entries before routing (`BLOCKED_PRE_ACTION`). | `src/safety_gate/`, `src/risk/hedge_engine.py` |
+| **Black Swan & T+2.5 Liquidity Lockups** | Autonomous `S0–S3` regime state machine halts spot accumulation and deploys basis-adjusted `VN30F1M` short overlays. | `src/risk/hedge_engine.py`, `margin_guard.py` |
+| **Exchange Overload & Regulatory Compliance** | Zero order-spamming: high-speed read-only telemetry paired with strict order-rate throttling and `PAPER_ONLY` (`live_execution = false`) default lock. | `src/execution/smart_order_router.py` |
+| **Unbounded Capital & Intent Drift** | Enforces human notional caps, `VSD IM (17.5%–25%)` buffers, `SHA-256` intent binding tokens, and tamper-evident SQLite audit logs. | `src/safety_gate/intent_verifier.py`, `src/audit/` |
