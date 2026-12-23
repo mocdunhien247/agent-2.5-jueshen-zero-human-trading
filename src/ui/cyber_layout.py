@@ -90,6 +90,17 @@ def render_cyber_showcase(
     audit_blocks: int = 942,
     spot_value_vnd: float = 1_000_000_000.0,
 ):
+    st.markdown(f"""
+    <div class="cz-nav" translate="no" style="display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.92);backdrop-filter:blur(12px);font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:1.5rem;margin-bottom:22px;border-radius:8px;border:1px solid rgba(16,185,129,0.2);">
+      <div style="font-weight:700;color:#fff;letter-spacing:1px;font-size:15px;">
+        <span style="background:#10b981;color:#040706;padding:2px 8px;border-radius:3px;margin-right:10px;">JUESHEN</span>AGENT-2.5 // ZERO-HUMAN TRADING
+      </div>
+      <div style="color:#10b981;border:1px solid rgba(16,185,129,0.45);padding:5px 12px;border-radius:4px;background:rgba(16,185,129,0.08);">
+        ● CORE LATENCY · {latency_us:.2f} µs
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
     # Bộ điều khiển chọn dữ liệu thật từ thư mục data/
     c1, c2 = st.columns([1.2, 2.8])
     with c1:
@@ -181,14 +192,11 @@ def render_cyber_showcase(
       .cz-dec-val {{ color: #f8fafc; font-weight: 700; font-size: 13px; }}
     </style>
 
-    <div class="cz-nav" translate="no">
-      <div class="cz-logo"><span>JUESHEN</span>AGENT-2.5 // ZERO-HUMAN TRADING</div>
-      <div class="cz-pill">● TELEMETRY TICK #{tick_idx} · {latency_us:.2f} µs</div>
-    </div>
+    
 
     <div class="cz-hero-split">
       <div class="cz-hero">
-        <h1>JUESHEN // <em>ZERO-HUMAN TRADING</em></h1>
+        <h1 translate="no">JUESHEN // <em>ZERO-HUMAN TRADING</em></h1>
         <p>Dữ liệu đang chạy trực tiếp từ <b>{dataset}</b> (Tick #{tick_idx}/{len(snaps)-1}): tính toán vi cấu trúc sổ lệnh L2 và mở vị thế Short VN30F1M tự động.</p>
         <div class="cz-mini-stats">
           <div><div class="cz-stat-num">{latency_us:.2f} µs</div><div class="cz-stat-lbl">Core Gate Latency</div></div>
