@@ -243,11 +243,19 @@ def render_cyber_showcase(
     im_used_pct = min(100.0, (n_contracts * snap.future * 100_000.0 * vsd_im_rate) / max(1.0, spot_value_vnd) * 100.0) if not is_live else 12.0
 
     if regime in ("S2", "S3") and not is_live:
-        st.error(f"🚨 **CẢNH BÁO SẬP SÀN ({regime}):** Thị trường đang mất thanh khoản. Jueshen tự động **KHÓA CHIỀU MUA MỚI** và đề xuất **Bán khống (Short) {n_contracts} hợp đồng VN30F1M** để bảo vệ danh mục.")
+        banner_bg, banner_bd, banner_col = "rgba(244,63,94,0.14)", "rgba(244,63,94,0.45)", "#fda4af"
+        banner_msg = f"🚨 <b>CẢNH BÁO SẬP SÀN ({regime}):</b> Thị trường đang mất thanh khoản. Jueshen tự động <b>KHÓA CHIỀU MUA MỚI</b> và đề xuất <b>Bán khống (Short) {n_contracts} hợp đồng VN30F1M</b> để bảo vệ danh mục."
     elif regime == "S1":
-        st.warning("⚠️ **THỊ TRƯỜNG RUNG LẮC (S1):** Áp lực bán đang tăng, Jueshen khuyến nghị hạ tỷ trọng cổ phiếu và chưa mở thêm vị thế lớn.")
+        banner_bg, banner_bd, banner_col = "rgba(251,191,36,0.14)", "rgba(251,191,36,0.45)", "#fde047"
+        banner_msg = "⚠️ <b>THỊ TRƯỜNG RUNG LẮC (S1):</b> Áp lực bán đang tăng, Jueshen khuyến nghị hạ tỷ trọng cổ phiếu và chưa mở thêm vị thế lớn."
     else:
-        st.success("✅ **THỊ TRƯỜNG BÌNH THƯỜNG (S0):** Thanh khoản ổn định, an toàn để giao dịch theo kế hoạch.")
+        banner_bg, banner_bd, banner_col = "rgba(16,185,129,0.14)", "rgba(16,185,129,0.45)", "#6ee7b7"
+        banner_msg = "✅ <b>THỊ TRƯỜNG BÌNH THƯỜNG (S0):</b> Thanh khoản ổn định, an toàn để giao dịch theo kế hoạch."
+
+    st.markdown(
+        f'<div class="notranslate" translate="no" style="background:{banner_bg};border:1px solid {banner_bd};border-radius:10px;padding:13px 16px;margin:8px 0 12px 0;font-family:Inter,sans-serif;font-size:14px;color:{banner_col};">{banner_msg}</div>',
+        unsafe_allow_html=True,
+    )
 
     g1 = _gauge_svg("Nguy cơ Kẹt sàn (Mất thanh khoản)", "Trên 50% là cấm mua mới", p_lock_pct, "#f43f5e" if p_lock_pct > 50 else "#10b981")
     g2 = _gauge_svg("Tỷ lệ Phòng hộ Đề xuất", f"Tự động mở {n_contracts if not is_live else 0} HĐ phái sinh", h_star_pct, "#10b981")
