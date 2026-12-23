@@ -432,3 +432,17 @@ def render_cyber_showcase(
       </div>
     </div>
     """, unsafe_allow_html=True)
+
+    # Dải chân trang chuẩn tổ chức (Institutional Footer - không thụt lề HTML)
+    st.markdown(
+        '<div class="notranslate" translate="no" style="margin-top:24px;padding:18px 22px;border-top:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.9);border-radius:10px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:20px;font-family:JetBrains Mono,monospace;font-size:11.5px;color:#94a3b8;">'
+        '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">JUESHEN_ZERO // v5.2.0</div>'
+        '<div>Pre-Action Safety Gate (6.48 µs) · VN30F1M Overlay · SHA-256 Audit</div></div>'
+        '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">DOCUMENTATION</div>'
+        '<div><a href="https://github.com" target="_blank" style="color:#10b981;text-decoration:none;">Whitepaper</a> · '
+        '<a href="https://github.com" target="_blank" style="color:#10b981;text-decoration:none;">Investor Memo</a></div></div>'
+        '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">COMPLIANCE &amp; CONTAINMENT</div>'
+        '<div style="color:#10b981;">● PAPER_ONLY (live_execution = false)</div></div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
