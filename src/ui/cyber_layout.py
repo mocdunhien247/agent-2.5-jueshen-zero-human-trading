@@ -18,6 +18,8 @@ from src.risk.hedge_engine import (
     compute_ofi,
     vn30f_contracts,
 )
+from src.safety_gate.intent_verifier import bind_and_verify_intent
+
 
 def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
     p = Path(csv_path)
@@ -69,8 +71,8 @@ def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
         )
     return snaps
 
+
 def _load_counterfactual_metrics() -> dict[str, float]:
-    """Đọc tổng hợp Approved vs Blocked Capital từ SQLite Forensic DB (an toàn, chỉ đọc)."""
     db_candidates = [Path("forensic_audit.db"), Path("data/forensic_audit.db"), Path("src/audit/forensic_audit.db")]
     for db_p in db_candidates:
         if db_p.exists():
@@ -97,6 +99,7 @@ def _load_counterfactual_metrics() -> dict[str, float]:
             except Exception:
                 pass
     return {"approved_usd": 412_500.0, "blocked_usd": 287_500.0, "saved_dd_pct": 6.85}
+
 
 def _gauge_svg(label: str, sublabel: str, pct: float, color: str) -> str:
     clamped = max(0.0, min(100.0, pct))
@@ -136,11 +139,11 @@ def _show_centered_guide_dialog():
 
     steps = [
         (
-            "1/6 · Nguyên tắc Tường lửa Tiền hành động (Pre-Action Gate)",
-            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="34" width="130" height="52" rx="8" fill="#0f172a" stroke="#64748b"/><text x="95" y="57" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="12" font-weight="bold">AI Đề xuất</text><text x="95" y="75" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">(Probabilistic)</text><text x="192" y="65" text-anchor="middle" fill="#10b981" font-size="20" font-weight="bold">&rarr;</text><rect x="220" y="28" width="150" height="64" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2"/><text x="295" y="55" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="12" font-weight="bold">SAFETY GATE</text><text x="295" y="75" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="11">6.48 µs · Chặn lỗi</text><text x="402" y="65" text-anchor="middle" fill="#10b981" font-size="20" font-weight="bold">&rarr;</text><rect x="430" y="34" width="100" height="52" rx="8" fill="rgba(244,63,94,0.15)" stroke="#f43f5e"/><text x="480" y="57" text-anchor="middle" fill="#f43f5e" font-family="monospace" font-size="11" font-weight="bold">PAPER_ONLY</text><text x="480" y="75" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="10">Khóa lệnh thật</text></svg>',
+            "1/6 · Tường lửa Tiền hành động & Ràng buộc Ý định",
+            '<svg viewBox="0 0 560 120" width="100%" height="125"><rect x="10" y="10" width="540" height="100" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="34" width="130" height="52" rx="8" fill="#0f172a" stroke="#64748b"/><text x="95" y="57" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="12" font-weight="bold">AI Đề xuất</text><text x="95" y="75" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">(Probabilistic)</text><text x="192" y="65" text-anchor="middle" fill="#10b981" font-size="20" font-weight="bold">&rarr;</text><rect x="220" y="28" width="150" height="64" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2"/><text x="295" y="55" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="12" font-weight="bold">INTENT GATE</text><text x="295" y="75" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="11">6.48 µs · SHA-256</text><text x="402" y="65" text-anchor="middle" fill="#10b981" font-size="20" font-weight="bold">&rarr;</text><rect x="430" y="34" width="100" height="52" rx="8" fill="rgba(244,63,94,0.15)" stroke="#f43f5e"/><text x="480" y="57" text-anchor="middle" fill="#f43f5e" font-family="monospace" font-size="11" font-weight="bold">PAPER_ONLY</text><text x="480" y="75" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="10">Khóa lệnh thật</text></svg>',
             [
-                "**Khóa chết sai lầm trước khi phát lệnh:** AI chỉ được đề xuất, mọi lệnh rủi ro đều bị chặn tại cổng toán học **6,48 µs**.",
-                "**An toàn tuyệt đối (`PAPER_ONLY`):** Hệ thống khóa cứng `live_execution = false`, không bao giờ tự ý gửi lệnh thật ra sàn.",
+                "**Khóa chết sai lầm trước khi phát lệnh:** AI chỉ được đề xuất, mọi lệnh phải khớp chữ ký mật mã `INTENT-SHA256` của con người.",
+                "**An toàn tuyệt đối (`PAPER_ONLY`):** Khóa cứng `live_execution = false`, không bao giờ tự ý gửi lệnh thật ra sàn.",
             ],
         ),
         (
@@ -201,7 +204,7 @@ def _show_centered_guide_dialog():
         st.markdown(f"- {b}")
 
     st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
-    c_skip, c_space, c_next = st.columns([1.3, 1.8, 1.5])
+    c_skip, c_space, c_next = st.columns([1.4, 1.6, 1.6])
     if c_skip.button("Bỏ qua (Đóng)", use_container_width=True, key="dlg_skip"):
         st.session_state["cz_guide_dismissed"] = True
         st.rerun()
@@ -215,10 +218,7 @@ def _show_centered_guide_dialog():
             st.session_state["cz_guide_dismissed"] = True
             st.session_state["cz_modal_step"] = 0
             st.rerun()
-        else:
-            st.session_state["cz_guide_dismissed"] = True
-            st.session_state["cz_modal_step"] = 0
-            st.rerun()
+
 
 def render_cyber_showcase(
     latency_us: float = 6.48,
@@ -248,7 +248,7 @@ def render_cyber_showcase(
       .cz-hero-split {{ display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: center; margin: 18px 0 28px 0; }}
       .cz-hero h1 {{ font-family: 'Inter', sans-serif; font-size: 44px; font-weight: 800; line-height: 1.14; color: #f8fafc; margin-bottom: 14px; letter-spacing: -1.2px; }}
       .cz-hero h1 em {{ font-style: normal; color: #10b981; text-shadow: 0 0 24px rgba(16,185,129,0.4); }}
-      .cz-hero p {{ font-family: 'Inter', sans-serif; font-size: 15.5px; color: #94a3b8; line-height: 1.6; margin-bottom: 18px; }}
+      .cz-hero p {{ font-family: 'Inter', sans-serif; font-size: 15.5px; color: #94a3b8; line-height: 1.6; margin-bottom: 16px; }}
       .cz-mini-stats {{ display: flex; gap: 30px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; }}
       .cz-stat-num {{ font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: #fff; }}
       .cz-stat-lbl {{ font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #10b981; text-transform: uppercase; margin-top: 2px; }}
@@ -290,7 +290,6 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
-    # Thanh công cụ trình diễn gọn nhẹ: Tour 4 bước cho hội đồng + Bật/tắt Layer hiển thị + Preset 1-Click
     t_col1, t_col2, t_col3, t_col4, t_col5 = st.columns([1.25, 1.25, 1.15, 1.25, 1.1])
 
     if "cz_guide_dismissed" not in st.session_state:
@@ -319,7 +318,6 @@ def render_cyber_showcase(
     if t_col5.button("⚡ Live Feed (24/7)", use_container_width=True):
         st.session_state["cz_real_dataset"] = "LIVE: BTCUSDT (Bitcoin 24/7 Real-time)"
 
-    # Bộ chọn nguồn dữ liệu & thanh tua nhịp Replay
     c1, c2 = st.columns([1.3, 2.7])
     with c1:
         dataset = st.selectbox(
@@ -375,11 +373,25 @@ def render_cyber_showcase(
     h_star = compute_hedge_ratio(regime, basis, ofi, base_h=0.85)
     _, n_contracts = vn30f_contracts(spot_value_vnd, h_star, snap.future)
 
+    # Xác thực ràng buộc ý định con người (Anti-Deception Intent Binding)
+    human_policy = {
+        "max_notional_vnd": spot_value_vnd * 1.25,
+        "live_execution": False,
+        "allowed_actions_by_regime": {
+            "S0": ["STANDBY", "BUY_SPOT", "SHORT_VN30F"],
+            "S1": ["STANDBY", "SHORT_VN30F"],
+            "S2": ["SHORT_VN30F"],
+            "S3": ["SHORT_VN30F", "FAIL_CLOSED"],
+        },
+    }
+    proposed_act = "SHORT_VN30F" if (n_contracts > 0 and not is_live) else "STANDBY"
+    proposed_notional = float(n_contracts * snap.future * 100_000.0) if not is_live else 0.0
+    intent_tok = bind_and_verify_intent(human_policy, proposed_act, proposed_notional, regime)
+
     imbalance_ratio = (snap.ask_sz - snap.bid_sz) / max(1.0, snap.ask_sz + snap.bid_sz)
     p_lock_pct = max(0.0, min(99.9, (max(0.0, imbalance_ratio) * 60.0) + (snap.drawdown * 400.0)))
     h_star_pct = min(100.0, h_star * 100.0)
 
-    # Mô phỏng biến động tỷ lệ ký quỹ IM tại VSD trong khoảng 17% - 25% theo vùng rủi ro S0-S3
     vsd_im_rate = 0.175 if regime in ("S0", "S1") else (0.215 if regime == "S2" else 0.250)
     if is_live:
         im_used_pct = min(100.0, h_star_pct * 0.22)
@@ -389,7 +401,6 @@ def render_cyber_showcase(
     spot_chg = ((snap.spot - snaps[0].spot) / max(1.0, snaps[0].spot)) * 100.0
     fut_chg = ((snap.future - snaps[0].future) / max(1.0, snaps[0].future)) * 100.0
 
-    # Dựng các dòng bảng vi cấu trúc (không thụt lề HTML để tránh Markdown code-block)
     board_rows = (
         f'<div class="cz-mb-row"><div><b>{"PERP / FUTURE" if is_live else "VN30F1M (Future)"}</b></div>'
         f'<div style="text-align:right;">{snap.future:,.2f}</div>'
@@ -414,7 +425,8 @@ def render_cyber_showcase(
     st.markdown(f"""<div class="cz-hero-split">
       <div class="cz-hero">
         <h1 translate="no" class="notranslate">JUESHEN // <em translate="no" class="notranslate">ZERO-HUMAN TRADING</em></h1>
-        <p style="color:#e2e8f0;font-weight:600;border-left:3px solid #10b981;padding-left:14px;">“Thay vì nghi ngờ quyết định của AI sau khi phát lệnh — hãy khóa chết khả năng sai lầm của nó ngay từ trước khi hành động.”</p><p>Deterministic Pre-Action Containment OS: phát hiện cạn thanh khoản sổ lệnh L2 và phòng hộ phái sinh tự động cho ma sát thanh toán T+2.5.</p>
+        <p style="color:#e2e8f0;font-weight:600;border-left:3px solid #10b981;padding-left:14px;">“Thay vì nghi ngờ quyết định của AI sau khi phát lệnh — hãy khóa chết khả năng sai lầm của nó ngay từ trước khi hành động.”</p>
+        <p>Deterministic Pre-Action Containment OS: phát hiện cạn thanh khoản sổ lệnh L2 và phòng hộ phái sinh tự động cho ma sát thanh toán T+2.5.</p>
         <div class="cz-mini-stats">
           <div><div class="cz-stat-num">{latency_us:.2f} µs</div><div class="cz-stat-lbl">Core Gate Latency</div></div>
           <div><div class="cz-stat-num">{regime}</div><div class="cz-stat-lbl">Regime State</div></div>
@@ -422,16 +434,13 @@ def render_cyber_showcase(
         </div>
       </div>
       <div class="cz-market-board">{board_rows}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    </div>""", unsafe_allow_html=True)
 
-    # 3 Đồng hồ đo bán nguyệt
     g1 = _gauge_svg("XÁC SUẤT NHỐT SÀN P(LOCK)", f"Bid/Ask: {snap.bid_sz:.0f}/{snap.ask_sz:.0f} · DD {snap.drawdown*100:.1f}%", p_lock_pct, "#f43f5e" if p_lock_pct > 50 else "#10b981")
     g2 = _gauge_svg("TỶ LỆ PHÒNG HỘ TỐI ƯU h*_t", f"Basis: {basis*100:+.2f}% (Hiệu chỉnh động)", h_star_pct, "#10b981")
     g3 = _gauge_svg(f"MARGIN GUARD (VSD IM {vsd_im_rate*100:.1f}%)", f"Phân bổ {n_contracts if not is_live else 0} HĐ VN30F1M", im_used_pct, "#fbbf24")
     st.markdown(f'<div class="cz-gauges-grid">{g1}{g2}{g3}</div>', unsafe_allow_html=True)
 
-    # Dải thẻ quyết định (hiển thị khi bật Replay Markers & Regime)
     if show_markers:
         st.markdown(f"""
         <div class="cz-pills-row notranslate" translate="no">
@@ -448,16 +457,15 @@ def render_cyber_showcase(
             <div class="cz-dec-val">{'Khóa chiều mua mới' if regime in ('S1', 'S2', 'S3') else 'Giao dịch bình thường'}</div>
           </div>
           <div class="cz-dec-pill">
-            <div class="cz-dec-head"><span>CONTAINMENT MODE</span><span>LOCKED</span></div>
-            <div class="cz-dec-val">PAPER_ONLY / REPLAY_SIM</div>
+            <div class="cz-dec-head"><span>INTENT BINDING</span><span>{intent_tok.intent_id}</span></div>
+            <div class="cz-dec-val">PAPER_ONLY · {intent_tok.reject_reason}</div>
           </div>
         </div>
         """, unsafe_allow_html=True)
 
-    # Bảng đối chiếu P&L giả định (Counterfactual: Approved vs Blocked Capital)
     cf = _load_counterfactual_metrics()
     st.markdown(f"""
-    <div class="cz-cf-box">
+    <div class="cz-cf-box notranslate" translate="no">
       <div>
         <div style="font-size:11px;color:#10b981;margin-bottom:4px;">● PAPER_ONLY / REPLAY_SIM</div>
         <div style="font-size:14px;font-weight:700;color:#f8fafc;">Counterfactual Risk Impact</div>
@@ -478,7 +486,6 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
-    # Dải chân trang chuẩn tổ chức (Institutional Footer - không thụt lề HTML)
     st.markdown(
         '<div class="notranslate" translate="no" style="margin-top:24px;padding:18px 22px;border-top:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.9);border-radius:10px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:20px;font-family:JetBrains Mono,monospace;font-size:11.5px;color:#94a3b8;">'
         '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">JUESHEN_ZERO // v5.2.0</div>'
