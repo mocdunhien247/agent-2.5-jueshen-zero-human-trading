@@ -5,7 +5,7 @@ import os
 import streamlit as st
 
 # Mã băm SHA-256 của mật khẩu mặc định ("jueshen2026") nếu chưa đặt biến môi trường JUESHEN_ADMIN_PIN
-DEFAULT_PIN_HASH = hashlib.sha256(b"jueshen2026").hexdigest()
+DEFAULT_PIN_HASH = "634311a60a1b4ce619299b06a4c45d11247098f5d281bb18e13f78b8d58c543c"
 
 def is_owner_unlocked() -> bool:
     """Kiểm tra xem phiên truy cập hiện tại có phải Chủ sở hữu (Admin) đã mở khóa hay không."""
