@@ -188,7 +188,7 @@ def render_cyber_showcase(
 
     <div class="cz-hero-split">
       <div class="cz-hero">
-        <h1>Phòng hộ tự động cho ma sát <em>thanh toán T+2.5 &amp; nhốt sàn.</em></h1>
+        <h1>JUESHEN // <em>ZERO-HUMAN TRADING</em></h1>
         <p>Dữ liệu đang chạy trực tiếp từ <b>{dataset}</b> (Tick #{tick_idx}/{len(snaps)-1}): tính toán vi cấu trúc sổ lệnh L2 và mở vị thế Short VN30F1M tự động.</p>
         <div class="cz-mini-stats">
           <div><div class="cz-stat-num">{latency_us:.2f} µs</div><div class="cz-stat-lbl">Core Gate Latency</div></div>
