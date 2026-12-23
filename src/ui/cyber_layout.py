@@ -118,39 +118,45 @@ def render_cyber_showcase(
             key="cz_real_dataset",
         )
     feed_status = dataset
+    is_live = False
     if dataset.startswith("LIVE: Binance"):
+        is_live = True
         try:
             live_snap, feed_status = fetch_binance_realtime_snapshot("BTCUSDT")
             snaps = [live_snap]
         except Exception as e:
             snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
-            feed_status = f"FALLBACK_CSV (Binance offline: {type(e).__name__})"
-        tick_idx = 0
-        with c2:
-            st.info(f"📡 Kết nối trực tiếp: **{feed_status}** | Bấm **R** hoặc bật **Auto-refresh** ở thanh bên trái để cập nhật nhịp mới.")
-        snap = snaps[0]
+            feed_status = f"FALLBACK_CSV ({type(e).__name__})"
     elif dataset.startswith("LIVE: VNDirect"):
+        is_live = True
         try:
             live_snap, feed_status = fetch_vn30_realtime_snapshot()
             snaps = [live_snap]
         except Exception as e:
             snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
-            feed_status = f"FALLBACK_CSV (Ngoài giờ giao dịch / API hạn chế: {type(e).__name__})"
-        tick_idx = 0
-        with c2:
-            st.info(f"📡 Kết nối trực tiếp: **{feed_status}** | Giờ giao dịch HOSE/HNX: 09:00–14:45 (GMT+7).")
-        snap = snaps[0]
+            feed_status = f"FALLBACK_CSV ({type(e).__name__})"
     else:
         snaps = _load_real_snapshots(dataset)
-        with c2:
+
+    with c2:
+        if is_live:
+            tick_idx = 0
+            st.markdown(
+                f'<div translate="no" class="notranslate" style="padding:12px 16px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);color:#e2e8f0;font-family:JetBrains Mono,monospace;font-size:13px;margin-top:22px;">'
+                f'📡 <b>{feed_status}</b> · PAPER_ONLY (live_execution=false)</div>',
+                unsafe_allow_html=True,
+            )
+        else:
             tick_idx = st.slider(
-                f"Nhịp dữ liệu L2 (Tick 0 -> {len(snaps)-1})",
+                f"Replay Tick Index (0 -> {len(snaps)-1})",
                 min_value=0,
                 max_value=max(0, len(snaps) - 1),
                 value=min(len(snaps) - 1, max(0, len(snaps) // 2)),
                 key="cz_tick_slider",
             )
-        snap = snaps[tick_idx]
+
+    snap = snaps[tick_idx]
+
     p_micro = compute_micro_price(snap)
     ofi = compute_ofi(snap)
     basis = compute_basis(snap)
