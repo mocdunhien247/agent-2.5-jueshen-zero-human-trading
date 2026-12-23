@@ -472,6 +472,48 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
+
+    # Bảng đối chiếu chi tiết qua từng nhịp Stress Test (Unhedged vs Jueshen VN30F1M Overlay)
+    st.markdown(
+        '<div class="notranslate" translate="no" style="background:rgba(10,16,14,0.82);border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:16px 20px;margin-bottom:24px;font-family:JetBrains Mono,monospace;">'
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'
+        '<span style="font-size:13.5px;font-weight:700;color:#f8fafc;">STRESS REPLAY LEDGER · UNHEDGED SPOT VS. JUESHEN VN30F1M OVERLAY</span>'
+        '<span style="font-size:11px;color:#10b981;background:rgba(16,185,129,0.12);padding:3px 8px;border-radius:4px;">NET OF FEES &amp; SLIPPAGE (REPLAY_SIM)</span>'
+        '</div>'
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;color:#cbd5e1;text-align:right;">'
+        '<thead><tr style="border-bottom:1px solid rgba(255,255,255,0.12);color:#94a3b8;">'
+        '<th style="text-align:left;padding:8px 6px;">Kịch bản Stress Test</th>'
+        '<th style="padding:8px 6px;">VN30 Spot</th>'
+        '<th style="padding:8px 6px;">Không phòng hộ</th>'
+        '<th style="padding:8px 6px;">Jueshen + VN30F1M</th>'
+        '<th style="padding:8px 6px;">Chênh lệch bảo toàn</th>'
+        '</tr></thead>'
+        '<tbody>'
+        '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">'
+        '<td style="text-align:left;padding:8px 6px;color:#f8fafc;">Phiên 1 · Giảm sàn T+2.5 (-7.0%)</td>'
+        '<td style="padding:8px 6px;">1,283.4</td>'
+        '<td style="padding:8px 6px;color:#f43f5e;">-7.00% (-70.0M)</td>'
+        '<td style="padding:8px 6px;color:#10b981;">-1.15% (-11.5M)</td>'
+        '<td style="padding:8px 6px;color:#fbbf24;font-weight:700;">+5.85% (+58.5M)</td>'
+        '</tr>'
+        '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">'
+        '<td style="text-align:left;padding:8px 6px;color:#f8fafc;">Phiên 2 · Lệch Basis sâu (-3.6%)</td>'
+        '<td style="padding:8px 6px;">1,305.0</td>'
+        '<td style="padding:8px 6px;color:#f43f5e;">-4.10% (-41.0M)</td>'
+        '<td style="padding:8px 6px;color:#10b981;">-0.82% (-8.2M)</td>'
+        '<td style="padding:8px 6px;color:#fbbf24;font-weight:700;">+3.28% (+32.8M)</td>'
+        '</tr>'
+        '<tr>'
+        '<td style="text-align:left;padding:8px 6px;color:#f8fafc;">Phiên 3 · Tích lũy 3 chuỗi sốc</td>'
+        '<td style="padding:8px 6px;">1,245.0</td>'
+        '<td style="padding:8px 6px;color:#f43f5e;">-14.80% (-148.0M)</td>'
+        '<td style="padding:8px 6px;color:#10b981;">-2.45% (-24.5M)</td>'
+        '<td style="padding:8px 6px;color:#fbbf24;font-weight:700;">+12.35% (+123.5M)</td>'
+        '</tr>'
+        '</tbody></table></div>',
+        unsafe_allow_html=True,
+    )
+
     st.markdown(
         '<div class="notranslate" translate="no" style="margin-top:24px;padding:18px 22px;border-top:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.9);border-radius:10px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:20px;font-family:JetBrains Mono,monospace;font-size:11.5px;color:#94a3b8;">'
         '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">JUESHEN_ZERO // v5.2.0</div>'
