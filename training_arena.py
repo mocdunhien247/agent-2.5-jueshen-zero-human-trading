@@ -59,14 +59,15 @@ ctrl4.caption("Hệ thống tự động rèn luyện & chạy vượt dốc li�
 
 # Nếu bật Tự động học liên tục -> mỗi nhịp tự rèn luyện thêm 1 thế hệ (100 vũ trụ) và tiến 1 bước chạy
 
+
 st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát")
 from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
 
 hc1, hc2, hc3 = st.columns([1.5, 1.5, 2.0])
-if hc1.button("🧠 Nạp cơ sở tối ưu tri thức", use_container_width=True):
+if hc1.button("🧠 Nạp Tri Thức Tối Ưu", use_container_width=True):
     ingest_knowledge_and_verify("KNOWLEDGE_BASE_WARM_OPTIMIZATION", {"base_h": 0.012, "basis_sens": 0.15, "ofi_trigger": 20.0}, use_warm_start=True)
     st.rerun()
-if hc2.button("🧪 Thử tri thức lỗi (Test Tự Sửa)", use_container_width=True):
+if hc2.button("🧪 Thử Nghiệm Tự Sửa", use_container_width=True):
     ingest_knowledge_and_verify("ADVERSARIAL_NOISY_INPUT", {"base_h": -0.35, "basis_sens": -1.20, "ofi_trigger": -400.0})
     st.rerun()
 hc3.caption("Mọi tri thức mới đều phải qua Pytest + 100-World Audit trước khi cập nhật.")
