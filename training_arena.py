@@ -156,9 +156,9 @@ if hist:
     st.line_chart(chart_data, height=180)
 
 # 4. Khối Nạp Tri Thức – Kiểm Tra – Sửa Lỗi đặt gọn ở dưới cùng
-st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát")
+st.markdown('<h3 class="notranslate" translate="no">🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa Lỗi Có Kiểm Soát</h3>', unsafe_allow_html=True)
 hc1, hc2, hc3 = st.columns([1.4, 1.4, 2.2])
-if hc1.button("🧠 Nạp Tri Thức (Warm-Start)", use_container_width=True):
+if hc1.button("🧠 Nạp Tri Thức Mới", use_container_width=True):
     ingest_knowledge_and_verify("KNOWLEDGE_BASE_WARM_OPTIMIZATION", {"base_h": 0.012, "basis_sens": 0.15, "ofi_trigger": 20.0}, use_warm_start=True)
     st.rerun()
 if hc2.button("🧪 Thử Nghiệm Tự Sửa Lỗi", use_container_width=True):
