@@ -23,6 +23,7 @@ st.markdown("""
     color: #040706 !important;
     font-weight: 800 !important;
   }
+  div[data-testid="stMetricValue"] { font-size: 26px !important; }
   .arena-header {
     display: flex; justify-content: space-between; align-items: center;
     padding: 14px 22px; border: 1px solid rgba(16, 185, 129, 0.35);
@@ -75,7 +76,7 @@ m1, m2, m3, m4 = st.columns(4)
 m1.metric("Tổng thế hệ đã rèn luyện", f"Gen #{total_gen}", "100 Worlds / Gen")
 m2.metric("Điểm Thích nghi Vô địch", f"{champ.get('robust_fitness', 0):+.4f}", f"Avg100: {champ.get('avg_100_worlds', 0):+.3f}")
 m3.metric("Chống sập đuôi trái (Tail 5%)", f"{champ.get('worst_5pct_tail', 0):+.3f}", f"Base Hedge: {champ.get('base_h', 0.85)*100:.1f}%")
-m4.metric("Độ nhạy Basis & Ngưỡng OFI", f"Sens: {champ.get('basis_sens', 1.5):.2f}", f"OFI: {champ.get('ofi_trigger', -800):.0f}")
+m4.metric("Hệ số Basis (Sens)", f"{champ.get('basis_sens', 1.5):.2f}x", f"OFI: {champ.get('ofi_trigger', -800):.0f}")
 
 st.markdown("### 📈 Biểu đồ Tiến hóa Điểm số qua từng Thế hệ")
 if hist:
