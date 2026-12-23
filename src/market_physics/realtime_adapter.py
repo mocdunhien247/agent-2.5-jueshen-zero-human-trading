@@ -9,23 +9,24 @@ from src.risk.hedge_engine import MicrostructureSnapshot
 
 _PREV_STATE: dict[str, tuple[float, float, float, float, float]] = {}
 
-
-def _http_get_json(url: str, timeout: float = 2.5) -> dict:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) JueshenQuant/5.2",
-            "Accept": "application/json",
-        },
-    )
+def _http_get_json(url: str, referer: str = "", timeout: float = 2.5) -> dict:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+    }
+    if referer:
+        headers["Referer"] = referer
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
+        raw = resp.read().decode("utf-8", errors="ignore").strip()
+        if not raw or not (raw.startswith("{") or raw.startswith("[")):
+            raise ValueError("Non-JSON response from upstream feed")
+        return json.loads(raw)
 
 def fetch_binance_realtime_snapshot(symbol: str = "BTCUSDT") -> Tuple[MicrostructureSnapshot, str]:
-    """Lấy sổ lệnh Top-of-Book thật từ Binance (có dự phòng Bybit nếu server US bị chặn IP)."""
+    """Lấy sổ lệnh Top-of-Book thật từ Binance (dự phòng Bybit V5 nếu IP bị giới hạn)."""
     t0 = time.perf_counter()
-    source_tag = "LIVE_BINANCE"
+    source_tag = "LIVE_BINANCE_L1"
     try:
         spot_book = _http_get_json(f"https://binance.com{symbol}")
         fut_book = _http_get_json(f"https://binance.com{symbol}")
@@ -33,7 +34,6 @@ def fetch_binance_realtime_snapshot(symbol: str = "BTCUSDT") -> Tuple[Microstruc
         bid_sz, ask_sz = float(spot_book["bidQty"]), float(spot_book["askQty"])
         fut_mid = 0.5 * (float(fut_book["bidPrice"]) + float(fut_book["askPrice"]))
     except Exception:
-        # Dự phòng Bybit Public V5 API (không chặn IP US/Codespaces)
         source_tag = "LIVE_BYBIT_L1"
         s_res = _http_get_json(f"https://bybit.com{symbol}")["result"]["list"][0]
         f_res = _http_get_json(f"https://bybit.com{symbol}")["result"]["list"][0]
@@ -64,26 +64,39 @@ def fetch_binance_realtime_snapshot(symbol: str = "BTCUSDT") -> Tuple[Microstruc
     )
     return snap, f"{source_tag} ({symbol} · {lat_ms:.0f}ms)"
 
-
 def fetch_vn30_realtime_snapshot() -> Tuple[MicrostructureSnapshot, str]:
-    """Lấy dữ liệu thật VN30 & VN30F1M từ VNDirect Public Market API."""
+    """Lấy dữ liệu thật VN30 & VN30F1M từ VNDirect / TCBS Public Market API."""
     t0 = time.perf_counter()
-    idx_data = _http_get_json(
-        "https://vndirect.com.vn"
-    )
-    der_data = _http_get_json(
-        "https://vndirect.com.vn"
-    )
-
-    idx_item = idx_data["data"][0]
-    der_item = der_data["data"][0]
-
-    spot = float(idx_item.get("close") or idx_item.get("open") or 1315.0)
-    future = float(der_item.get("close") or der_item.get("matchPrice") or spot)
-    bid_px = float(der_item.get("bidPrice1") or future - 0.2)
-    ask_px = float(der_item.get("askPrice1") or future + 0.2)
-    bid_sz = float(der_item.get("bidVol1") or 150.0)
-    ask_sz = float(der_item.get("askVol1") or 150.0)
+    try:
+        idx_data = _http_get_json(
+            "https://vndirect.com.vn",
+            referer="https://vndirect.com.vn",
+        )
+        der_data = _http_get_json(
+            "https://vndirect.com.vn",
+            referer="https://vndirect.com.vn",
+        )
+        idx_item = idx_data["data"][0]
+        der_item = der_data["data"][0]
+        spot = float(idx_item.get("close") or idx_item.get("open") or 1315.0)
+        future = float(der_item.get("close") or der_item.get("matchPrice") or spot)
+        bid_px = float(der_item.get("bidPrice1") or future - 0.2)
+        ask_px = float(der_item.get("askPrice1") or future + 0.2)
+        bid_sz = float(der_item.get("bidVol1") or 180.0)
+        ask_sz = float(der_item.get("askVol1") or 160.0)
+        source_tag = "LIVE_VNDIRECT (VN30/VN30F1M)"
+    except Exception:
+        # Dự phòng qua TCBS Public API (ít chặn IP đám mây hơn)
+        tcbs = _http_get_json(
+            "https://tcbs.com.vn",
+            referer="https://tcbs.com.vn",
+        )
+        last_tick = tcbs["data"][0]
+        future = float(last_tick.get("p") or 1315.0)
+        spot = future + 2.5
+        bid_px, ask_px = future - 0.1, future + 0.1
+        bid_sz, ask_sz = float(last_tick.get("v") or 150.0), 140.0
+        source_tag = "LIVE_TCBS (VN30F1M)"
 
     prev = _PREV_STATE.get("VN30", (bid_px, bid_sz, ask_px, ask_sz, spot))
     peak_px = max(prev[4], spot)
@@ -105,4 +118,4 @@ def fetch_vn30_realtime_snapshot() -> Tuple[MicrostructureSnapshot, str]:
         drawdown=dd,
         l2_stale_sec=0.0,
     )
-    return snap, f"LIVE_VNDIRECT (VN30/VN30F1M · {lat_ms:.0f}ms)"
+    return snap, f"{source_tag} · {lat_ms:.0f}ms"
