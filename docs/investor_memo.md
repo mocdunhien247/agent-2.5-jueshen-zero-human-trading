@@ -54,3 +54,9 @@ AI-driven quantitative funds and automated trading desks face catastrophic tail 
 To eliminate **Intent-Action Divergence** (where an AI model semantically acknowledges human risk rules in natural language yet emits non-compliant execution parameters), JUESHEN_ZERO enforces **Cryptographic Intent Binding**:
 * **Deterministic Policy Compilation:** Human risk boundaries (regime action masks, hard notional ceilings, `live_execution = false`) are hashed (`SHA-256`) into an immutable policy digest.
 * **Non-Bypassable Execution Token:** Any AI proposal must be compiled into a `BoundExecutionToken` verified against human invariants before reaching the router. Mismatched or mutated payloads are rejected deterministically (`INTENT_VIOLATION` / `CAP_VIOLATION`) with zero reliance on LLM self-reporting.
+
+
+### Regulatory Context: Vietnam Ministry of Finance Circulars 134 & 73 and KRX Readiness
+Under **Circular 134** and **Circular 73** of the Vietnam Ministry of Finance governing electronic securities trading—and regulatory guidance from the **State Securities Commission (SSC)** regarding legacy infrastructure bottlenecks prior to full **KRX** algorithmic rollout—unsupervised retail order-spamming bots are restricted. **JUESHEN_ZERO** is architected specifically for this regulatory transition:
+* **Zero Unauthorized Routing (`PAPER_ONLY` Default):** Enforces `live_execution = false` out-of-the-box, ensuring strict compliance with Circulars 134/73 while enabling deterministic sandbox stress-testing.
+* **Dedicated Institutional Supervisory Line (KRX-Ready):** Acts as a segregated pre-trade risk firewall for securities firms and institutional desks—throttling order rates to prevent exchange overload while maintaining a tamper-evident **SHA-256 SQLite audit trail** for regulatory supervision.
