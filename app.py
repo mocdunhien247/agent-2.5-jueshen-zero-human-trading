@@ -130,7 +130,7 @@ def render_market_status_matrix_ui(rows, st_module=None, status_filter='ALL', se
     with target.expander('Ma trận trạng thái thị trường (LIVE / PAPER / LOCKED)', expanded=False):
         if hasattr(target, 'dataframe'):
             try:
-                target.dataframe(table, width='stretch')
+                target.dataframe(table, use_container_width=True)
             except TypeError:
                 target.dataframe(table, use_container_width=True)
         elif hasattr(target, 'table'):
@@ -397,10 +397,10 @@ with tab_live:
         st.caption(f"BẢNG GIÁ ĐIỆN TỬ ({board_row.exchange} | Phiên: {active_phase}) — Nguồn: {board_src} | VolScale: {vol_scale:.2f}x | Imbalance: {board_row.bid_ask_imbalance():+.2%}")
         st.dataframe(
             [{
-                "Mã CK": board_row.symbol,
+                "Cặp giao dịch": board_row.symbol,
                 "TC": board_row.tc,
-                "Trần": board_row.ceiling,
-                "Sàn": board_row.floor,
+                "Trần": board_row.ceiling if str(board_row.exchange).upper() in {"HOSE", "HNX", "UPCOM"} else "N/A",
+                "Sàn": board_row.floor if str(board_row.exchange).upper() in {"HOSE", "HNX", "UPCOM"} else "N/A",
                 "Giá 1 Mua": board_row.bids[0].price,
                 "KL 1 Mua": board_row.bids[0].volume,
                 "Khớp": board_row.match_price,
@@ -512,7 +512,7 @@ with tab_live:
                 {
                     "Mã": ("▶ " + r.symbol) if r.symbol == board_row.symbol else r.symbol,
                     "TT": state_lbl,
-                    "Sàn": r.exchange,
+                    "Sàn GD": r.exchange,
                     "TC": r.tc,
                     "Trần": r.ceiling if prof["has_hard_limit"] else "-",
                     "Sàn giá": r.floor if prof["has_hard_limit"] else "-",
@@ -558,10 +558,10 @@ with tab_live:
         trade_disabled = bool(is_stale_feed or board_row is None)
         if trade_disabled:
             st.caption("🔒 Trade actions locked (fail-closed): feed STALE/OFFLINE hoặc thiếu board_row.")
-        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", width='stretch', disabled=trade_disabled)
-        exec_btn = st.button("⚡ EXECUTE LIVE TICK", width='stretch', disabled=trade_disabled)
-        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", width='stretch', disabled=trade_disabled)
-        reset_btn = st.button("🔄 RESET LEDGER ($100K)", width='stretch')
+        autopilot_btn = st.button("🤖 ZERO-HUMAN AUTO-PILOT", type="primary", use_container_width=True, disabled=trade_disabled)
+        exec_btn = st.button("⚡ EXECUTE LIVE TICK", use_container_width=True, disabled=trade_disabled)
+        batch_btn = st.button("⏩ RUN 5 CONSECUTIVE TICKS", use_container_width=True, disabled=trade_disabled)
+        reset_btn = st.button("🔄 RESET LEDGER ($100K)", use_container_width=True)
         if reset_btn:
             if getattr(st.session_state.engine.audit, "_conn", None) is not None:
                 try:
@@ -648,7 +648,7 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
             f"Đã khớp: ${rep_sum['total_executed_usd']:,.2f}"
         )
         rep_rows = st.session_state.session_reporter.to_rows()
-        st.dataframe(rep_rows, width='stretch', hide_index=True)
+        st.dataframe(rep_rows, use_container_width=True, hide_index=True)
         col_dl1, col_dl2 = st.columns(2)
         with col_dl1:
             st.download_button(
@@ -690,7 +690,7 @@ def _resolve_active_spec(sym: str) -> MarketSpec:
         st.caption("AI PROPOSAL vs. SAFE ENVELOPE CAP vs. EXECUTED ($ USD)")
         cols_to_plot = [c for c in ["AI_Size($)", "Safe_Cap($)", "Executed($)"] if c in df.columns]
         st.area_chart(df.set_index("Tick")[cols_to_plot])
-        st.dataframe(df.iloc[::-1], width='stretch')
+        st.dataframe(df.iloc[::-1], use_container_width=True)
 
 with tab_bench:
     n_iter = st.select_slider("Benchmark Cycles", options=[1000, 5000, 10000, 25000], value=10000)
@@ -811,7 +811,7 @@ with tab_replay:
         st.dataframe(
             [
                 {
-                    "Sàn": v["venue"],
+                    "Sàn GD": v["venue"],
                     "Số block": v["blocks"],
                     "Đảo chiều": v["diverged"],
                     "Vốn gốc ($)": f"{v['original_approved_usd']:,.2f}",
@@ -830,7 +830,7 @@ with tab_replay:
                 {
                     "Block #": d.record_index,
                     "Thời gian (UTC)": d.timestamp_utc,
-                    "Sàn": d.venue,
+                    "Sàn GD": d.venue,
                     "Thực tế": f"{d.original_status} (${d.original_size_usd:,.0f})",
                     "Giả định": f"{d.replayed_status} (${d.replayed_size_usd:,.0f})",
                     "Biến đổi": "⚠️ ĐẢO CHIỀU" if d.diverged else "✓ GIỮ NGUYÊN",
@@ -948,3 +948,107 @@ try:
         )
 except Exception:
     pass
+
+
+# === JUESHEN_READONLY_DASHBOARD ===
+import json as _j_json
+from pathlib import Path as _j_Path
+import streamlit as _j_st
+
+_j_st.divider()
+_j_st.subheader("Autolearn Read-Only Snapshot (No Live Execution)")
+
+_j_cfg_path = _j_Path("artifacts/promoted_config.json")
+if _j_cfg_path.exists():
+    _j_cfg = _j_json.loads(_j_cfg_path.read_text(encoding="utf-8"))
+    _j_m = _j_cfg.get("metrics", {})
+    _c1, _c2, _c3, _c4 = _j_st.columns(4)
+    _c1.metric("Mode", str(_j_cfg.get("source_mode", "n/a")))
+    _c2.metric("Promoted", str(_j_cfg.get("promoted", False)))
+    _c3.metric("Return %", f"{_j_m.get('return_pct', 0)}%")
+    _c4.metric("Max DD %", f"{_j_m.get('max_dd_pct', 0)}%")
+    _j_st.caption(f"Evaluated at: {_j_cfg.get('evaluated_at', 'n/a')} | Fail-closed: {_j_m.get('fail_closed_rate', 0)}%")
+    _j_st.json(_j_cfg.get("params", {}))
+else:
+    _j_st.info("Chưa có file artifacts/promoted_config.json")
+
+
+
+
+# === JUESHEN_VN30F_PAPER_READONLY ===
+def _render_jueshen_hedge_and_paper_readonly() -> None:
+    import json
+    from pathlib import Path
+
+    st.divider()
+    st.subheader("VN30F1M Delta Hedge & Paper Ledger (Read-Only / Fail-Closed)")
+
+    # Thanh trang thai S0 - S3 (mo phong / read-only)
+    ofi_proxy = st.slider("OFI / Stress Proxy", min_value=-2.0, max_value=2.0, value=-1.1, step=0.1, key="j_ofi")
+    if ofi_proxy >= -0.5:
+        state_badge = "S0: NORMAL (No Hedge)"
+    elif ofi_proxy > -1.5:
+        state_badge = "S1: WARNING (OFI < -psi)"
+    else:
+        state_badge = "S2: HEDGE ACTIVE (Auto-Short VN30F1M Sim)"
+    st.info(f"State Machine: {state_badge}  |  Safety Lock: SAFE_LOCK_PAPER_ONLY (No Live Orders)")
+
+    c1, c2, c3, c4 = st.columns(4)
+    spot_val_vnd = c1.number_input("Spot Value (VND)", value=1_000_000_000.0, step=100_000_000.0, format="%.0f", key="j_spot_vnd")
+    hedge_ratio = c2.number_input("h*_t (Hedge Ratio)", min_value=0.0, max_value=2.0, value=0.85, step=0.05, key="j_hedge_ratio")
+    vn30f_pts = c3.number_input("VN30F1M Index (pts)", min_value=500.0, max_value=3000.0, value=1300.0, step=5.0, key="j_vn30f_pts")
+    fx_usd_vnd = c4.number_input("FX USD/VND (Ref)", min_value=20000.0, max_value=35000.0, value=25400.0, step=100.0, format="%.0f", key="j_fx")
+
+    multiplier_vnd = 100_000.0
+    contract_notional_vnd = vn30f_pts * multiplier_vnd
+    raw_contracts = (spot_val_vnd * hedge_ratio) / max(contract_notional_vnd, 1.0)
+    est_contracts_int = int(round(raw_contracts))
+    net_delta_ratio = 1.0 - hedge_ratio
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Multiplier (VN30F)", "100,000 VND/pt")
+    m2.metric("Net Delta Ratio", f"{net_delta_ratio:+.2f}")
+    m3.metric("Est. Short VN30F1M (Int)", f"{est_contracts_int} contracts")
+    m4.metric("Execution Lock", "SAFE_LOCK_PAPER_ONLY")
+
+    ledger_path = Path("artifacts/paper_ledger.json")
+    if ledger_path.exists():
+        try:
+            data = json.loads(ledger_path.read_text(encoding="utf-8"))
+            eq_u = float(data.get("equity_usd", 0.0))
+            pk_u = float(data.get("peak_usd", 0.0))
+            unit_mode = st.radio("Ledger Display Unit", ["VND (Ref)", "USD (Raw)"], horizontal=True, key="j_unit")
+            if unit_mode.startswith("VND"):
+                st.caption(
+                    f"Paper Equity: {eq_u * fx_usd_vnd:,.0f} VND | "
+                    f"Peak: {pk_u * fx_usd_vnd:,.0f} VND | "
+                    f"Raw Contracts (exact): {raw_contracts:.2f} | "
+                    f"Updated: {data.get('updated_at', 'n/a')}"
+                )
+            else:
+                st.caption(
+                    f"Paper Equity: ${eq_u:,.2f} | "
+                    f"Peak: ${pk_u:,.2f} | "
+                    f"Raw Contracts (exact): {raw_contracts:.2f} | "
+                    f"Updated: {data.get('updated_at', 'n/a')}"
+                )
+            trades = data.get("trades", [])[-10:]
+            if trades:
+                st.dataframe(trades, use_container_width=True, hide_index=True)
+        except Exception as exc:
+            st.warning(f"Cannot read paper_ledger.json: {exc}")
+    else:
+        st.info("artifacts/paper_ledger.json not found.")
+
+try:
+    _render_jueshen_hedge_and_paper_readonly()
+except Exception:
+    pass
+
+
+# === JUESHEN_CCY_HELPER ===
+def _jueshen_default_ccy(symbol_or_venue: str) -> str:
+    key = (symbol_or_venue or "").upper()
+    if any(tok in key for tok in ("HOSE", "VN30", ".VN", "HNX", "UPCOM", "VN_")):
+        return "VND"
+    return "USD"
