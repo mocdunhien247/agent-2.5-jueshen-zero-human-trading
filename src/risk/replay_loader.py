@@ -13,7 +13,7 @@ def load_stress_scenario(name: str = "stress_limit_down_t25.csv") -> list[dict[s
     with path.open(encoding="utf-8") as f:
         for r in csv.DictReader(f):
             rows.append({
-                "step": int(r["step"]),
+                "step": int(r.get("step", idx)),
                 "ts": r["ts"],
                 "spot": float(r["spot"]),
                 "future": float(r["future"]),
