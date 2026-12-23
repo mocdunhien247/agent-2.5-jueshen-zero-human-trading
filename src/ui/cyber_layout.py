@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 import streamlit as st
 
+from src.market_physics.realtime_adapter import fetch_binance_realtime_snapshot, fetch_vn30_realtime_snapshot
 from src.risk.hedge_engine import (
     MicrostructureSnapshot,
     classify_regime,
@@ -105,8 +106,10 @@ def render_cyber_showcase(
     c1, c2 = st.columns([1.2, 2.8])
     with c1:
         dataset = st.selectbox(
-            "Nguồn dữ liệu thực nghiệm (CSV)",
+            "Nguồn dữ liệu (Live API / Stress CSV)",
             [
+                "LIVE: Binance BTCUSDT (24/7 Real-time)",
+                "LIVE: VNDirect VN30 & VN30F1M (HOSE/HNX)",
                 "data/stress_limit_down_t25.csv",
                 "data/stress_basis_blowout.csv",
                 "data/sample_local_prices.csv",
@@ -114,17 +117,40 @@ def render_cyber_showcase(
             index=0,
             key="cz_real_dataset",
         )
-    snaps = _load_real_snapshots(dataset)
-    with c2:
-        tick_idx = st.slider(
-            f"Nhịp dữ liệu L2 (Tick 0 -> {len(snaps)-1})",
-            min_value=0,
-            max_value=max(0, len(snaps) - 1),
-            value=min(len(snaps) - 1, max(0, len(snaps) // 2)),
-            key="cz_tick_slider",
-        )
-
-    snap = snaps[tick_idx]
+    feed_status = dataset
+    if dataset.startswith("LIVE: Binance"):
+        try:
+            live_snap, feed_status = fetch_binance_realtime_snapshot("BTCUSDT")
+            snaps = [live_snap]
+        except Exception as e:
+            snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
+            feed_status = f"FALLBACK_CSV (Binance offline: {type(e).__name__})"
+        tick_idx = 0
+        with c2:
+            st.info(f"📡 Kết nối trực tiếp: **{feed_status}** | Bấm **R** hoặc bật **Auto-refresh** ở thanh bên trái để cập nhật nhịp mới.")
+        snap = snaps[0]
+    elif dataset.startswith("LIVE: VNDirect"):
+        try:
+            live_snap, feed_status = fetch_vn30_realtime_snapshot()
+            snaps = [live_snap]
+        except Exception as e:
+            snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
+            feed_status = f"FALLBACK_CSV (Ngoài giờ giao dịch / API hạn chế: {type(e).__name__})"
+        tick_idx = 0
+        with c2:
+            st.info(f"📡 Kết nối trực tiếp: **{feed_status}** | Giờ giao dịch HOSE/HNX: 09:00–14:45 (GMT+7).")
+        snap = snaps[0]
+    else:
+        snaps = _load_real_snapshots(dataset)
+        with c2:
+            tick_idx = st.slider(
+                f"Nhịp dữ liệu L2 (Tick 0 -> {len(snaps)-1})",
+                min_value=0,
+                max_value=max(0, len(snaps) - 1),
+                value=min(len(snaps) - 1, max(0, len(snaps) // 2)),
+                key="cz_tick_slider",
+            )
+        snap = snaps[tick_idx]
     p_micro = compute_micro_price(snap)
     ofi = compute_ofi(snap)
     basis = compute_basis(snap)
