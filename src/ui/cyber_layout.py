@@ -180,7 +180,6 @@ def _show_centered_guide_dialog():
     title, svg_art, bullets_html = steps[idx]
 
     st.progress((idx + 1) / len(steps))
-    # Gom toàn bộ nội dung vào một khối HTML duy nhất có notranslate để React không bao giờ lỗi removeChild
     st.markdown(
         f'<div class="notranslate" translate="no" style="padding:6px 2px;">'
         f'<div style="margin-bottom:12px;">{svg_art}</div>'
@@ -200,10 +199,6 @@ def _show_centered_guide_dialog():
     if c_next.button(next_label, type="primary", use_container_width=True, key="dlg_next"):
         if idx < len(steps) - 1:
             st.session_state["cz_modal_step"] = idx + 1
-            st.rerun()
-        else:
-            st.session_state["cz_guide_dismissed"] = True
-            st.session_state["cz_modal_step"] = 0
             st.rerun()
         else:
             st.session_state["cz_guide_dismissed"] = True
