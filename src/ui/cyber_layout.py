@@ -102,32 +102,47 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
-    # === OKX-STYLE MODAL ONBOARDING TOUR WITH VISUAL PREVIEW ===
+    # === FULL INTERACTIVE USER MANUAL (8 PRACTICAL HOW-TO STEPS) ===
     tour_steps = [
         (
-            "Kiến trúc Zero-Human (< 1 ms SLA)",
-            "Hệ điều hành quản trị rủi ro tự trị vận hành bởi 4 tác nhân AI độc lập, bảo vệ tài khoản khỏi bẫy kẹt hàng thanh toán T+2.5 và sập sàn mất thanh khoản.",
-            '<svg viewBox="0 0 420 140" width="100%" height="145"><rect x="10" y="10" width="400" height="120" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="145" y="20" width="130" height="28" rx="5" fill="rgba(16,185,129,0.18)" stroke="#10b981"/><text x="210" y="38" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="11" font-weight="bold">CORE ENGINE · 6.48µs</text><line x1="210" y1="48" x2="65" y2="78" stroke="#334155"/><line x1="210" y1="48" x2="160" y2="78" stroke="#334155"/><line x1="210" y1="48" x2="260" y2="78" stroke="#334155"/><line x1="210" y1="48" x2="355" y2="78" stroke="#334155"/><rect x="25" y="78" width="80" height="36" rx="5" fill="#0f172a" stroke="#334155"/><text x="65" y="100" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="10">01·LLM</text><rect x="120" y="78" width="80" height="36" rx="5" fill="#0f172a" stroke="#334155"/><text x="160" y="100" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="10">02·GUARD</text><rect x="220" y="78" width="80" height="36" rx="5" fill="#0f172a" stroke="#10b981"/><text x="260" y="100" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="10">03·L2 OFI</text><rect x="315" y="78" width="80" height="36" rx="5" fill="#0f172a" stroke="#f43f5e"/><text x="355" y="100" text-anchor="middle" fill="#f43f5e" font-family="monospace" font-size="10">04·HEDGE</text></svg>',
+            "1/8 · Chọn nguồn dữ liệu thật hoặc giả lập",
+            "Bấm vào ô 'Nguồn dữ liệu' ngay bên dưới để chọn xem giá thật miễn phí 24/7 (BTC, ETH, SOL, Vàng) hoặc chọn các kịch bản giả lập sập sàn để kiểm thử hệ thống.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="24" width="210" height="32" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/><text x="42" y="44" fill="#f8fafc" font-family="monospace" font-size="11">LIVE: BTCUSDT (24/7)  &#9662;</text><rect x="255" y="24" width="135" height="32" rx="6" fill="rgba(16,185,129,0.15)" stroke="#10b981"/><text x="322" y="44" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="11" font-weight="bold">⚡ Dữ liệu Thật</text><text x="32" y="84" fill="#94a3b8" font-family="sans-serif" font-size="11">• Không cần đăng nhập hay Token</text><text x="32" y="104" fill="#94a3b8" font-family="sans-serif" font-size="11">• Hỗ trợ Bitcoin, Ethereum, Solana &amp; Vàng</text></svg>',
         ),
         (
-            "Dữ liệu Thật 24/7 & Kịch bản 1-Click",
-            "Chuyển đổi tức thì giữa luồng giá thật miễn phí không cần Token (BTC, ETH, SOL, Vàng) hoặc kích hoạt kịch bản giả lập sập sàn T+2.5 chỉ bằng 1 cú nhấp chuột.",
-            '<svg viewBox="0 0 420 140" width="100%" height="145"><rect x="10" y="10" width="400" height="120" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="28" y="26" width="112" height="32" rx="6" fill="rgba(16,185,129,0.15)" stroke="#10b981"/><text x="84" y="46" text-anchor="middle" fill="#10b981" font-family="sans-serif" font-size="11" font-weight="bold">🟢 Bình thường</text><rect x="154" y="26" width="112" height="32" rx="6" fill="rgba(244,63,94,0.18)" stroke="#f43f5e"/><text x="210" y="46" text-anchor="middle" fill="#f43f5e" font-family="sans-serif" font-size="11" font-weight="bold">🔴 Sập sàn T+2.5</text><rect x="280" y="26" width="112" height="32" rx="6" fill="rgba(251,191,36,0.15)" stroke="#fbbf24"/><text x="336" y="46" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="11" font-weight="bold">⚡ Giá thật 24/7</text><polyline fill="none" stroke="#10b981" stroke-width="2.5" points="35,108 95,95 155,102 215,82 285,88 385,68"/></svg>',
+            "2/8 · Bật chế độ tự động cập nhật từng giây",
+            "Mở thanh bên trái (nút mũi tên > ở góc trên cùng bên trái) và tick chọn 'Auto-refresh 1s (Live Feed)' để bảng giá và 3 đồng hồ tự động nhảy số liên tục.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="24" y="20" width="145" height="94" rx="6" fill="#0f172a" stroke="#334155"/><rect x="36" y="42" width="14" height="14" rx="3" fill="#10b981"/><text x="43" y="53" text-anchor="middle" fill="#040706" font-size="11" font-weight="bold">&#10003;</text><text x="58" y="53" fill="#f8fafc" font-family="sans-serif" font-size="10">Auto-refresh 1s</text><path d="M 185 67 L 235 67" stroke="#10b981" stroke-width="2" marker-end="url(#arr)"/><rect x="245" y="34" width="145" height="66" rx="8" fill="rgba(16,185,129,0.12)" stroke="#10b981"/><text x="317" y="62" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="12" font-weight="bold">● LIVE STREAM</text><text x="317" y="82" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="10">Cập nhật mỗi 1.0 giây</text></svg>',
         ),
         (
-            "Đo lường Vi cấu trúc Sổ lệnh Level-2",
-            "Theo dõi 3 đồng hồ trực quan: Xác suất nhốt sàn P(LOCK), Tỷ lệ phòng hộ tối ưu h*_t hiệu chỉnh theo Basis và Mức sử dụng ký quỹ phái sinh tại VSD.",
-            '<svg viewBox="0 0 420 140" width="100%" height="145"><rect x="10" y="10" width="400" height="120" rx="10" fill="#070d0a" stroke="#1e293b"/><path d="M 45 95 A 40 40 0 0 1 125 95" fill="none" stroke="#f43f5e" stroke-width="8" stroke-linecap="round"/><text x="85" y="92" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="bold">88.0%</text><text x="85" y="114" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9">P(LOCK)</text><path d="M 170 95 A 40 40 0 0 1 250 95" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/><text x="210" y="92" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="bold">81.7%</text><text x="210" y="114" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9">HEDGE h*_t</text><path d="M 295 95 A 40 40 0 0 1 375 95" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/><text x="335" y="92" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="bold">13.3%</text><text x="335" y="114" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9">VSD IM</text></svg>',
+            "3/8 · Kiểm thử kịch bản Sập sàn T+2.5 (1-Click)",
+            "Bấm nút đỏ '2. Kích hoạt Sập sàn T+2.5 (S2 Hedge)' để giả lập tình huống cổ phiếu giảm sàn mất thanh khoản và xem hệ thống tự động ứng phó.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="95" y="22" width="230" height="34" rx="7" fill="rgba(244,63,94,0.2)" stroke="#f43f5e" stroke-width="1.5"/><text x="210" y="43" text-anchor="middle" fill="#f43f5e" font-family="sans-serif" font-size="12" font-weight="bold">🔴 2. Kích hoạt Sập sàn T+2.5</text><text x="210" y="80" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="11">Trạng thái tự chuyển: S0 (An toàn) &rarr; S2 (Phòng hộ)</text><text x="210" y="102" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">Tự động mở vị thế Short VN30F1M bảo vệ tài khoản</text></svg>',
         ),
         (
-            "Lá chắn Phòng hộ Phái sinh VN30F1M",
-            "Khi cổ phiếu cơ sở bị kẹt thanh khoản T+2.5, hệ thống tự động tính số hợp đồng nguyên và mở vị thế Short VN30F1M để triệt tiêu rủi ro giảm giá.",
-            '<svg viewBox="0 0 420 140" width="100%" height="145"><rect x="10" y="10" width="400" height="120" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="32" width="155" height="76" rx="8" fill="rgba(244,63,94,0.12)" stroke="#f43f5e"/><text x="107" y="58" text-anchor="middle" fill="#f43f5e" font-family="monospace" font-size="11" font-weight="bold">HOSE SPOT T+2.5</text><text x="107" y="82" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">KHÓA MUA (S2)</text><text x="210" y="74" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="18" font-weight="bold">&rarr;</text><rect x="235" y="32" width="155" height="76" rx="8" fill="rgba(16,185,129,0.14)" stroke="#10b981"/><text x="312" y="58" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="11" font-weight="bold">VN30F1M HEDGE</text><text x="312" y="82" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">SHORT 6 HĐ</text></svg>',
+            "4/8 · Tua từng nhịp biến động bằng thanh trượt",
+            "Khi chọn các tệp dữ liệu CSV kiểm thử, hãy kéo thanh trượt 'Replay Tick Index (0 -> 5)' sang phải để quan sát thị trường xấu đi từng bước và cách AI phản ứng.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><text x="45" y="42" fill="#cbd5e1" font-family="monospace" font-size="11">Replay Tick Index (0 &rarr; 5)</text><line x1="45" y1="68" x2="375" y2="68" stroke="#334155" stroke-width="4" stroke-linecap="round"/><line x1="45" y1="68" x2="290" y2="68" stroke="#10b981" stroke-width="4" stroke-linecap="round"/><circle cx="290" cy="68" r="9" fill="#10b981"/><text x="290" y="96" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="11" font-weight="bold">Tick #4 (Cảnh báo)</text></svg>',
         ),
         (
-            "Khóa An toàn PAPER_ONLY & Sổ cái SHA-256",
-            "Mọi thao tác mô phỏng đều được khóa an toàn tuyệt đối (live_execution = false) và niêm phong vào chuỗi kiểm toán mật mã SHA-256 chống chỉnh sửa.",
-            '<svg viewBox="0 0 420 140" width="100%" height="145"><rect x="10" y="10" width="400" height="120" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="40" y="30" width="340" height="34" rx="6" fill="rgba(16,185,129,0.12)" stroke="#10b981"/><text x="210" y="51" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="12" font-weight="bold">SAFE LOCK: PAPER_ONLY (NO LIVE ORDER)</text><rect x="40" y="76" width="340" height="34" rx="6" fill="#0f172a" stroke="#334155"/><text x="210" y="97" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">SHA-256 BLOCK #942 · VERIFIED INTACT</text></svg>',
+            "5/8 · Đọc hiểu Bảng Vi cấu trúc Giá & Basis",
+            "Khung bên phải hiển thị đồng thời giá Hợp đồng tương lai (Future), Chỉ số cơ sở (Spot), Giá vi mô sổ lệnh (Micro-Price) và độ lệch Basis (F - S).",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="35" y="20" width="350" height="24" rx="4" fill="#0f172a"/><text x="48" y="36" fill="#f8fafc" font-family="monospace" font-size="11">VN30F1M (Future)        1,262.00      -8.45%</text><rect x="35" y="50" width="350" height="24" rx="4" fill="#0f172a"/><text x="48" y="66" fill="#f8fafc" font-family="monospace" font-size="11">Micro-Price (L2)        1,283.40       +0.00</text><rect x="35" y="80" width="350" height="24" rx="4" fill="rgba(244,63,94,0.12)"/><text x="48" y="96" fill="#f43f5e" font-family="monospace" font-size="11">Basis (F - S)             -21.40      -1.67%</text></svg>',
+        ),
+        (
+            "6/8 · Theo dõi 3 Đồng hồ Đo Rủi ro Trực quan",
+            "• Đồng hồ trái: Nguy cơ cạn bên mua (nhốt sàn). • Đồng hồ giữa: Tỷ lệ phòng hộ h*_t hệ thống đề xuất. • Đồng hồ phải: Tỷ lệ tiền ký quỹ cần dùng tại VSD.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><path d="M 45 92 A 40 40 0 0 1 125 92" fill="none" stroke="#f43f5e" stroke-width="8" stroke-linecap="round"/><text x="85" y="88" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="bold">88.0%</text><text x="85" y="112" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="10">Nguy cơ sàn</text><path d="M 170 92 A 40 40 0 0 1 250 92" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/><text x="210" y="88" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="bold">81.7%</text><text x="210" y="112" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="10">Tỷ lệ phòng hộ</text><path d="M 295 92 A 40 40 0 0 1 375 92" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/><text x="335" y="88" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="bold">13.3%</text><text x="335" y="112" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="10">Ký quỹ VSD</text></svg>',
+        ),
+        (
+            "7/8 · Xem Quyết định Hành động của 4 AI Agent",
+            "4 thẻ ngang bên dưới đồng hồ hiển thị kết quả cuối cùng: Số hợp đồng phái sinh cần mở, dòng tiền L2, trạng thái khóa chiều mua T+2.5 và khóa an toàn.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="24" y="28" width="180" height="36" rx="6" fill="rgba(244,63,94,0.14)" stroke="#f43f5e"/><text x="114" y="50" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="10" font-weight="bold">Short 6 HĐ @ 1,262.0</text><rect x="216" y="28" width="180" height="36" rx="6" fill="rgba(16,185,129,0.12)" stroke="#10b981"/><text x="306" y="50" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="10" font-weight="bold">OFI: -450.0 (L2 Tick)</text><rect x="24" y="74" width="180" height="36" rx="6" fill="rgba(244,63,94,0.14)" stroke="#f43f5e"/><text x="114" y="96" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="10" font-weight="bold">Khóa chiều mua mới</text><rect x="216" y="74" width="180" height="36" rx="6" fill="rgba(16,185,129,0.12)" stroke="#10b981"/><text x="306" y="96" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="10" font-weight="bold">PAPER_ONLY (An toàn)</text></svg>',
+        ),
+        (
+            "8/8 · Mở Sổ cái SHA-256 & Công cụ Chuyên sâu",
+            "Cuộn xuống cuối trang và bấm vào thanh 'Legacy Diagnostics, Forensic SHA-256 Ledger' để kiểm tra lịch sử băm mật mã chống sửa đổi và chạy kiểm thử chịu tải.",
+            '<svg viewBox="0 0 420 135" width="100%" height="140"><rect x="10" y="8" width="400" height="118" rx="10" fill="#070d0a" stroke="#1e293b"/><rect x="30" y="26" width="360" height="34" rx="6" fill="#0f172a" stroke="#10b981"/><text x="45" y="47" fill="#f8fafc" font-family="sans-serif" font-size="11" font-weight="bold">&#9662; Sổ cái SHA-256 &amp; Công cụ Chuyên sâu</text><rect x="30" y="72" width="360" height="36" rx="6" fill="rgba(16,185,129,0.08)" stroke="#334155"/><text x="210" y="94" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="11">BLOCK #942 · HASH VERIFIED INTACT</text></svg>',
         ),
     ]
 
@@ -139,37 +154,40 @@ def render_cyber_showcase(
     if st.session_state["cz_tour_open"]:
         step_i = max(0, min(len(tour_steps) - 1, st.session_state["cz_tour_step"]))
         t_title, t_desc, t_svg = tour_steps[step_i]
-        _, modal_col, _ = st.columns([1.1, 2.2, 1.1])
+        _, modal_col, _ = st.columns([1.05, 2.3, 1.05])
         with modal_col:
+            h_col1, h_col2 = st.columns([6, 1])
+            h_col1.markdown(
+                f'<span style="font-family:JetBrains Mono,monospace;font-size:11px;color:#10b981;background:rgba(16,185,129,0.12);padding:4px 10px;border-radius:4px;border:1px solid rgba(16,185,129,0.3);">HƯỚNG DẪN SỬ DỤNG · BƯỚC {step_i + 1}/{len(tour_steps)}</span>',
+                unsafe_allow_html=True,
+            )
+            if h_col2.button("✕", key="tour_close", help="Đóng hướng dẫn"):
+                st.session_state["cz_tour_open"] = False
+                st.rerun()
+
             st.markdown(
-                f'<div style="background:#111615;border:1px solid rgba(16,185,129,0.45);border-radius:16px;padding:18px 20px 14px 20px;margin:6px 0 12px 0;box-shadow:0 24px 60px rgba(0,0,0,0.85);">'
-                f'<div style="margin-bottom:14px;">{t_svg}</div>'
-                f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">'
-                f'<span style="font-family:Inter,sans-serif;font-weight:800;font-size:18px;color:#f8fafc;">{t_title}</span>'
-                f'<span style="font-family:JetBrains Mono,monospace;font-size:11px;color:#94a3b8;">{step_i + 1}/{len(tour_steps)}</span>'
-                f'</div>'
+                f'<div style="background:#111615;border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:16px 18px;margin:6px 0 10px 0;box-shadow:0 20px 50px rgba(0,0,0,0.85);">'
+                f'<div style="margin-bottom:12px;">{t_svg}</div>'
+                f'<div style="font-family:Inter,sans-serif;font-weight:800;font-size:17.5px;color:#f8fafc;margin-bottom:6px;">{t_title}</div>'
                 f'<div style="font-family:Inter,sans-serif;font-size:13.5px;color:#94a3b8;line-height:1.55;">{t_desc}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
-            mc1, mc2, mc3 = st.columns([1, 1.2, 1.2])
-            if mc1.button("✕ Đóng", use_container_width=True, key="tour_close"):
-                st.session_state["cz_tour_open"] = False
-                st.rerun()
-            if mc2.button("Quay lại", disabled=(step_i == 0), use_container_width=True, key="tour_prev"):
+            mc1, mc2 = st.columns(2)
+            if mc1.button("Quay lại", disabled=(step_i == 0), use_container_width=True, key="tour_prev"):
                 st.session_state["cz_tour_step"] = max(0, step_i - 1)
                 st.rerun()
             if step_i < len(tour_steps) - 1:
-                if mc3.button("Tiếp theo", type="primary", use_container_width=True, key="tour_next"):
+                if mc2.button("Tiếp theo", type="primary", use_container_width=True, key="tour_next"):
                     st.session_state["cz_tour_step"] = step_i + 1
                     st.rerun()
             else:
-                if mc3.button("Hoàn tất", type="primary", use_container_width=True, key="tour_done"):
+                if mc2.button("Hoàn tất", type="primary", use_container_width=True, key="tour_done"):
                     st.session_state["cz_tour_open"] = False
                     st.rerun()
     else:
-        _, tc_reopen = st.columns([5, 1.4])
-        if tc_reopen.button("🧭 Hướng dẫn sử dụng", use_container_width=True, key="tour_reopen"):
+        _, tc_reopen = st.columns([4.8, 1.5])
+        if tc_reopen.button("🧭 Hướng dẫn sử dụng (8 bước)", use_container_width=True, key="tour_reopen"):
             st.session_state["cz_tour_step"] = 0
             st.session_state["cz_tour_open"] = True
             st.rerun()
