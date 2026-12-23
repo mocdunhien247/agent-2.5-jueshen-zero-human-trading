@@ -78,3 +78,14 @@ Unlike unregulated retail copy-trading or high-frequency order-spamming bots res
 | **Black Swan & T+2.5 Liquidity Lockups** | Autonomous `S0–S3` regime state machine halts spot accumulation and deploys basis-adjusted `VN30F1M` short overlays. | `src/risk/hedge_engine.py`, `margin_guard.py` |
 | **Exchange Overload & Regulatory Compliance** | Zero order-spamming: high-speed read-only telemetry paired with strict order-rate throttling and `PAPER_ONLY` (`live_execution = false`) default lock. | `src/execution/smart_order_router.py` |
 | **Unbounded Capital & Intent Drift** | Enforces human notional caps, `VSD IM (17.5%–25%)` buffers, `SHA-256` intent binding tokens, and tamper-evident SQLite audit logs. | `src/safety_gate/intent_verifier.py`, `src/audit/` |
+---
+
+## 3-Step Institutional Integration & Broker Ecosystem
+
+| Step | Integration Phase | Technical Action | SLA / Guarantee |
+| :--- | :--- | :--- | :--- |
+| **Step 1** | **Define Invariant Policy** | Set hard notional caps, `VSD IM (17.5%–25%)` bounds, and regime action masks (`S0–S3`). | Cryptographic `SHA-256` Policy Hash |
+| **Step 2** | **Adversarial Stress Replay** | Validate candidate policies against `stress_limit_down_t25.csv` & `stress_basis_blowout.csv`. | Zero live capital exposure (`PAPER_ONLY`) |
+| **Step 3** | **Attach Pre-Action Gate** | Route bot proposals through `JueshenSafetySDK` or `POST /v1/verify-order` before broker dispatch. | **`6.48 µs`** Core Gate · **`0.729 ms`** E2E Audit |
+
+* **Supported Execution Adapters (`scripts/bot_firewall_demo.py`):** DNSE Lightspeed (Entrade X), SSI FastConnect, Binance USD-M Futures, and any custom Python/REST trading engine.
