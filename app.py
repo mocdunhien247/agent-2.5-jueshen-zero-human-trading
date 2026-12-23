@@ -119,7 +119,7 @@ def render_market_status_matrix_ui(rows, st_module=None, status_filter='ALL', se
         st_hook.caption(f"Hiển thị {len(filtered_rows)}/{len(rows or [])} thị trường")
     if st_hook is not None and hasattr(st_hook, "caption"):
         st_hook.caption(
-            f"LOCKED: {summary['LOCKED']} | PAPER: {summary['PAPER']} | "
+            f"SAFE_LOCK (PAPER): {summary['LOCKED']} | PAPER: {summary['PAPER']} | "
             f"LIVE: {summary['LIVE']} | STALE: {summary['STALE']}"
         )
     target = st_module
@@ -127,7 +127,7 @@ def render_market_status_matrix_ui(rows, st_module=None, status_filter='ALL', se
         target = globals().get('st')
     if target is None or not hasattr(target, 'expander'):
         return table
-    with target.expander('Ma trận trạng thái thị trường (LIVE / PAPER / LOCKED)', expanded=False):
+    with target.expander('Ma trận trạng thái thị trường (LIVE / PAPER / SAFE_LOCK)', expanded=False):
         if hasattr(target, 'dataframe'):
             try:
                 target.dataframe(table, width='stretch')
@@ -390,7 +390,7 @@ with tab_live:
             f'<div><b>{board_row.symbol}</b> · {board_row.exchange} · Phiên: <b>{active_phase}</b></div>'
             f'<div style="display:flex;gap:8px;align-items:center;">'
             f'<span class="jueshen-pill {_pill_cls}">{board_src}</span>'
-            f'<span class="jueshen-pill" style="color:#94a3b8;">LIVE_FEED={_live_env}</span>'
+            f'<span class="jueshen-pill" style="color:#94a3b8;">PAPER_ONLY (LIVE_FEED={_live_env})</span>'
             f'</div></div>',
             unsafe_allow_html=True,
         )
@@ -784,6 +784,17 @@ with tab_audit:
     st.json(records)
 
 with tab_replay:
+    from src.risk.replay_loader import load_stress_scenario as _load_stress_scenario
+    _stress_choice = st.selectbox(
+        "Kịch bản Stress Replay (Synthetic VN30/HOSE)",
+        ["stress_limit_down_t25.csv", "stress_basis_blowout.csv"],
+        key="jueshen_stress_replay_csv",
+    )
+    _stress_rows = _load_stress_scenario(_stress_choice)
+    st.caption("Synthetic stress replay — PAPER / FAIL-CLOSED (live_execution=False)")
+    if _stress_rows:
+        st.dataframe(_stress_rows, width="stretch")
+
     st.subheader("⏳ DETERMINISTIC TIME-TRAVEL & COUNTERFACTUAL SIMULATOR")
     st.caption("Bộ nhớ lịch sử bền vững SQLite WAL: Tự động ghi nhớ mọi block SHA-256 qua các lần khởi động và cho phép tua ngược mô phỏng 'What-If'.")
     hist_records = json.loads(st.session_state.engine.audit.export_json())
@@ -906,7 +917,7 @@ def filter_market_status_rows(rows, status_filter="ALL", search_query=""):
 
 
 def summarize_market_status_rows(rows, stale_threshold_sec=15.0):
-    """Tổng hợp số lượng LOCKED/PAPER/LIVE và trạng thái stale phục vụ UI."""
+    """Tổng hợp số lượng SAFE_LOCK(LOCKED)/PAPER/LIVE và trạng thái stale phục vụ UI."""
     counts = {"LOCKED": 0, "PAPER": 0, "LIVE": 0, "STALE": 0}
     if not rows:
         return counts
