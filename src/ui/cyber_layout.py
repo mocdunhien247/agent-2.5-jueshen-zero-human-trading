@@ -102,18 +102,17 @@ def _gauge_svg(label: str, sublabel: str, pct: float, color: str) -> str:
     clamped = max(0.0, min(100.0, pct))
     arc_len = 219.91
     dash_offset = arc_len * (1.0 - clamped / 100.0)
-    return f"""
-    <div class="cz-gauge-box">
-      <div class="cz-gauge-top">{label}</div>
-      <svg viewBox="0 0 180 105" class="cz-gauge-svg">
-        <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="11" stroke-linecap="round"/>
-        <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round"
-              stroke-dasharray="{arc_len:.2f}" stroke-dashoffset="{dash_offset:.2f}"/>
-        <text x="90" y="78" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="24" font-weight="700">{clamped:.1f}%</text>
-      </svg>
-      <div class="cz-gauge-sub">{sublabel}</div>
-    </div>
-    """
+    return (
+        f'<div class="cz-gauge-box notranslate" translate="no">'
+        f'<div class="cz-gauge-top">{label}</div>'
+        f'<svg viewBox="0 0 180 105" class="cz-gauge-svg">'
+        f'<path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="11" stroke-linecap="round"/>'
+        f'<path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{arc_len:.2f}" stroke-dashoffset="{dash_offset:.2f}"/>'
+        f'<text x="90" y="78" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="24" font-weight="700">{clamped:.1f}%</text>'
+        f'</svg>'
+        f'<div class="cz-gauge-sub">{sublabel}</div>'
+        f'</div>'
+    )
 
 def render_cyber_showcase(
     latency_us: float = 6.48,
@@ -348,7 +347,7 @@ def render_cyber_showcase(
     # Dải thẻ quyết định (hiển thị khi bật Replay Markers & Regime)
     if show_markers:
         st.markdown(f"""
-        <div class="cz-pills-row">
+        <div class="cz-pills-row notranslate" translate="no">
           <div class="cz-dec-pill {'alert' if (n_contracts > 0 and not is_live) else ''}">
             <div class="cz-dec-head"><span>DERIVATIVES OVERLAY</span><span>{'SHORT' if (n_contracts > 0 and not is_live) else 'STANDBY'}</span></div>
             <div class="cz-dec-val">{f'Short {n_contracts} HĐ @ {snap.future:,.1f}' if (n_contracts > 0 and not is_live) else 'Chưa kích hoạt phòng hộ'}</div>
