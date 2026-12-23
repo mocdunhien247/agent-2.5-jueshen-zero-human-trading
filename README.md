@@ -14,9 +14,18 @@
 | **Smart Order Router** | `src/execution/smart_order_router.py` | Adaptive TWAP / Iceberg slicing calibrated to L1 book depth |
 | **Live Market & Ledger** | `src/market_physics/live_feed.py`, `src/ledger/` | Multi-market L1 telemetry (Binance, US Equities & Vietnam HOSE/VN30 ±7% band, 1+ share odd-lot/even-lot split, DNSE API) |
 | **Forensic Audit Chain** | `src/audit/forensic_logger.py`, `chain_verifier.py` | Cryptographic SHA-256 hash-chained decision trace |
+| **T+2.5 Hedge & Margin Engine** | `src/risk/hedge_engine.py`, `margin_guard.py`, `replay_loader.py` | L2 Micro-Price, OFI, S0–S3 state machine, VN30F1M basis-adjusted overlay & VSD IM guard |
 | **B2B Commercial API** | `src/api/jueshen_sdk.py`, `src/api/rest_server.py` | Zero-dependency Python SDK & HTTP REST microservice |
 
 ---
+
+
+### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles)
+
+| Execution Pipeline Stage | p50 (Median) | p95 | p99 | Mean |
+| :--- | :---: | :---: | :---: | :---: |
+| **Core Gate & Hedge Decision** (`hedge_engine` + `safety_gate`) | **6.48 µs** | 9.31 µs | 11.54 µs | 7.19 µs |
+| **End-to-End + SHA-256 SQLite Audit Commit** | **0.729 ms** | 1.518 ms | 3.175 ms | 0.857 ms |
 
 ## 2. Quickstart & Commercial Integration
 
