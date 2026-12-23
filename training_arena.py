@@ -63,8 +63,8 @@ st.markdown("### 🛡️ Vòng lặp Nạp Tri Thức – Kiểm Tra – Sửa L
 from scripts.controlled_knowledge_loop import LEDGER_PATH, ingest_knowledge_and_verify
 
 hc1, hc2, hc3 = st.columns([1.5, 1.5, 2.0])
-if hc1.button("📥 Nạp tri thức tối ưu Basis", use_container_width=True):
-    ingest_knowledge_and_verify("LIVE_VN30F_BASIS_UPDATE", {"base_h": 0.01, "basis_sens": 0.15, "ofi_trigger": 20.0})
+if hc1.button("🧠 Nạp cơ sở tối ưu tri thức", use_container_width=True):
+    ingest_knowledge_and_verify("KNOWLEDGE_BASE_WARM_OPTIMIZATION", {"base_h": 0.012, "basis_sens": 0.15, "ofi_trigger": 20.0}, use_warm_start=True)
     st.rerun()
 if hc2.button("🧪 Thử tri thức lỗi (Test Tự Sửa)", use_container_width=True):
     ingest_knowledge_and_verify("ADVERSARIAL_NOISY_INPUT", {"base_h": -0.35, "basis_sens": -1.20, "ofi_trigger": -400.0})
@@ -79,7 +79,8 @@ if LEDGER_PATH.exists():
             f"<div class='notranslate' translate='no' style='padding:8px 14px;margin-bottom:6px;border-left:3px solid {badge_col};background:rgba(10,16,14,0.85);font-family:JetBrains Mono,monospace;font-size:12px;color:#e2e8f0;'>"
             f"<b style='color:{badge_col};'>[{item['status']}]</b> Nguồn: <b>{item['knowledge_source']}</b> · "
             f"Fitness: {item['baseline_fitness']:+.4f} &rarr; {item['final_fitness']:+.4f} · SHA256: <code>{item['audit_sha256'][:12]}</code><br>"
-            f"<span style='color:#94a3b8;'>↳ {item['actions'][0] if item.get('actions') else ''}</span></div>",
+            f"<span style='color:#94a3b8;'>↳ {' | '.join(item.get('actions', []))}</span>"
+            f"{('<br><span style="color:#fbbf24;">⚠️ Mã lỗi phản hồi: ' + '; '.join(item.get('error_codes', [])) + '</span>') if item.get('error_codes') else ''}</div>",
             unsafe_allow_html=True,
         )
 

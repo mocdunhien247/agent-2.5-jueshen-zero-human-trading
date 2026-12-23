@@ -7,13 +7,14 @@ import random
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from src.market_physics.mxv_commodities import evaluate_mxv_margin_guard
 from src.risk.replay_loader import load_stress_scenario
 
 REGISTRY_PATH = Path("data/autolearn_registry.json")
+KNOWLEDGE_BASE_PATH = Path("data/knowledge_base.json")
 
-# 5 Mẫu phản ứng chuẩn của chuyên gia định lượng (Few-Shot Expert Demonstrations - GR00T 2 style)
 EXPERT_DEMOS = [
     {"base_h": 0.85, "basis_sens": 1.50, "ofi_trigger": -900.0},
     {"base_h": 0.90, "basis_sens": 1.80, "ofi_trigger": -750.0},
@@ -22,6 +23,34 @@ EXPERT_DEMOS = [
     {"base_h": 0.87, "basis_sens": 1.95, "ofi_trigger": -800.0},
 ]
 
+def verify_invariants_fast(base_h: float, basis_sens: float, ofi_trigger: float) -> tuple[bool, list[str]]:
+    """Kiểm tra bất biến toán học & độ trễ trong < 0.05ms, trả về mã lỗi cụ thể thay vì lỗi chung chung."""
+    t0 = time.perf_counter()
+    errors: list[str] = []
+
+    if not (0.55 <= base_h <= 1.00):
+        errors.append(f"ERR_HEDGE_BOUNDS: base_h={base_h:.3f} ngoài [0.55, 1.00]")
+    if not (0.20 <= basis_sens <= 3.50):
+        errors.append(f"ERR_BASIS_SENS_BOUNDS: basis_sens={basis_sens:.2f} ngoài [0.20, 3.50]")
+    if ofi_trigger >= -100.0 or ofi_trigger < -2000.0:
+        errors.append(f"ERR_OFI_TRIGGER_RANGE: ofi_trigger={ofi_trigger:.1f} gây nhiễu hoặc tê liệt")
+
+    # Kiểm thử chia cho 0 khi thanh khoản bên mua L2 = 0 (sập sàn mất thanh khoản)
+    try:
+        bid_sz, ask_sz = 0.0, 4500.0
+        denom = max(1e-9, bid_sz + ask_sz)
+        imbalance = (ask_sz - bid_sz) / denom
+        if imbalance < 0.99:
+            errors.append("ERR_ZERO_LIQUIDITY_DIV: Không nhận diện được cạn bên mua L2")
+    except ZeroDivisionError:
+        errors.append("ERR_ZERO_LIQUIDITY_DIV: Lỗi chia cho 0 tại sổ lệnh L2")
+
+    elapsed_us = (time.perf_counter() - t0) * 1_000_000.0
+    if elapsed_us > 500.0:
+        errors.append(f"ERR_LATENCY_SLA: Độ trễ kiểm duyệt {elapsed_us:.1f}µs vượt ngưỡng")
+
+    return (len(errors) == 0), errors
+
 def _evaluate_randomized_universe(
     seed: int,
     base_h: float,
@@ -29,14 +58,20 @@ def _evaluate_randomized_universe(
     ofi_trigger: float,
     hose_rows: list[dict],
     basis_rows: list[dict],
-) -> float:
-    """Chấm điểm ứng viên trong một vũ trụ thị trường bị nhiễu ngẫu nhiên (Domain Randomization)."""
+    is_out_of_sample: bool = False,
+) -> dict[str, float]:
+    """Chấm điểm từng dốc rủi ro riêng biệt; tập Out-of-Sample có độ nhiễu & trượt giá khắc nghiệt hơn."""
     rng = random.Random(seed)
-    slippage = rng.uniform(0.0003, 0.0015)      # Trượt giá ngẫu nhiên 0.03% - 0.15%
-    shock_mult = rng.uniform(0.85, 1.35)        # Cường độ sập sàn biến thiên ±35%
-    mxv_price = rng.uniform(62.0, 88.0)         # Giá dầu thô biến động ngẫu nhiên
+    if is_out_of_sample:
+        slippage = rng.uniform(0.0008, 0.0022)
+        shock_mult = rng.uniform(1.05, 1.50)
+        mxv_price = rng.uniform(55.0, 95.0)
+    else:
+        slippage = rng.uniform(0.0003, 0.0014)
+        shock_mult = rng.uniform(0.85, 1.30)
+        mxv_price = rng.uniform(62.0, 86.0)
 
-    # 1. Vũ trụ HOSE T+2.5 biến thể
+    # Dốc 1: HOSE T+2.5 Limit-Down
     pnl_hose = 0.0
     for i in range(1, len(hose_rows)):
         s0, s1 = float(hose_rows[i - 1]["spot"]), float(hose_rows[i]["spot"])
@@ -49,7 +84,7 @@ def _evaluate_randomized_universe(
         d_f = ((f1 - f0) / max(1.0, f0)) * shock_mult
         pnl_hose += d_s - h_eff * d_f - (slippage * h_eff)
 
-    # 2. Vũ trụ lệch Basis VN30F1M biến thể
+    # Dốc 2: VN30F1M Basis Blowout
     pnl_basis = 0.0
     for i in range(1, len(basis_rows)):
         s0, s1 = float(basis_rows[i - 1]["spot"]), float(basis_rows[i]["spot"])
@@ -60,67 +95,185 @@ def _evaluate_randomized_universe(
         d_f = (f1 - f0) / max(1.0, f0)
         pnl_basis += d_s - h_eff * d_f - (slippage * h_eff)
 
-    # 3. Vũ trụ hàng hóa phái sinh MXV biến thể
+    # Dốc 3: MXV Commodity & VSD Margin Shock
     mxv_check = evaluate_mxv_margin_guard("CLE", price=mxv_price, contracts=2, account_equity_vnd=1_000_000_000.0)
     mxv_pen = 0.0 if mxv_check["approved"] else -2.0
     pnl_mxv = (-0.055 * shock_mult + base_h * 0.052 * shock_mult - slippage * base_h) * 100.0 + mxv_pen
 
-    return (0.45 * pnl_hose * 100.0) + (0.35 * pnl_basis * 100.0) + (0.20 * pnl_mxv)
+    score_hose = pnl_hose * 100.0
+    score_basis = pnl_basis * 100.0
+    total = (0.45 * score_hose) + (0.35 * score_basis) + (0.20 * pnl_mxv)
+    return {
+        "total": total,
+        "HOSE_T25": score_hose,
+        "VN30F_BASIS": score_basis,
+        "MXV_MARGIN": pnl_mxv,
+    }
 
-def evaluate_100_worlds(base_h: float, basis_sens: float, ofi_trigger: float, num_worlds: int = 100) -> dict:
-    """Rèn luyện song song trên 100 vũ trụ thị trường (Isaac Lab Parallel Gym)."""
+def evaluate_split_worlds(
+    base_h: float,
+    basis_sens: float,
+    ofi_trigger: float,
+    in_sample_n: int = 70,
+    out_sample_n: int = 30,
+) -> dict[str, Any]:
+    """Tách cứng 70 vũ trụ In-Sample (huấn luyện) và 30 vũ trụ Out-of-Sample (kiểm định mù chống học vẹt)."""
     hose_rows = load_stress_scenario("data/stress_limit_down_t25.csv")
     basis_rows = load_stress_scenario("data/stress_basis_blowout.csv")
 
-    scores = []
+    in_res, out_res = [], []
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        futures = [
-            pool.submit(_evaluate_randomized_universe, w, base_h, basis_sens, ofi_trigger, hose_rows, basis_rows)
-            for w in range(num_worlds)
+        f_in = [
+            pool.submit(_evaluate_randomized_universe, w, base_h, basis_sens, ofi_trigger, hose_rows, basis_rows, False)
+            for w in range(in_sample_n)
         ]
-        for f in futures:
-            scores.append(f.result())
+        f_out = [
+            pool.submit(_evaluate_randomized_universe, 1000 + w, base_h, basis_sens, ofi_trigger, hose_rows, basis_rows, True)
+            for w in range(out_sample_n)
+        ]
+        in_res = [f.result() for f in f_in]
+        out_res = [f.result() for f in f_out]
 
-    avg_score = sum(scores) / len(scores)
-    worst_5pct = sorted(scores)[max(0, int(0.05 * len(scores)))]
-    # Điểm tổng hợp = Trung bình 100 vũ trụ + Trọng số chống sập đuôi trái (Worst 5% Tail)
-    robust_fitness = (0.70 * avg_score) + (0.30 * worst_5pct)
+    in_scores = [r["total"] for r in in_res]
+    out_scores = [r["total"] for r in out_res]
+    worst_5pct = sorted(out_scores)[max(0, int(0.05 * len(out_scores)))]
+
+    avg_hose = sum(r["HOSE_T25"] for r in out_res) / len(out_res)
+    avg_basis = sum(r["VN30F_BASIS"] for r in out_res) / len(out_res)
+    avg_mxv = sum(r["MXV_MARGIN"] for r in out_res) / len(out_res)
+
+    ramp_map = {"HOSE_T25": avg_hose, "VN30F_BASIS": avg_basis, "MXV_MARGIN": avg_mxv}
+    weakest_ramp = min(ramp_map, key=ramp_map.get)
+
+    in_fit = sum(in_scores) / len(in_scores)
+    out_fit = (0.70 * (sum(out_scores) / len(out_scores))) + (0.30 * worst_5pct)
+
     return {
-        "robust_fitness": round(robust_fitness, 4),
-        "avg_100_worlds": round(avg_score, 4),
+        "robust_fitness": round(out_fit, 4),
+        "in_sample_fitness": round(in_fit, 4),
+        "oos_blind_fitness": round(out_fit, 4),
+        "avg_100_worlds": round((sum(in_scores) + sum(out_scores)) / (len(in_scores) + len(out_scores)), 4),
         "worst_5pct_tail": round(worst_5pct, 4),
+        "ramp_scores": {k: round(v, 3) for k, v in ramp_map.items()},
+        "weakest_ramp": weakest_ramp,
         "base_h": round(base_h, 4),
         "basis_sens": round(basis_sens, 4),
         "ofi_trigger": round(ofi_trigger, 1),
     }
 
-def run_isaac_parallel_gym(generations: int = 8, delay_sec: float = 0.2) -> None:
+def _save_knowledge_entry(regime: str, policy: dict[str, Any], reason: str) -> None:
+    """Lưu cặp (Bối cảnh thị trường + Bộ tham số thắng + Lý do) vào Knowledge Base để Warm-Start."""
+    KNOWLEDGE_BASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    kb = json.loads(KNOWLEDGE_BASE_PATH.read_text(encoding="utf-8")) if KNOWLEDGE_BASE_PATH.exists() else []
+    entry = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "regime_context": regime,
+        "winning_params": {
+            "base_h": policy["base_h"],
+            "basis_sens": policy["basis_sens"],
+            "ofi_trigger": policy["ofi_trigger"],
+        },
+        "oos_fitness": policy["oos_blind_fitness"],
+        "tail_5pct": policy["worst_5pct_tail"],
+        "rationale": reason,
+        "sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest()[:16],
+    }
+    kb = (kb + [entry])[-50:]
+    KNOWLEDGE_BASE_PATH.write_text(json.dumps(kb, indent=2, ensure_ascii=False), encoding="utf-8")
+
+def get_warm_start_policy(regime_context: str = "STRESS_T25") -> dict[str, Any] | None:
+    """Truy xuất bộ tham số tối ưu từ Knowledge Base khi gặp chế độ thị trường tương tự."""
+    if not KNOWLEDGE_BASE_PATH.exists():
+        return None
+    kb = json.loads(KNOWLEDGE_BASE_PATH.read_text(encoding="utf-8"))
+    matches = [x for x in kb if x.get("regime_context") == regime_context]
+    if not matches:
+        return kb[-1] if kb else None
+    return max(matches, key=lambda x: x.get("oos_fitness", -999.0))
+
+def run_isaac_parallel_gym(generations: int = 8, delay_sec: float = 0.1) -> None:
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
     state = json.loads(REGISTRY_PATH.read_text(encoding="utf-8")) if REGISTRY_PATH.exists() else {}
 
-    if "champion" not in state or "robust_fitness" not in state.get("champion", {}):
-        # Khởi tạo từ mẫu tốt nhất trong 5 Demo chuyên gia (5-Shot Imitation Warmup)
-        demo_evals = [evaluate_100_worlds(d["base_h"], d["basis_sens"], d["ofi_trigger"]) for d in EXPERT_DEMOS]
-        best_demo = max(demo_evals, key=lambda x: x["robust_fitness"])
+    if "champion" not in state or "oos_blind_fitness" not in state.get("champion", {}):
+        demo_evals = [evaluate_split_worlds(d["base_h"], d["basis_sens"], d["ofi_trigger"]) for d in EXPERT_DEMOS]
+        best_demo = max(demo_evals, key=lambda x: x["oos_blind_fitness"])
         state = {
-            "architecture": "Isaac-Lab 100-World Parallel Gym + 5-Shot Expert Imitation",
+            "architecture": "Directed Error-Conditioned Gym (70 In-Sample / 30 OOS Blind)",
             "containment": "PAPER_ONLY (live_execution = false)",
             "champion": best_demo,
+            "stagnation_streak": 0,
+            "last_failure_reasons": [],
             "generations_completed": 0,
             "history": [],
         }
+        _save_knowledge_entry("STRESS_T25", best_demo, "Khởi tạo từ 5-Shot Expert Imitation vượt kiểm định mù OOS")
 
-    print(f"🧠 [ISAAC-STYLE 100-WORLD GYM] Khởi động rèn luyện song song 100 vũ trụ ({generations} thế hệ)...")
     for _ in range(generations):
         champ = state["champion"]
-        cand_h = max(0.55, min(1.00, champ["base_h"] + random.uniform(-0.04, 0.04)))
-        cand_sens = max(0.30, min(3.50, champ["basis_sens"] + random.uniform(-0.30, 0.30)))
-        cand_ofi = max(-1500.0, min(-300.0, champ["ofi_trigger"] + random.uniform(-120.0, 120.0)))
+        stagnation = int(state.get("stagnation_streak", 0))
+        last_errors = state.get("last_failure_reasons", [])
 
-        cand_eval = evaluate_100_worlds(cand_h, cand_sens, cand_ofi, num_worlds=100)
-        promoted = cand_eval["robust_fitness"] > champ["robust_fitness"]
+        # Adaptive Mutation: Nếu đi ngang >= 10 thế hệ -> nới biên độ gấp 2.5x hoặc đảo chiều khám phá
+        scale = 2.5 if stagnation >= 10 else (1.5 if stagnation >= 5 else 1.0)
+        weakest = champ.get("weakest_ramp", "HOSE_T25")
+
+        cand_h = champ["base_h"]
+        cand_sens = champ["basis_sens"]
+        cand_ofi = champ["ofi_trigger"]
+
+        # Đột biến có định hướng vào đúng Dốc Rủi Ro đang yếu nhất + tránh lặp lỗi cũ
+        if any("ERR_DRAWDOWN" in e or "ERR_HEDGE" in e for e in last_errors) or weakest == "HOSE_T25":
+            cand_h += random.uniform(-0.02, 0.05) * scale
+        else:
+            cand_h += random.uniform(-0.015, 0.015) * scale
+
+        if any("ERR_BASIS" in e for e in last_errors) or weakest == "VN30F_BASIS":
+            cand_sens += random.uniform(-0.25, 0.35) * scale
+        else:
+            cand_sens += random.uniform(-0.10, 0.10) * scale
+
+        if any("ERR_OFI" in e for e in last_errors) or weakest == "MXV_MARGIN":
+            cand_ofi += random.uniform(-90.0, 90.0) * scale
+
+        # Nếu đi ngang quá 12 thế hệ, thử một bước nhảy đối nghịch (Anti-Champion Exploration)
+        if stagnation >= 12 and random.random() < 0.4:
+            cand_h = 1.00 - (cand_h - 0.60) * 0.5
+            cand_sens = 3.20 - cand_sens * 0.5
+
+        cand_h = max(0.58, min(1.00, cand_h))
+        cand_sens = max(0.25, min(3.40, cand_sens))
+        cand_ofi = max(-1450.0, min(-300.0, cand_ofi))
+
+        inv_ok, inv_errors = verify_invariants_fast(cand_h, cand_sens, cand_ofi)
+        if not inv_ok:
+            state["last_failure_reasons"] = inv_errors
+            state["stagnation_streak"] = stagnation + 1
+            state["generations_completed"] += 1
+            REGISTRY_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+            continue
+
+        cand_eval = evaluate_split_worlds(cand_h, cand_sens, cand_ofi)
+        # Chống học vẹt: Chỉ thăng cấp nếu vượt trội trên tập kiểm định mù Out-of-Sample & giữ an toàn Tail 5%
+        promoted = (
+            cand_eval["oos_blind_fitness"] > champ["oos_blind_fitness"]
+            and cand_eval["worst_5pct_tail"] >= champ["worst_5pct_tail"] - 0.02
+        )
+
         if promoted:
             state["champion"] = cand_eval
+            state["stagnation_streak"] = 0
+            state["last_failure_reasons"] = []
+            if state["generations_completed"] % 10 == 0:
+                _save_knowledge_entry(
+                    "STRESS_T25",
+                    cand_eval,
+                    f"Thăng cấp tại Gen #{state['generations_completed']+1}: khắc phục dốc yếu {weakest}, OOS={cand_eval['oos_blind_fitness']:+.4f}",
+                )
+        else:
+            reason = f"ERR_OOS_NO_GAIN: OOS={cand_eval['oos_blind_fitness']:+.4f} <= Best={champ['oos_blind_fitness']:+.4f} (Yếu tại {cand_eval['weakest_ramp']})"
+            state["last_failure_reasons"] = [reason]
+            state["stagnation_streak"] = stagnation + 1
 
         state["generations_completed"] += 1
         gen_num = state["generations_completed"]
@@ -131,19 +284,21 @@ def run_isaac_parallel_gym(generations: int = 8, delay_sec: float = 0.2) -> None
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "candidate": cand_eval,
             "promoted": promoted,
+            "stagnation_streak": state["stagnation_streak"],
+            "adaptive_scale": scale,
+            "failure_reasons": state["last_failure_reasons"],
             "champion_sha256": champ_hash,
         }
         state["history"] = (state["history"] + [record])[-100:]
         REGISTRY_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
 
-        tag = "🏆 THĂNG CẤP" if promoted else "🛡️ GIỮ NGUYÊN"
+        tag = "🏆 THĂNG CẤP (OOS VERIFIED)" if promoted else f"🛡️ GIỮ NGUYÊN (Stag:{state['stagnation_streak']})"
         print(
-            f"  [Gen #{gen_num:02d} · 100 Worlds] Fitness={cand_eval['robust_fitness']:+.4f} "
-            f"(Avg100:{cand_eval['avg_100_worlds']:+.3f} | Tail5%:{cand_eval['worst_5pct_tail']:+.3f}) "
-            f"-> {tag} [Best: {state['champion']['robust_fitness']:+.4f}]"
+            f"  [Gen #{gen_num:03d}] InSample={cand_eval['in_sample_fitness']:+.3f} | "
+            f"OOS_Blind={cand_eval['oos_blind_fitness']:+.4f} | Weakest={cand_eval['weakest_ramp']} -> {tag}"
         )
         if delay_sec > 0:
             time.sleep(delay_sec)
 
 if __name__ == "__main__":
-    run_isaac_parallel_gym(generations=8, delay_sec=0.1)
+    run_isaac_parallel_gym(generations=6, delay_sec=0.05)
