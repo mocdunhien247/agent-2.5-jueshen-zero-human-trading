@@ -36,6 +36,74 @@ firewall = JueshenSafetySDK(max_allowed_uq=0.35)
 
 
 # ==============================================================================
+# BỘ XÁC THỰC TỰ ĐỘNG 2 LỚP DNSE LIGHTSPEED (JWT + TRADING-TOKEN)
+# ==============================================================================
+
+def authenticate_dnse_lightspeed(
+    username: str = "",
+    password: str = "",
+    smart_otp: str = "",
+) -> dict[str, str]:
+    """
+    Đăng nhập tự động lấy DNSE_JWT_TOKEN và đổi Smart OTP lấy DNSE_TRADING_TOKEN.
+    Đọc thông tin từ tham số hoặc biến môi trường (DNSE_USERNAME, DNSE_PASSWORD, DNSE_SMART_OTP).
+    """
+    user = (username or os.environ.get("DNSE_USERNAME", "")).strip()
+    pwd = (password or os.environ.get("DNSE_PASSWORD", "")).strip()
+    otp = (smart_otp or os.environ.get("DNSE_SMART_OTP", "")).strip()
+
+    # Nếu đã có sẵn token trong môi trường thì dùng trực tiếp
+    existing_jwt = os.environ.get("DNSE_JWT_TOKEN", "").strip()
+    existing_tt = os.environ.get("DNSE_TRADING_TOKEN", "").strip()
+    if existing_jwt and existing_tt:
+        return {"jwt_token": existing_jwt, "trading_token": existing_tt, "auth_source": "ENV_TOKENS"}
+
+    if not (user and pwd):
+        return {"jwt_token": "", "trading_token": "", "auth_source": "MISSING_CREDENTIALS"}
+
+    # Bước 1: Xác thực tài khoản lấy JWT Token
+    auth_req = urllib.request.Request(
+        "https://dnse.com.vn",
+        data=json.dumps({"username": user, "password": pwd}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(auth_req, timeout=4.0) as resp:
+        auth_data = json.loads(resp.read().decode("utf-8"))
+    jwt_token = str(auth_data.get("token", "")).strip()
+    if not jwt_token:
+        raise RuntimeError("DNSE_AUTH_FAILED: Empty JWT token returned")
+
+    # Bước 2: Dùng Smart OTP 6 số để lấy Trading-Token (bắt buộc để đặt lệnh)
+    trading_token = existing_tt
+    if otp and not trading_token:
+        otp_req = urllib.request.Request(
+            "https://dnse.com.vn",
+            data=json.dumps({"otp": otp}).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {jwt_token}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(otp_req, timeout=4.0) as resp:
+            tt_data = json.loads(resp.read().decode("utf-8"))
+        trading_token = str(tt_data.get("tradingToken", "")).strip()
+
+    # Lưu tạm vào biến môi trường của tiến trình hiện tại (chỉ trong RAM)
+    os.environ["DNSE_JWT_TOKEN"] = jwt_token
+    if trading_token:
+        os.environ["DNSE_TRADING_TOKEN"] = trading_token
+
+    return {
+        "jwt_token": jwt_token,
+        "trading_token": trading_token,
+        "auth_source": "DNSE_AUTO_LOGIN",
+    }
+
+
+# ==============================================================================
 # BỘ KẾT NỐI CÁC SÀN GIAO DỊCH (CHỈ GỌI SAU KHI ĐÃ CÓ CHỨNG CHỈ INTENT-SHA256)
 # ==============================================================================
 
@@ -48,8 +116,9 @@ def dispatch_dnse_lightspeed_order(
     intent_id: str = "",
 ) -> dict[str, Any]:
     """Đấu nối đặt lệnh phái sinh / cơ sở qua DNSE Lightspeed API (Entrade X)."""
-    jwt_token = os.environ.get("DNSE_JWT_TOKEN", "").strip()
-    trading_token = os.environ.get("DNSE_TRADING_TOKEN", "").strip()
+    tokens = authenticate_dnse_lightspeed()
+    jwt_token = tokens["jwt_token"]
+    trading_token = tokens["trading_token"]
     account_no = os.environ.get("DNSE_ACCOUNT_NO", "").strip()
 
     payload = {
@@ -67,12 +136,18 @@ def dispatch_dnse_lightspeed_order(
             "broker": "DNSE_LIGHTSPEED",
             "mode": "PAPER_SIMULATED",
             "status": "DRY_RUN_READY",
-            "reason": "JUESHEN_ENABLE_LIVE!=1 or missing DNSE credentials",
+            "auth_status": tokens["auth_source"],
+            "reason": "JUESHEN_ENABLE_LIVE!=1 or missing DNSE credentials/tokens",
             "payload": payload,
         }
 
+    endpoint = (
+        "https://dnse.com.vn"
+        if "VN30F" in symbol
+        else "https://dnse.com.vn"
+    )
     req = urllib.request.Request(
-        "https://dnse.com.vn",
+        endpoint,
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {jwt_token}",
@@ -239,7 +314,7 @@ def safe_execute_bot_order(
 if __name__ == "__main__":
     print("=== 1. Kịch bản Sập sàn T+2.5 (S2): Phòng hộ Short 6 HĐ VN30F1M qua DNSE ===")
     res1 = safe_execute_bot_order("DNSE", "VN30F1M", "SHORT_VN30F", size_usd=30_000.0, uq_score=0.15, regime="S2")
-    print("   Kết quả định tuyến:", res1["broker"], "|", res1["mode"], "|", res1["status"])
+    print("   Kết quả định tuyến:", res1["broker"], "|", res1["mode"], "|", res1["status"], "| Auth:", res1.get("auth_status"))
 
     print("\n=== 2. Kịch bản Vi phạm (S2): Bot cố tình mua đuổi cổ phiếu -> Chặn đứng ===")
     safe_execute_bot_order("SSI", "FPT", "BUY", size_usd=15_000.0, uq_score=0.18, regime="S2")
