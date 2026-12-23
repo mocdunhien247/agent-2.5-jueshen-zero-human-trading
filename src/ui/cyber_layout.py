@@ -111,7 +111,7 @@ def render_cyber_showcase(
         st.session_state["cz_real_dataset"] = "data/stress_limit_down_t25.csv"
         st.session_state["cz_tick_slider"] = 5
     if b3.button("⚡ 3. Dữ liệu Thị trường Thật (Live API)", use_container_width=True):
-        st.session_state["cz_real_dataset"] = "LIVE: Binance BTCUSDT (24/7 Real-time)"
+        st.session_state["cz_real_dataset"] = "LIVE: BTCUSDT (Bitcoin 24/7 Real-time)"
 
     # Bộ điều khiển chọn dữ liệu thật từ thư mục data/
     c1, c2 = st.columns([1.2, 2.8])
@@ -119,7 +119,10 @@ def render_cyber_showcase(
         dataset = st.selectbox(
             "Nguồn dữ liệu (Live API / Stress CSV)",
             [
-                "LIVE: Binance BTCUSDT (24/7 Real-time)",
+                "LIVE: BTCUSDT (Bitcoin 24/7 Real-time)",
+                "LIVE: ETHUSDT (Ethereum 24/7 Real-time)",
+                "LIVE: SOLUSDT (Solana 24/7 Real-time)",
+                "LIVE: PAXGUSDT (Gold / Vàng 24/7 Real-time)",
                 "data/stress_limit_down_t25.csv",
                 "data/stress_basis_blowout.csv",
                 "data/sample_local_prices.csv",
@@ -130,7 +133,7 @@ def render_cyber_showcase(
         )
     feed_status = dataset
     is_live = False
-    if dataset.startswith("LIVE: Binance"):
+    if any(sym in dataset for sym in ("BTCUSDT", "ETHUSDT", "SOLUSDT", "PAXGUSDT")):
         is_live = True
         try:
             live_snap, feed_status = fetch_binance_realtime_snapshot("BTCUSDT")
@@ -179,7 +182,7 @@ def render_cyber_showcase(
     imbalance_ratio = (snap.ask_sz - snap.bid_sz) / max(1.0, snap.ask_sz + snap.bid_sz)
     p_lock_pct = max(0.0, min(99.9, (max(0.0, imbalance_ratio) * 60.0) + (snap.drawdown * 400.0)))
     h_star_pct = min(100.0, h_star * 100.0)
-    if dataset.startswith("LIVE: Binance"):
+    if any(sym in dataset for sym in ("BTCUSDT", "ETHUSDT", "SOLUSDT", "PAXGUSDT")):
         im_used_pct = min(100.0, h_star_pct * 0.20)
     else:
         im_used_pct = min(100.0, (n_contracts * snap.future * 100_000.0 * 0.175) / max(1.0, spot_value_vnd) * 100.0)
