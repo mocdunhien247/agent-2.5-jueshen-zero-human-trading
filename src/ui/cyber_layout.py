@@ -7,7 +7,11 @@ import sqlite3
 from pathlib import Path
 import streamlit as st
 
-from src.market_physics.live_board_feed import fetch_live_1s_board
+try:
+    from live_board_feed import fetch_live_1s_board
+except Exception:
+    def fetch_live_1s_board(symbol: str, allow_live: bool = True) -> dict:
+        return {}
 
 def _get_live_price_snapshot(sym: str) -> MicrostructureSnapshot:
     res = fetch_live_1s_board(sym, allow_live=True)
