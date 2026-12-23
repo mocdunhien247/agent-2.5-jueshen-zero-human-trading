@@ -157,6 +157,8 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
             }
         ]
 
+    typed_q = st.chat_input("Nhập câu hỏi của bạn (VD: bạn làm được gì)...", key="jueshen_dialog_chat_input")
+
     uploaded_chart = st.file_uploader(
         "📎 Tải ảnh biểu đồ nến cổ phiếu (PNG, JPG, WEBP)",
         type=["png", "jpg", "jpeg", "webp"],
@@ -187,10 +189,7 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
     if q3.button("⏱️ Ý nghĩa 3 đồng hồ", use_container_width=True, key="dlg_q3"):
         quick_prompt = "Ý nghĩa 3 đồng hồ đo trên màn hình là gì?"
     if q4.button("🛡️ Có mất tiền thật?", use_container_width=True, key="dlg_q4"):
-        quick_prompt = "Dùng web này có mất tiền thật không?"
-
-    typed_q = st.chat_input("Nhập câu hỏi của bạn (VD: bạn làm được gì)...", key="jueshen_dialog_chat_input")
-    active_q = quick_prompt or (typed_q.strip() if typed_q and typed_q.strip() else None)
+        quick_prompt = "Dùng web này có mất tiền thật không?"    active_q = quick_prompt or (typed_q.strip() if typed_q and typed_q.strip() else None)
     if active_q:
         st.session_state["jueshen_chat_turns"].append(
             {
