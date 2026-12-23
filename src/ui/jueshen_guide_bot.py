@@ -111,7 +111,10 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
         "Bạn có thể **tải ảnh biểu đồ nến của một mã cổ phiếu** ngay bên dưới để mình quét tự động, hoặc chọn nhanh một gợi ý nhé!"
     )
 
-@st.dialog("🧠 Trợ Lý Phân Tích & Hướng Dẫn JUESHEN_ZERO", width="small")
+def _on_close_chat_dialog() -> None:
+    st.session_state["jueshen_chat_open"] = False
+
+@st.dialog("🧠 Trợ Lý Phân Tích & Hướng Dẫn JUESHEN_ZERO", width="small", on_dismiss=_on_close_chat_dialog)
 def _open_floating_chat_dialog(ctx: dict) -> None:
     st.markdown("""
     <style>
@@ -252,4 +255,7 @@ def render_jueshen_guide_chat(ctx: dict) -> None:
 
     with st.container(key="jueshen_side_dock"):
         if st.button("🧠", help="Mở Trợ Lý Phân Tích & Hướng Dẫn JUESHEN_ZERO", key="open_brain_dock_btn"):
-            _open_floating_chat_dialog(ctx)
+            st.session_state["jueshen_chat_open"] = True
+
+    if st.session_state.get("jueshen_chat_open", False):
+        _open_floating_chat_dialog(ctx)
