@@ -514,6 +514,32 @@ def render_cyber_showcase(
         unsafe_allow_html=True,
     )
 
+
+    # Cho phép tải xuống tệp cấu hình biên rủi ro đã ký băm SHA-256 (học hỏi tính năng Export Policy của Deriv Bot)
+    import json, hashlib
+    export_policy = {
+        "system": "JUESHEN_ZERO_v5.2.0",
+        "containment_mode": "PAPER_ONLY",
+        "live_execution": False,
+        "max_notional_vnd": spot_value_vnd * 1.25,
+        "vsd_im_guard_band": [0.175, 0.250],
+        "active_regime": regime,
+        "recommended_hedge_ratio": round(h_star, 4),
+        "recommended_vn30f_contracts": int(n_contracts if not is_live else 0),
+        "intent_binding_id": intent_tok.intent_id,
+    }
+    policy_json_str = json.dumps(export_policy, indent=2, ensure_ascii=False)
+    policy_sha = hashlib.sha256(policy_json_str.encode("utf-8")).hexdigest()[:16]
+    dl_col1, dl_col2 = st.columns([3.5, 1.3])
+    dl_col1.caption(f"🔐 Policy Digest (`SHA-256`): `{policy_sha}` · Sẵn sàng nạp vào `JueshenSafetySDK` hoặc `bot_firewall_demo.py`")
+    dl_col2.download_button(
+        "⬇️ Xuất Policy JSON",
+        data=policy_json_str,
+        file_name=f"jueshen_policy_{regime.lower()}.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+
     st.markdown(
         '<div class="notranslate" translate="no" style="margin-top:24px;padding:18px 22px;border-top:1px solid rgba(16,185,129,0.22);background:rgba(4,7,6,0.9);border-radius:10px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:20px;font-family:JetBrains Mono,monospace;font-size:11.5px;color:#94a3b8;">'
         '<div><div style="color:#f8fafc;font-weight:700;margin-bottom:4px;">JUESHEN_ZERO // v5.2.0</div>'
