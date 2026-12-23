@@ -440,6 +440,57 @@ def render_cyber_showcase(
       <div class="cz-market-board">{board_rows}</div>
     </div>""", unsafe_allow_html=True)
 
+
+    # === RADAR TỰ DÒ THỊ TRƯỜNG & ĐƯA RA KHUYẾN NGHỊ TỰ ĐỘNG CHO NHÀ ĐẦU TƯ ===
+    st.markdown(
+        '<div class="notranslate" translate="no" style="background:rgba(10,16,14,0.92);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:16px 20px;margin:12px 0 20px 0;font-family:Inter,sans-serif;">'
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'
+        '<span style="font-size:15px;font-weight:800;color:#f8fafc;">📡 JUESHEN AUTO-RADAR · TỰ DÒ SÓNG &amp; KHUYẾN NGHỊ HÀNH ĐỘNG</span>'
+        '<span style="font-family:JetBrains Mono,monospace;font-size:11px;color:#10b981;background:rgba(16,185,129,0.12);padding:4px 10px;border-radius:4px;">● AUTO-SCANNING · PAPER_ONLY</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    scan_targets = [
+        ("VN30 / VN30F1M", "Chứng khoán Phái sinh VN", snap.spot, regime, h_star, n_contracts if not is_live else 0),
+    ]
+    for sym, label_vi in [("BTCUSDT", "Bitcoin (Crypto 24/7)"), ("ETHUSDT", "Ethereum (Crypto 24/7)"), ("PAXGUSDT", "Vàng Quốc tế (Gold 24/7)")]:
+        try:
+            s_live, _ = fetch_binance_realtime_snapshot(sym)
+            s_ofi = compute_ofi(s_live)
+            s_bas = compute_basis(s_live)
+            s_reg = classify_regime(s_live, s_ofi, s_bas)
+            s_h = compute_hedge_ratio(s_reg, s_bas, s_ofi, base_h=champ_info["base_h"])
+            scan_targets.append((sym, label_vi, s_live.spot, s_reg, s_h, 0))
+        except Exception:
+            scan_targets.append((sym, label_vi, 0.0, "S0", 0.0, 0))
+
+    radar_cards = '<div class="notranslate" translate="no" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;">'
+    for sym, desc_vi, px_val, r_state, r_h, r_cnt in scan_targets:
+        if r_state in ("S2", "S3"):
+            badge_bg, badge_col, verdict_txt = "rgba(244,63,94,0.14)", "#f43f5e", f"🔴 CẤM MUA · PHÒNG HỘ {r_h*100:.0f}%"
+            sub_action = f"Mở Short {r_cnt} HĐ VN30F1M bảo toàn vốn" if r_cnt > 0 else "Rút về tiền mặt / Khóa chiều mua"
+        elif r_state == "S1":
+            badge_bg, badge_col, verdict_txt = "rgba(251,191,36,0.14)", "#fbbf24", "🟡 THẬN TRỌNG · GIẢM TỶ TRỌNG"
+            sub_action = "Sổ lệnh biến động · Chỉ giải ngân nhỏ"
+        else:
+            badge_bg, badge_col, verdict_txt = "rgba(16,185,129,0.12)", "#10b981", "🟢 AN TOÀN · CÓ THỂ GIAO DỊCH"
+            sub_action = "Thanh khoản ổn định · Chưa cần phòng hộ"
+
+        px_str = f"{px_val:,.2f}" if px_val > 0 else "Đang đồng bộ..."
+        radar_cards += (
+            f'<div style="background:rgba(7,12,10,0.9);border:1px solid {badge_col}55;border-radius:10px;padding:12px 14px;">'
+            f'<div style="display:flex;justify-content:space-between;font-family:JetBrains Mono,monospace;font-size:11px;color:#94a3b8;">'
+            f'<span><b style="color:#f8fafc;">{sym}</b></span><span>{r_state}</span></div>'
+            f'<div style="font-size:11px;color:#64748b;margin:2px 0 6px 0;">{desc_vi}</div>'
+            f'<div style="font-family:JetBrains Mono,monospace;font-size:16px;font-weight:700;color:#fff;margin-bottom:6px;">{px_str}</div>'
+            f'<div style="background:{badge_bg};color:{badge_col};font-family:JetBrains Mono,monospace;font-size:11px;font-weight:700;padding:4px 8px;border-radius:5px;margin-bottom:5px;">{verdict_txt}</div>'
+            f'<div style="font-size:11.5px;color:#cbd5e1;">{sub_action}</div>'
+            f'</div>'
+        )
+    radar_cards += '</div></div>'
+    st.markdown(radar_cards, unsafe_allow_html=True)
+
     g1 = _gauge_svg("XÁC SUẤT NHỐT SÀN P(LOCK)", f"Bid/Ask: {snap.bid_sz:.0f}/{snap.ask_sz:.0f} · DD {snap.drawdown*100:.1f}%", p_lock_pct, "#f43f5e" if p_lock_pct > 50 else "#10b981")
     g2 = _gauge_svg("TỶ LỆ PHÒNG HỘ TỐI ƯU h*_t", f"Basis: {basis*100:+.2f}% (Hiệu chỉnh động)", h_star_pct, "#10b981")
     g3 = _gauge_svg(f"MARGIN GUARD (VSD IM {vsd_im_rate*100:.1f}%)", f"Phân bổ {n_contracts if not is_live else 0} HĐ VN30F1M", im_used_pct, "#fbbf24")
