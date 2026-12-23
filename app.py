@@ -21,6 +21,8 @@ from src.market_physics.board_feed import ElectronicBoardRow, PriceLevel, get_ho
 from src.market_physics.false_breakout_detector import evaluate_false_breakout
 
 st.set_page_config(page_title="JUSHEN_ZERO // INSTITUTIONAL TERMINAL", layout="wide")
+from src.ui.background import apply_jueshen_background
+apply_jueshen_background()
 
 import base64
 

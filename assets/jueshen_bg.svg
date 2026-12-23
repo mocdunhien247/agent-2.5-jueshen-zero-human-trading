@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <radialGradient id="nebula" cx="72%" cy="56%" r="52%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#059669" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#040706" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.85" fill="#34d399" fill-opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="#040706"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <rect width="1920" height="1080" fill="url(#nebula)"/>
+</svg>
