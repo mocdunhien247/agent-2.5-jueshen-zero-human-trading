@@ -1,0 +1,21 @@
+version: "3.9"
+services:
+  jueshen-firewall-api:
+    build: .
+    container_name: jueshen_pre_action_gate
+    command: python3 -m src.api.rest_server
+    ports:
+      - "8080:8080"
+    environment:
+      - JUESHEN_ENABLE_LIVE=0
+    restart: unless-stopped
+
+  jueshen-console-ui:
+    build: .
+    container_name: jueshen_cyber_console
+    command: streamlit run app.py --server.port=8502 --server.address=0.0.0.0
+    ports:
+      - "8502:8502"
+    depends_on:
+      - jueshen-firewall-api
+    restart: unless-stopped
