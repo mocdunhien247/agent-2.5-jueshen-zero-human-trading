@@ -1,17 +1,29 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
-import sqlite3
 from pathlib import Path
 import streamlit as st
+
+from src.alerts.telegram_notifier import send_investor_alert
+from src.risk.hedge_engine import (
+    MicrostructureSnapshot,
+    classify_regime,
+    compute_basis,
+    compute_hedge_ratio,
+    compute_ofi,
+    vn30f_contracts,
+)
+from src.safety_gate.intent_verifier import bind_and_verify_intent
+from src.safety_gate.owner_guard import render_owner_lock_sidebar
+from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
 
 try:
     from live_board_feed import fetch_live_1s_board
 except Exception:
     def fetch_live_1s_board(symbol: str, allow_live: bool = True) -> dict:
         return {}
+
 
 def _get_live_price_snapshot(sym: str) -> MicrostructureSnapshot:
     res = fetch_live_1s_board(sym, allow_live=True)
@@ -27,19 +39,7 @@ def _get_live_price_snapshot(sym: str) -> MicrostructureSnapshot:
         bid_sz=320.0, ask_sz=310.0, prev_bid_px=bid, prev_bid_sz=315.0,
         prev_ask_px=ask, prev_ask_sz=315.0, drawdown=0.002,
     )
-from src.risk.hedge_engine import (
-    MicrostructureSnapshot,
-    classify_regime,
-    compute_basis,
-    compute_hedge_ratio,
-    compute_micro_price,
-    compute_ofi,
-    vn30f_contracts,
-)
-from src.alerts.telegram_notifier import ALERT_LOG_PATH, send_investor_alert
-from src.safety_gate.intent_verifier import bind_and_verify_intent
-from src.safety_gate.owner_guard import render_owner_lock_sidebar
-from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
+
 
 def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
     p = Path(csv_path)
@@ -81,6 +81,7 @@ def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
         )
     return snaps
 
+
 def _load_autolearn_champion() -> dict:
     reg = Path("data/autolearn_registry.json")
     if reg.exists():
@@ -96,13 +97,14 @@ def _load_autolearn_champion() -> dict:
             pass
     return {"gen": 10, "base_h": 0.88, "fitness": 1.31}
 
+
 def _gauge_svg(title: str, subtitle: str, pct: float, color: str) -> str:
     clamped = max(0.0, min(100.0, pct))
     arc_len = 219.91
     dash_offset = arc_len * (1.0 - clamped / 100.0)
     return (
-        f'<div class="notranslate" translate="no" style="background:rgba(10,16,14,0.85);border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:16px;text-align:center;">'
-        f'<div style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">{title}</div>'
+        f'<div class="notranslate" translate="no" style="background:rgba(10,16,14,0.88);border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:16px;text-align:center;">'
+        f'<div style="font-family:Inter,sans-serif;font-size:13.5px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">{title}</div>'
         f'<svg viewBox="0 0 180 102" style="width:175px;height:100px;margin:0 auto;display:block;">'
         f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="11" stroke-linecap="round"/>'
         f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{arc_len:.2f}" stroke-dashoffset="{dash_offset:.2f}"/>'
@@ -112,41 +114,29 @@ def _gauge_svg(title: str, subtitle: str, pct: float, color: str) -> str:
         f'</div>'
     )
 
-@st.dialog("🧭 Cách Dùng JUESHEN_ZERO Trong 30 Giây", width="large")
-def _show_simple_guide():
-    st.markdown("""
-    - **Bước 1 — Xem Bảng Khuyến Nghị Tự Động ở trên cùng:** Hệ thống tự quét thị trường và báo rõ mã nào **An toàn**, mã nào **Cấm mua & Cần phòng hộ**.
-    - **Bước 2 — Bấm thử 3 nút kịch bản bên dưới:**
-      - **`🟢 Thị trường Bình thường`:** Xem lúc thị trường êm đềm (không tốn phí phòng hộ).
-      - **`🔴 Giả lập Sập sàn T+2.5`:** Xem AI tự động khóa chiều mua và mở hợp đồng phái sinh cứu tài khoản.
-      - **`⚡ Dữ liệu Thật 24/7`:** Xem giá thật của Bitcoin, Ethereum, Vàng cập nhật liên tục.
-    - **Bước 3 — Hoàn toàn an toàn (`PAPER_ONLY`):** Hệ thống khóa cứng lệnh tiền thật, bạn thoải mái bấm thử nghiệm mọi nút mà không bao giờ mất tiền.
-    """)
-    if st.button("Đã hiểu · Đóng hướng dẫn", type="primary", use_container_width=True):
-        st.rerun()
 
 def render_cyber_showcase(
     latency_us: float = 6.48,
     audit_blocks: int = 942,
     spot_value_vnd: float = 1_000_000_000.0,
 ):
-    st.markdown(f"""
+    st.markdown("""
     <style>
       @import url('https://googleapis.com');
-      header[data-testid="stHeader"] {{ background: transparent !important; }}
-      .block-container {{ padding-top: 2.2rem !important; max-width: 1260px !important; }}
-      button[kind="primary"] {{
+      header[data-testid="stHeader"] { background: transparent !important; }
+      .block-container { padding-top: 2.0rem !important; max-width: 1240px !important; }
+      button[kind="primary"] {
         background-color: #10b981 !important;
         border-color: #10b981 !important;
         color: #040706 !important;
         font-weight: 800 !important;
-      }}
-      .top-bar {{
+      }
+      .top-bar {
         display: flex; justify-content: space-between; align-items: center;
         padding: 14px 20px; border: 1px solid rgba(16, 185, 129, 0.3);
-        background: rgba(5, 10, 8, 0.94); border-radius: 10px; margin-bottom: 16px;
+        background: rgba(5, 10, 8, 0.95); border-radius: 10px; margin-bottom: 16px;
         font-family: 'Inter', sans-serif;
-      }}
+      }
     </style>
     <div class="top-bar notranslate" translate="no">
       <div>
@@ -160,7 +150,8 @@ def render_cyber_showcase(
     """, unsafe_allow_html=True)
 
     is_admin = render_owner_lock_sidebar()
-    # Hàng 3 nút kịch bản đối xứng hoàn hảo (hướng dẫn đã có nút nổi 🧠 bên phải)
+
+    # 3 nút kịch bản đối xứng hoàn hảo
     b1, b2, b3 = st.columns(3)
     if b1.button("🟢 Thị trường Bình thường", use_container_width=True):
         st.session_state["cz_real_dataset"] = "NORMAL_S0"
@@ -188,8 +179,7 @@ def render_cyber_showcase(
         ]
         tick_idx = 0
     elif is_live:
-        live_snap, _ = (_get_live_price_snapshot("BTCUSDT"), "LIVE")
-        snaps = [live_snap]
+        snaps = [_get_live_price_snapshot("BTCUSDT")]
         tick_idx = 0
     else:
         snaps = _load_real_snapshots(dataset)
@@ -203,24 +193,21 @@ def render_cyber_showcase(
     h_star = compute_hedge_ratio(regime, basis, ofi, base_h=champ_info["base_h"])
     _, n_contracts = vn30f_contracts(spot_value_vnd, h_star, snap.future)
 
-    # PHẦN 1: BẢNG KHUYẾN NGHỊ TỰ ĐỘNG CHO NHÀ ĐẦU TƯ (DỄ ĐỌC NHẤT)
-    st.markdown("### 📡 1. Kết Quả Jueshen Tự Dò & Khuyến Nghị Hành Động Ngay Lúc Này")
+    # PHẦN 1: BẢNG KHUYẾN NGHỊ TỰ ĐỘNG CHO NHÀ ĐẦU TƯ
+    st.markdown('<h3 class="notranslate" translate="no">📡 1. Kết Quả Jueshen Tự Dò &amp; Khuyến Nghị Hành Động Ngay Lúc Này</h3>', unsafe_allow_html=True)
 
     scan_items = [
         ("VN30 / VN30F1M", "Chứng khoán Việt Nam", snap.spot, regime, h_star, n_contracts if not is_live else 0),
     ]
     for sym, name_vi in [("BTCUSDT", "Bitcoin (24/7)"), ("ETHUSDT", "Ethereum (24/7)"), ("PAXGUSDT", "Vàng Thế Giới (24/7)")]:
-        try:
-            s_l, _ = (_get_live_price_snapshot(sym), "LIVE")
-            s_o = compute_ofi(s_l)
-            s_b = compute_basis(s_l)
-            s_r = classify_regime(s_l, s_o, s_b)
-            s_h = compute_hedge_ratio(s_r, s_b, s_o, base_h=champ_info["base_h"])
-            scan_items.append((sym, name_vi, s_l.spot, s_r, s_h, 0))
-        except Exception:
-            scan_items.append((sym, name_vi, 0.0, "S0", 0.0, 0))
+        s_l = _get_live_price_snapshot(sym)
+        s_o = compute_ofi(s_l)
+        s_b = compute_basis(s_l)
+        s_r = classify_regime(s_l, s_o, s_b)
+        s_h = compute_hedge_ratio(s_r, s_b, s_o, base_h=champ_info["base_h"])
+        scan_items.append((sym, name_vi, s_l.spot, s_r, s_h, 0))
 
-    cards_html = '<div class="notranslate" translate="no" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;">'
+    cards_html = '<div class="notranslate" translate="no" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;">'
     for sym, name_vi, px, st_code, h_val, cnt in scan_items:
         if st_code in ("S2", "S3"):
             col, bg = "#f43f5e", "rgba(244,63,94,0.14)"
@@ -235,11 +222,10 @@ def render_cyber_showcase(
             title_rec = "🟢 AN TOÀN · CÓ THỂ MUA"
             advice = "Dòng tiền ổn định · Không cần phòng hộ"
 
-        px_txt = f"{px:,.2f}" if px > 0 else "Đang tải..."
         cards_html += (
-            f'<div style="background:rgba(10,16,14,0.9);border:1px solid {col}66;border-radius:12px;padding:14px 16px;">'
+            f'<div style="background:rgba(10,16,14,0.92);border:1px solid {col}66;border-radius:12px;padding:14px 16px;">'
             f'<div style="font-size:12px;color:#94a3b8;font-family:Inter,sans-serif;">{name_vi}</div>'
-            f'<div style="font-size:17px;font-weight:800;color:#ffffff;font-family:JetBrains Mono,monospace;margin:2px 0 8px 0;">{sym} · {px_txt}</div>'
+            f'<div style="font-size:17px;font-weight:800;color:#ffffff;font-family:JetBrains Mono,monospace;margin:2px 0 8px 0;">{sym} · {px:,.2f}</div>'
             f'<div style="background:{bg};color:{col};font-weight:800;font-size:12px;padding:5px 8px;border-radius:6px;margin-bottom:6px;font-family:Inter,sans-serif;">{title_rec}</div>'
             f'<div style="font-size:12.5px;color:#e2e8f0;font-family:Inter,sans-serif;">👉 {advice}</div>'
             f'</div>'
@@ -247,8 +233,8 @@ def render_cyber_showcase(
     cards_html += '</div>'
     st.markdown(cards_html, unsafe_allow_html=True)
 
-    # PHẦN 2: KẾT LUẬN HÀNH ĐỘNG CỦA AI & 3 ĐỒNG HỒ RỦI RO ĐƠN GIẢN
-    st.markdown("### 🛡️ 2. Mức Độ Rủi Ro & Hành Động Bảo Vệ Danh Mục (Quy mô 1 Tỷ VND)")
+    # PHẦN 2: KẾT LUẬN HÀNH ĐỘNG & 3 ĐỒNG HỒ ĐO
+    st.markdown('<h3 class="notranslate" translate="no">🛡️ 2. Mức Độ Rủi Ro &amp; Hành Động Bảo Vệ Danh Mục (Quy mô 1 Tỷ VND)</h3>', unsafe_allow_html=True)
 
     imbalance_ratio = (snap.ask_sz - snap.bid_sz) / max(1.0, snap.ask_sz + snap.bid_sz)
     p_lock_pct = max(0.0, min(99.0, (max(0.0, imbalance_ratio) * 60.0) + (snap.drawdown * 400.0)))
@@ -256,7 +242,6 @@ def render_cyber_showcase(
     vsd_im_rate = 0.175 if regime in ("S0", "S1") else (0.215 if regime == "S2" else 0.250)
     im_used_pct = min(100.0, (n_contracts * snap.future * 100_000.0 * vsd_im_rate) / max(1.0, spot_value_vnd) * 100.0) if not is_live else 12.0
 
-    # Hộp tóm tắt hành động bằng 1 câu tiếng Việt rõ ràng
     if regime in ("S2", "S3") and not is_live:
         st.error(f"🚨 **CẢNH BÁO SẬP SÀN ({regime}):** Thị trường đang mất thanh khoản. Jueshen tự động **KHÓA CHIỀU MUA MỚI** và đề xuất **Bán khống (Short) {n_contracts} hợp đồng VN30F1M** để bảo vệ danh mục.")
     elif regime == "S1":
@@ -267,32 +252,37 @@ def render_cyber_showcase(
     g1 = _gauge_svg("Nguy cơ Kẹt sàn (Mất thanh khoản)", "Trên 50% là cấm mua mới", p_lock_pct, "#f43f5e" if p_lock_pct > 50 else "#10b981")
     g2 = _gauge_svg("Tỷ lệ Phòng hộ Đề xuất", f"Tự động mở {n_contracts if not is_live else 0} HĐ phái sinh", h_star_pct, "#10b981")
     g3 = _gauge_svg("Mức Dùng Tiền Ký Quỹ An Toàn", f"Giới hạn an toàn VSD ({vsd_im_rate*100:.1f}%)", im_used_pct, "#fbbf24")
-    st.markdown(f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0 22px 0;">{g1}{g2}{g3}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0 20px 0;">{g1}{g2}{g3}</div>', unsafe_allow_html=True)
 
+    # NÚT TRỢ LÝ HƯỚNG DẪN & PHÂN TÍCH BIỂU ĐỒ NẾN (GHIM CẠNH PHẢI)
+    render_jueshen_guide_chat(
+        {
+            "regime": regime,
+            "n_contracts": n_contracts if not is_live else 0,
+            "p_lock_pct": p_lock_pct,
+            "h_star_pct": h_star_pct,
+            "spot_px": snap.spot,
+        }
+    )
 
-
-
-    render_jueshen_guide_chat({"regime": regime, "n_contracts": n_contracts if not is_live else 0, "p_lock_pct": p_lock_pct, "h_star_pct": h_star_pct, "spot_px": snap.spot})
-
-    # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN
+    # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN (1 EXPANDER DUY NHẤT)
     with st.expander("⚙️ Xem Chi Tiết Kỹ Thuật, Cảnh Báo Telegram & Xuất File Cho Bot", expanded=False):
-    # Hộp kết nối thực tế: Gửi cảnh báo trực tiếp về điện thoại nhà đầu tư
-    ac1, ac2 = st.columns([1.6, 2.4])
-    if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", disabled=not is_admin, use_container_width=True):
-        v_str = "🔴 CẤM MUA · PHÒNG HỘ" if regime in ("S2", "S3") else ("🟡 THẬN TRỌNG" if regime == "S1" else "🟢 AN TOÀN")
-        adv_str = f"Khóa mua mới & Short {n_contracts} HĐ VN30F1M" if (regime in ("S2", "S3") and not is_live) else "Theo dõi thanh khoản ổn định"
-        res_al = send_investor_alert(
-            symbol="VN30 / VN30F1M" if not is_live else "BTCUSDT (Live)",
-            regime=regime,
-            verdict=v_str,
-            action_advice=adv_str,
-            spot_price=snap.spot,
-            hedge_contracts=n_contracts if (regime in ("S2", "S3") and not is_live) else 0,
-        )
-        st.toast(f"Đã xử lý cảnh báo: {res_al['delivery']}")
-    ac2.caption("Kết nối thực tế: Đặt biến `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` để nhận tin nhắn cảnh báo ngay trên điện thoại.")
-
         st.markdown(f"**Trạng thái tự học AI:** Đã rèn luyện qua **Gen #{champ_info['gen']}** (100 vũ trụ biến thể) · Tốc độ kiểm duyệt: **`{latency_us:.2f} µs`** · Sổ cái bảo mật: **`{audit_blocks} khối SHA-256`**.")
+
+        ac1, ac2 = st.columns([1.8, 2.2])
+        if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", disabled=not is_admin, use_container_width=True):
+            v_str = "🔴 CẤM MUA · PHÒNG HỘ" if regime in ("S2", "S3") else ("🟡 THẬN TRỌNG" if regime == "S1" else "🟢 AN TOÀN")
+            adv_str = f"Khóa mua mới & Short {n_contracts} HĐ VN30F1M" if (regime in ("S2", "S3") and not is_live) else "Theo dõi thanh khoản ổn định"
+            res_al = send_investor_alert(
+                symbol="VN30 / VN30F1M" if not is_live else "BTCUSDT (Live)",
+                regime=regime,
+                verdict=v_str,
+                action_advice=adv_str,
+                spot_price=snap.spot,
+                hedge_contracts=n_contracts if (regime in ("S2", "S3") and not is_live) else 0,
+            )
+            st.toast(f"Đã xử lý cảnh báo: {res_al['delivery']}")
+        ac2.caption("Chỉ Chủ sở hữu đã mở khóa mới có thể bắn tin nhắn cảnh báo thật qua Telegram.")
 
         st.markdown("""
         | Kịch bản Kiểm thử (Danh mục 1 Tỷ VND) | Nếu KHÔNG có Jueshen | Khi CÓ Jueshen Phòng hộ | Tiền giữ lại được |
@@ -309,7 +299,7 @@ def render_cyber_showcase(
         }
         intent_tok = bind_and_verify_intent(human_policy, "SHORT_VN30F" if n_contracts > 0 else "BUY", 500_000_000.0, regime)
         export_policy = {
-            "system": "JUESHEN_ZERO_v5.6.0",
+            "system": "JUESHEN_ZERO_v6.0.0",
             "containment_mode": "PAPER_ONLY",
             "live_execution": False,
             "recommended_hedge_ratio": round(h_star, 4),
