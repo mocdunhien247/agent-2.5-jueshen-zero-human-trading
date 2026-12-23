@@ -27,3 +27,27 @@ Autonomous trading agents fail primarily from unbounded policy execution during 
 - **Core Risk & Hedge Decision (`src/risk/hedge_engine.py` + `safety_gate`):** `p50 = 6.48 µs` | `p95 = 9.31 µs` | `p99 = 11.54 µs` (`N = 2,000` cycles).
 - **End-to-End + SHA-256 SQLite Forensic Commit:** `p50 = 0.729 ms` | `p95 = 1.518 ms` | `p99 = 3.175 ms`.
 - **VN30F1M Dynamic Overlay & VSD IM Guard (`src/risk/margin_guard.py`):** Automatically computes Level-2 `Micro-Price`, `Order Flow Imbalance (OFI)`, classifies `S0–S3` regimes, and enforces VSD Initial Margin buffers under `PAPER_ONLY` (`live_execution = false`) safety containment.
+
+---
+
+## Pre-Action Containment Architecture & Institutional Risk Trade-Offs
+
+> **Core Thesis:** *"Autonomous models are granted the autonomy to propose alpha, never the authority to unlock risk. Every execution intent must survive a deterministic, fail-closed invariant gate before touching an order router."*
+
+### 1. Defense-in-Depth: Four-Layer Pre-Action Containment
+
+1. **Deterministic Pre-Trade Invariant Gate (`src/safety_gate/`, `src/risk/hedge_engine.py`):**
+   Enforces strict architectural decoupling between the probabilistic *Alpha Policy* (proposal generation) and the deterministic *Safety Guard* (invariant verification). Any signal exhibiting feed degradation (`EMPTY_OR_INVALID_FEED`), extreme spot–futures basis dislocation, or `VSD Initial Margin (17%–25%)` breaches is terminated at the microsecond boundary (`p50 = 6.48 µs`) prior to execution intent instantiation.
+2. **Cryptographic Action Masking & Capability Lock (`PAPER_ONLY`):**
+   Eliminates execution-layer blast radius via hard-coded capability stripping: `live_execution = false` is enforced at the kernel level, live broker routing credentials are excluded from the runtime memory space, and risk invariant thresholds are immutable during active sessions.
+3. **Dynamic Regime Envelope & Budget Cap (`S0–S3` State Machine):**
+   Bounds tail exposure through state-dependent capital envelopes—enforcing hard notional ceilings, order-frequency throttles, maximum drawdown circuit breakers, and autonomous `SAFE_LOCK` transitions across normal (`S0`), warning (`S1`), active derivative overlay (`S2`), and failsafe containment (`S3`) regimes.
+4. **Adversarial Stress-First Validation (`scripts/evolve_real.py`, `data/stress_*.csv`):**
+   Inverts standard backtest-driven promotion by subjecting candidate policies to synthetic and historical liquidity-shock regimes—specifically `T+2.5` limit-down lockups (`stress_limit_down_t25.csv`) and severe futures basis blowouts (`stress_basis_blowout.csv`). Failures are filtered inside the simulation sandbox rather than discovered on live order books.
+
+### 2. Quantitative Trade-Offs: Managing the Cost of Over-Containment
+
+* **Alpha Decay & Execution Opportunity Cost:**
+  During transient `T+2.5` liquidity vacuums or microstructure noise, conservative invariant bounds inevitably trigger `BLOCKED_PRE_ACTION` vetoes on valid mean-reversion or breakout entries—trading marginal upside capture for strict left-tail truncation.
+* **Mitigating the "Illusion of Safety" (Protection vs. Paralysis):**
+  Static rule-based firewalls without cryptographic observability risk masking system paralysis as safety. JUESHEN_ZERO resolves this blind spot through **Tamper-Evident SHA-256 SQLite Forensic Logging** (`p50 = 0.729 ms` E2E) paired with **Counterfactual Replay** (`approved_usd` vs. `blocked_usd`), providing verifiable proof that the containment gate actively isolates toxic tail risk while preserving capital efficiency.
