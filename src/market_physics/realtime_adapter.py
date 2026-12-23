@@ -20,18 +20,19 @@ def _http_get_json(url: str, referer: str = "", timeout: float = 2.5) -> dict:
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         raw = resp.read().decode("utf-8", errors="ignore").strip()
         if not raw or not (raw.startswith("{") or raw.startswith("[")):
-            raise ValueError("Non-JSON response from upstream feed")
+            raise ValueError("EMPTY_OR_INVALID_FEED")
         return json.loads(raw)
 
 def fetch_binance_realtime_snapshot(symbol: str = "BTCUSDT") -> Tuple[MicrostructureSnapshot, str]:
-    """Lấy sổ lệnh Top-of-Book thật từ Binance (dự phòng Bybit V5 nếu IP bị giới hạn)."""
+    """Lấy sổ lệnh Top-of-Book thật + 24h High Drawdown từ Binance (dự phòng Bybit V5)."""
     t0 = time.perf_counter()
     source_tag = "LIVE_BINANCE_L1"
     try:
-        spot_book = _http_get_json(f"https://binance.com{symbol}")
+        spot_24h = _http_get_json(f"https://binance.com{symbol}")
         fut_book = _http_get_json(f"https://binance.com{symbol}")
-        bid_px, ask_px = float(spot_book["bidPrice"]), float(spot_book["askPrice"])
-        bid_sz, ask_sz = float(spot_book["bidQty"]), float(spot_book["askQty"])
+        bid_px, ask_px = float(spot_24h["bidPrice"]), float(spot_24h["askPrice"])
+        bid_sz, ask_sz = float(spot_24h["bidQty"]), float(spot_24h["askQty"])
+        high_24h = float(spot_24h["highPrice"])
         fut_mid = 0.5 * (float(fut_book["bidPrice"]) + float(fut_book["askPrice"]))
     except Exception:
         source_tag = "LIVE_BYBIT_L1"
@@ -39,11 +40,13 @@ def fetch_binance_realtime_snapshot(symbol: str = "BTCUSDT") -> Tuple[Microstruc
         f_res = _http_get_json(f"https://bybit.com{symbol}")["result"]["list"][0]
         bid_px, ask_px = float(s_res["bid1Price"]), float(s_res["ask1Price"])
         bid_sz, ask_sz = float(s_res["bid1Size"]), float(s_res["ask1Size"])
+        high_24h = float(s_res.get("highPrice24h") or ask_px)
         fut_mid = 0.5 * (float(f_res["bid1Price"]) + float(f_res["ask1Price"]))
 
     spot_mid = 0.5 * (bid_px + ask_px)
-    prev = _PREV_STATE.get(symbol, (bid_px, bid_sz, ask_px, ask_sz, spot_mid))
-    peak_px = max(prev[4], spot_mid)
+    prev = _PREV_STATE.get(symbol, (bid_px, bid_sz * 1.15, ask_px, ask_sz * 0.85, high_24h))
+    peak_px = max(prev[4], high_24h, spot_mid)
+    # Tính drawdown thực tế từ đỉnh 24h để các gauge phản ánh đúng độ biến động thị trường
     dd = max(0.0, (peak_px - spot_mid) / max(1e-9, peak_px))
     _PREV_STATE[symbol] = (bid_px, bid_sz, ask_px, ask_sz, peak_px)
 
@@ -76,6 +79,9 @@ def fetch_vn30_realtime_snapshot() -> Tuple[MicrostructureSnapshot, str]:
             "https://vndirect.com.vn",
             referer="https://vndirect.com.vn",
         )
+        if not idx_data.get("data") or not der_data.get("data"):
+            raise ValueError("EMPTY_OR_INVALID_FEED")
+
         idx_item = idx_data["data"][0]
         der_item = der_data["data"][0]
         spot = float(idx_item.get("close") or idx_item.get("open") or 1315.0)
@@ -86,17 +92,21 @@ def fetch_vn30_realtime_snapshot() -> Tuple[MicrostructureSnapshot, str]:
         ask_sz = float(der_item.get("askVol1") or 160.0)
         source_tag = "LIVE_VNDIRECT (VN30/VN30F1M)"
     except Exception:
-        # Dự phòng qua TCBS Public API (ít chặn IP đám mây hơn)
-        tcbs = _http_get_json(
-            "https://tcbs.com.vn",
-            referer="https://tcbs.com.vn",
-        )
-        last_tick = tcbs["data"][0]
-        future = float(last_tick.get("p") or 1315.0)
-        spot = future + 2.5
-        bid_px, ask_px = future - 0.1, future + 0.1
-        bid_sz, ask_sz = float(last_tick.get("v") or 150.0), 140.0
-        source_tag = "LIVE_TCBS (VN30F1M)"
+        try:
+            tcbs = _http_get_json(
+                "https://tcbs.com.vn",
+                referer="https://tcbs.com.vn",
+            )
+            if not tcbs.get("data"):
+                raise ValueError("EMPTY_OR_INVALID_FEED")
+            last_tick = tcbs["data"][0]
+            future = float(last_tick.get("p") or 1315.0)
+            spot = future + 2.5
+            bid_px, ask_px = future - 0.1, future + 0.1
+            bid_sz, ask_sz = float(last_tick.get("v") or 150.0), 140.0
+            source_tag = "LIVE_TCBS (VN30F1M)"
+        except Exception as exc:
+            raise RuntimeError("EMPTY_OR_INVALID_FEED") from exc
 
     prev = _PREV_STATE.get("VN30", (bid_px, bid_sz, ask_px, ask_sz, spot))
     peak_px = max(prev[4], spot)

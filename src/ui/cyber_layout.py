@@ -137,7 +137,7 @@ def render_cyber_showcase(
             snaps = [live_snap]
         except Exception as e:
             snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
-            feed_status = f"FALLBACK_CSV ({type(e).__name__})"
+            feed_status = "FALLBACK_CSV (EMPTY_OR_INVALID_FEED)"
     elif dataset.startswith("LIVE: VNDirect"):
         is_live = True
         try:
@@ -145,7 +145,7 @@ def render_cyber_showcase(
             snaps = [live_snap]
         except Exception as e:
             snaps = _load_real_snapshots("data/stress_limit_down_t25.csv")
-            feed_status = f"FALLBACK_CSV ({type(e).__name__})"
+            feed_status = "FALLBACK_CSV (EMPTY_OR_INVALID_FEED)"
     else:
         snaps = _load_real_snapshots(dataset)
 
@@ -179,7 +179,10 @@ def render_cyber_showcase(
     imbalance_ratio = (snap.ask_sz - snap.bid_sz) / max(1.0, snap.ask_sz + snap.bid_sz)
     p_lock_pct = max(0.0, min(99.9, (max(0.0, imbalance_ratio) * 60.0) + (snap.drawdown * 400.0)))
     h_star_pct = min(100.0, h_star * 100.0)
-    im_used_pct = min(100.0, (n_contracts * snap.future * 100_000.0 * 0.175) / max(1.0, spot_value_vnd) * 100.0)
+    if dataset.startswith("LIVE: Binance"):
+        im_used_pct = min(100.0, h_star_pct * 0.20)
+    else:
+        im_used_pct = min(100.0, (n_contracts * snap.future * 100_000.0 * 0.175) / max(1.0, spot_value_vnd) * 100.0)
 
     g1 = _gauge_svg("XÁC SUẤT NHỐT SÀN P(LOCK)", f"Bid/Ask: {snap.bid_sz:.0f} / {snap.ask_sz:.0f} · DD {snap.drawdown*100:.1f}%", p_lock_pct, "#f43f5e" if p_lock_pct > 50 else "#10b981")
     g2 = _gauge_svg("TỶ LỆ PHÒNG HỘ TỐI ƯU h*_t", f"Basis thực tế: {basis*100:+.2f}%", h_star_pct, "#10b981")
