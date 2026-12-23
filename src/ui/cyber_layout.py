@@ -39,6 +39,7 @@ from src.risk.hedge_engine import (
 from src.alerts.telegram_notifier import ALERT_LOG_PATH, send_investor_alert
 from src.safety_gate.intent_verifier import bind_and_verify_intent
 from src.safety_gate.owner_guard import render_owner_lock_sidebar
+from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
 
 def _load_real_snapshots(csv_path: str) -> list[MicrostructureSnapshot]:
     p = Path(csv_path)
@@ -286,6 +287,9 @@ def render_cyber_showcase(
         )
         st.toast(f"Đã xử lý cảnh báo: {res_al['delivery']}")
     ac2.caption("Kết nối thực tế: Đặt biến `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` để nhận tin nhắn cảnh báo ngay trên điện thoại.")
+
+
+    render_jueshen_guide_chat({"regime": regime, "n_contracts": n_contracts if not is_live else 0, "p_lock_pct": p_lock_pct, "h_star_pct": h_star_pct, "spot_px": snap.spot})
 
     # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN (DÀNH CHO LẬP TRÌNH VIÊN & HỘI ĐỒNG THẨM ĐỊNH)
     with st.expander("⚙️ Xem Chi Tiết Kỹ Thuật, So Sánh Lãi/Lỗ & Xuất File Cho Bot (Dành cho Chuyên gia)", expanded=False):
