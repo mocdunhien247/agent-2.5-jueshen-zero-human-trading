@@ -1,3 +1,5 @@
+> **"Thay vì nghi ngờ quyết định của AI sau khi phát lệnh — hãy khóa chết khả năng sai lầm của nó ngay từ trước khi hành động."**
+
 # INVESTMENT MEMO: AGENT -2.5 // JUSHEN_ZERO HUMAN TRADING (v4.0)
 **Category:** Institutional AI Safety Middleware & Autonomous Execution Infrastructure  
 **Verified SLA:** `< 1.0 ms` Deterministic Pre-Trade Firewall (`~16 µs` measured p50)

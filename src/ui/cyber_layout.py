@@ -120,7 +120,7 @@ def _show_centered_guide_dialog():
     steps = [
         (
             "Trang 1/5 · Tổng quan & Nguyên tắc An toàn (PAPER_ONLY)",
-            "JUESHEN_ZERO là Hệ điều hành Quản trị Rủi ro Tự động giúp bảo vệ danh mục trước bẫy kẹt vốn thanh toán T+2.5 và giảm sàn mất thanh khoản. Toàn bộ hệ thống hoạt động dưới khóa an toàn PAPER_ONLY (live_execution = false), tuyệt đối không phát lệnh thật ra thị trường.",
+            "Triết lý cốt lõi: “Thay vì nghi ngờ quyết định của AI sau khi phát lệnh — hãy khóa chết khả năng sai lầm của nó ngay từ trước khi hành động.” JUESHEN_ZERO dùng tường lửa toán học tất định (6.48 µs) để triệt tiêu mọi đề xuất rủi ro trước khi chạm tới sổ lệnh. Toàn bộ hệ thống hoạt động dưới khóa an toàn PAPER_ONLY (live_execution = false), tuyệt đối không phát lệnh thật ra thị trường.",
             "💡 Mẹo: Bạn có thể bấm 'Bỏ qua' bất cứ lúc nào để đóng hướng dẫn và thao tác ngay trên bảng điều khiển.",
         ),
         (
@@ -369,7 +369,7 @@ def render_cyber_showcase(
     st.markdown(f"""<div class="cz-hero-split">
       <div class="cz-hero">
         <h1 translate="no" class="notranslate">JUESHEN // <em translate="no" class="notranslate">ZERO-HUMAN TRADING</em></h1>
-        <p>Deterministic Risk Governance OS: phát hiện cạn thanh khoản sổ lệnh L2 và phòng hộ phái sinh tự động cho ma sát thanh toán T+2.5.</p>
+        <p style="color:#e2e8f0;font-weight:600;border-left:3px solid #10b981;padding-left:14px;">“Thay vì nghi ngờ quyết định của AI sau khi phát lệnh — hãy khóa chết khả năng sai lầm của nó ngay từ trước khi hành động.”</p><p>Deterministic Pre-Action Containment OS: phát hiện cạn thanh khoản sổ lệnh L2 và phòng hộ phái sinh tự động cho ma sát thanh toán T+2.5.</p>
         <div class="cz-mini-stats">
           <div><div class="cz-stat-num">{latency_us:.2f} µs</div><div class="cz-stat-lbl">Core Gate Latency</div></div>
           <div><div class="cz-stat-num">{regime}</div><div class="cz-stat-lbl">Regime State</div></div>
