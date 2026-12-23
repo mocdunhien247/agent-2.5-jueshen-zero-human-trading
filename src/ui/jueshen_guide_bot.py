@@ -201,17 +201,27 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         )
         st.session_state["jueshen_chat_turns"] = st.session_state["jueshen_chat_turns"][-6:]
 
-    # Hiển thị cặp Hỏi -> Đáp mới nhất ngay trên đầu khung chat để thấy ngay lập tức
-    chat_box = st.container(height=260, border=True)
-    with chat_box:
-        for turn in reversed(st.session_state["jueshen_chat_turns"]):
-            if turn.get("q"):
-                with st.chat_message("user", avatar="👤"):
-                    if turn.get("img"):
-                        st.image(turn["img"], width=200)
-                    st.markdown(turn["q"])
-            with st.chat_message("assistant", avatar="🧠"):
-                st.markdown(turn["a"])
+    # Hiển thị hội thoại bằng khối HTML notranslate cố định -> không bao giờ dính lỗi removeChild khi bật Google Dịch
+    turns_html = []
+    for turn in reversed(st.session_state["jueshen_chat_turns"]):
+        if turn.get("q"):
+            q_safe = str(turn["q"]).replace("<", "&lt;").replace(">", "&gt;")
+            turns_html.append(
+                f'<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;color:#f8fafc;">'
+                f'<b>👤 Bạn:</b> {q_safe}</div>'
+            )
+        if turn.get("img"):
+            st.image(turn["img"], width=210)
+        a_html = str(turn["a"]).replace("\n", "<br>")
+        turns_html.append(
+            f'<div style="background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.28);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.5;color:#e2e8f0;">'
+            f'<b>🧠 Jueshen:</b><br>{a_html}</div>'
+        )
+
+    st.markdown(
+        f'<div class="notranslate" translate="no" style="max-height:260px;overflow-y:auto;padding-right:4px;">{"".join(turns_html)}</div>',
+        unsafe_allow_html=True,
+    )
 
 def render_jueshen_guide_chat(ctx: dict) -> None:
     st.markdown("""
