@@ -102,6 +102,70 @@ def render_cyber_showcase(
     </div>
     """, unsafe_allow_html=True)
 
+    # === INTERACTIVE ONBOARDING TOUR (OKX-STYLE STEP-BY-STEP) ===
+    tour_steps = [
+        (
+            "1/5 · Chào mừng đến với JUESHEN // ZERO-HUMAN TRADING",
+            "Hệ điều hành quản trị rủi ro tự động đầu tiên giúp bảo vệ danh mục khỏi bẫy kẹt hàng thanh toán T+2.5 và giảm sàn mất thanh khoản trong dưới 1 mili-giây.",
+        ),
+        (
+            "2/5 · Dữ liệu Thật 24/7 & Kịch bản Kiểm thử (1-Click)",
+            "Bạn có thể bấm 3 nút chọn nhanh bên dưới để xem thị trường bình thường (S0), kích hoạt kịch bản sập sàn T+2.5 (S2), hoặc theo dõi giá thật miễn phí 24/7 (BTC, ETH, SOL, Vàng).",
+        ),
+        (
+            "3/5 · 3 Đồng hồ Đo lường Sức khỏe Thị trường",
+            "• Đồng hồ trái: Cảnh báo nguy cơ cạn thanh khoản bên mua (nhốt sàn). • Đồng hồ giữa: Tỷ lệ phòng hộ tự động kích hoạt. • Đồng hồ phải: Mức ký quỹ phái sinh an toàn tại VSD.",
+        ),
+        (
+            "4/5 · Lá chắn Phòng hộ Phái sinh Tự động (VN30F1M)",
+            "Khi cổ phiếu cơ sở chưa thể bán do vướng chu kỳ T+2.5, hệ thống tự động tính toán và mở vị thế Short hợp đồng tương lai để bù đắp thiệt hại cho tài khoản.",
+        ),
+        (
+            "5/5 · Khóa An toàn Tuyệt đối & Sổ cái Kiểm toán SHA-256",
+            "Toàn bộ hệ thống đang chạy ở chế độ PAPER_ONLY (live_execution = false) an toàn tuyệt đối, mọi quyết định đều được băm mật mã SHA-256 chống chỉnh sửa.",
+        ),
+    ]
+
+    if "cz_tour_step" not in st.session_state:
+        st.session_state["cz_tour_step"] = 0
+    if "cz_tour_open" not in st.session_state:
+        st.session_state["cz_tour_open"] = True
+
+    if st.session_state["cz_tour_open"]:
+        step_i = max(0, min(len(tour_steps) - 1, st.session_state["cz_tour_step"]))
+        t_title, t_desc = tour_steps[step_i]
+        st.markdown(
+            f'<div style="background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(10,16,14,0.95));border:1px solid #10b981;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 8px 24px rgba(16,185,129,0.12);">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">'
+            f'<span style="font-family:Inter,sans-serif;font-weight:800;font-size:17px;color:#f8fafc;">🧭 {t_title}</span>'
+            f'<span style="font-family:JetBrains Mono,monospace;font-size:11px;color:#10b981;background:rgba(16,185,129,0.15);padding:3px 8px;border-radius:4px;">HƯỚNG DẪN NHANH</span>'
+            f'</div>'
+            f'<div style="font-family:Inter,sans-serif;font-size:14px;color:#cbd5e1;line-height:1.55;">{t_desc}</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        tc1, tc2, tc3, tc4 = st.columns([4, 1, 1, 1])
+        if tc2.button("⬅️ Quay lại", disabled=(step_i == 0), use_container_width=True, key="tour_prev"):
+            st.session_state["cz_tour_step"] = max(0, step_i - 1)
+            st.rerun()
+        if step_i < len(tour_steps) - 1:
+            if tc3.button("Tiếp theo ➡️", use_container_width=True, key="tour_next"):
+                st.session_state["cz_tour_step"] = step_i + 1
+                st.rerun()
+        else:
+            if tc3.button("✅ Hoàn tất", use_container_width=True, key="tour_done"):
+                st.session_state["cz_tour_open"] = False
+                st.rerun()
+        if tc4.button("✕ Đóng", use_container_width=True, key="tour_close"):
+            st.session_state["cz_tour_open"] = False
+            st.rerun()
+    else:
+        _, tc_reopen = st.columns([5, 1.3])
+        if tc_reopen.button("🧭 Xem hướng dẫn (5 bước)", use_container_width=True, key="tour_reopen"):
+            st.session_state["cz_tour_step"] = 0
+            st.session_state["cz_tour_open"] = True
+            st.rerun()
+
     # Hàng nút bấm chọn nhanh 1-Click cho người dùng mới
     b1, b2, b3 = st.columns(3)
     if b1.button("🟢 1. Thị trường Bình thường (S0)", use_container_width=True):
