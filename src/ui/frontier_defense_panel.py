@@ -16,7 +16,7 @@ def render_frontier_defense_lab() -> None:
     orch: UnifiedFrontierDefenseOrchestrator = st.session_state["frontier_orchestrator"]
     council: ByzantineMultiAgentCouncil = st.session_state["bft_council"]
 
-    with st.expander("🌌 Kiến Trúc Tối Cao v9.0: Đồng Thuận Byzantine 4/5 · Tối Ưu Lượng Tử CVaR · Merkle Hậu Lượng Tử · ZKP", expanded=False):
+    with st.expander("🌌 Kiến Trúc Đỉnh Cao Singularity v100.0.0: Đồng Thuận Byzantine 4/5 · Tối Ưu Lượng Tử CVaR · Merkle Hậu Lượng Tử · ZKP", expanded=False):
         st.caption(
             "Hợp nhất 5 trụ cột công nghệ siêu tốc (< 1.0 ms): "
             "(1) Hội đồng đồng thuận chống lỗi Byzantine 4/5, (2) Tối ưu phân bổ vốn luyện kim lượng tử O(N) CVaR 99%, "
@@ -121,7 +121,7 @@ def render_frontier_defense_lab() -> None:
 
         inclusion_sample = orch.pq_vault.generate_inclusion_proof(len(orch.pq_vault._leaves) - 1) if orch.pq_vault._leaves else None
         audit_bundle = {
-            "system": "JUESHEN_ZERO_v9.0_SOVEREIGN_QUANTUM_BYZANTINE_EDITION",
+            "system": "JUESHEN_ZERO_v100.0.0_SOVEREIGN_SINGULARITY_EDITION",
             "post_quantum_merkle_root_sha512": pq_root,
             "merkle_tree_leaf_count": len(orch.pq_vault._leaves),
             "latest_merkle_inclusion_proof": inclusion_sample,
@@ -141,7 +141,7 @@ def render_frontier_defense_lab() -> None:
             ],
         }
         st.download_button(
-            "📥 Tải Chứng Chỉ Kiểm Toán Hậu Lượng Tử v9.0, Merkle Inclusion Proof & Hộp Đen (JSON)",
+            "📥 Tải Chứng Chỉ Kiểm Toán Hậu Lượng Tử v100.0.0, Merkle Inclusion Proof & Hộp Đen (JSON)",
             data=json.dumps(audit_bundle, ensure_ascii=False, indent=2),
             file_name="jueshen_v9_quantum_byzantine_sovereign_certificate.json",
             mime="application/json",
