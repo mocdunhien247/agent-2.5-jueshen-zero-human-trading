@@ -4,6 +4,7 @@ import streamlit as st
 import os as _os_hero
 from src.ui.intro_hero import render_intro_hero_gate
 from src.ui.global_exchange_panel import render_global_exchange_hub
+from src.ui.frontier_defense_panel import render_frontier_defense_lab
 if _os_hero.environ.get('JUESHEN_SKIP_INTRO', '0') != '1':
     if not render_intro_hero_gate():
         st.stop()
@@ -21,6 +22,7 @@ st.markdown(
 )
 
 render_global_exchange_hub()
+render_frontier_defense_lab()
 render_cyber_showcase(
     latency_us=6.48,
     audit_blocks=942,
