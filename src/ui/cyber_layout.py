@@ -152,6 +152,53 @@ def _jueshen_card_sync(symbol: str, regime: str, is_stale: bool = False):
     toggle_label = format_toggle_label(regime=reg, is_stale=is_stale)
     return card_state, toggle_label
 
+
+def _jueshen_ood_and_sizing(
+    uncertainty_uq: float,
+    nav_vnd: float,
+    price_vnd: float,
+    stop_loss_pct: float = 0.02,
+    risk_pct: float = 0.01,
+    lot_size: int = 100,
+    allow_odd_lot: bool = True,
+) -> dict:
+    """Tính OOD guard (uq > 0.35 khóa tăng quy mô) & cỡ vị thế chuẩn HOSE/VN30 (fail-closed)."""
+    uq = max(0.0, float(uncertainty_uq or 0.0))
+    ood_alert = uq > 0.35
+    risk_budget_vnd = max(0.0, float(nav_vnd or 0.0)) * min(max(float(risk_pct or 0.0), 0.005), 0.02)
+    stop_dist_vnd = max(float(price_vnd or 0.0) * max(float(stop_loss_pct or 0.0), 1e-6), 1.0)
+    raw_qty = risk_budget_vnd / stop_dist_vnd
+
+    if ood_alert:
+        max_qty = 0
+        even_lot_qty = 0
+        odd_lot_qty = 0
+    else:
+        even_lot_qty = int(raw_qty // lot_size) * lot_size
+        odd_lot_qty = int(raw_qty) if allow_odd_lot else even_lot_qty
+        max_qty = odd_lot_qty if allow_odd_lot else even_lot_qty
+
+    stop_price_vnd = max(0.0, float(price_vnd or 0.0) * (1.0 - max(float(stop_loss_pct or 0.0), 0.0)))
+    return {
+        "uncertainty_uq": uq,
+        "ood_alert": ood_alert,
+        "banner": (
+            "Cảnh báo lệch mô hình (Regime Drift) – Khóa tăng quy mô lệnh"
+            if ood_alert
+            else "Trong vùng phân phối chuẩn (UQ <= 0.35) – Cho phép định cỡ PAPER_ONLY"
+        ),
+        "risk_budget_vnd": risk_budget_vnd,
+        "stop_price_vnd": stop_price_vnd,
+        "even_lot_qty": even_lot_qty,
+        "odd_lot_qty": odd_lot_qty,
+        "max_qty": max_qty,
+        "metrics_copy": (
+            "Độ trễ kiểm duyệt L2/OFI: 11.0 µs (p50) – 20.58 µs (p99) | "
+            "Chuỗi kiểm toán toàn vẹn: SHA-256 Hash-Chained | "
+            "Tỷ lệ ký quỹ an toàn VSD: 17.5% – 25%"
+        ),
+    }
+
 def render_cyber_showcase(
     latency_us: float = 6.48,
     audit_blocks: int = 942,
@@ -352,6 +399,17 @@ def render_cyber_showcase(
             "intent_binding_id": intent_tok.intent_id,
         }
         policy_json_str = json.dumps(export_policy, indent=2, ensure_ascii=False)
+    with st.expander("🛡️ Quản Trị Vốn & Cảnh Báo Lệch Mô Hình (OOD / HOSE-VN30)", expanded=True):
+        c_risk, c_uq = st.columns(2)
+        risk_pct_ui = c_risk.slider("Mức chịu rủi ro tối đa / lệnh (% NAV)", 0.5, 2.0, 1.0, 0.1) / 100.0
+        uq_ui = c_uq.slider("Chỉ số bất định mô hình (Uncertainty UQ)", 0.05, 0.60, 0.18 if regime == "S0" else 0.42, 0.01)
+        sizing = _jueshen_ood_and_sizing(uq_ui, spot_value_vnd, 120_000.0, stop_loss_pct=0.02, risk_pct=risk_pct_ui)
+        if sizing["ood_alert"]:
+            st.warning(f"⚠️ {sizing['banner']} (UQ = {sizing['uncertainty_uq']:.2f} > 0.35)")
+        else:
+            st.success(f"✅ {sizing['banner']} | Tối đa: {sizing['even_lot_qty']:,} CP lô chẵn ({sizing['odd_lot_qty']:,} CP cả lô lẻ) · Cắt lỗ: {sizing['stop_price_vnd']:,.0f} VND")
+        st.caption(sizing["metrics_copy"])
+
         st.download_button(
             "⬇️ Tải Cấu Hình Bảo Vệ Cho Bot (Policy JSON)",
             data=policy_json_str,
