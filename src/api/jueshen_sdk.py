@@ -1,3 +1,4 @@
+from src.safety_gate.jurisdiction_guard import validate_jurisdiction_compliance
 from dataclasses import dataclass
 from typing import Optional
 from src.market_physics.market_spec import MarketSpec

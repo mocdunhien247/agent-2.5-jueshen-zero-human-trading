@@ -515,6 +515,7 @@ def render_cyber_showcase(
         export_policy = {
             "system": "JUESHEN_ZERO_v6.0.0",
             "containment_mode": "PAPER_ONLY",
+            "jurisdiction_profile": "GLOBAL_CRYPTO_247" if is_live else "VN_HOSE_VSD",
             "live_execution": False,
             "recommended_hedge_ratio": round(h_star, 4),
             "recommended_vn30f_contracts": int(n_contracts if not is_live else 0),
