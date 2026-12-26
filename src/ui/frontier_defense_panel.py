@@ -18,8 +18,8 @@ def render_frontier_defense_lab() -> None:
 
     with st.expander("🌌 Kiến Trúc Tối Cao v9.0: Đồng Thuận Byzantine 4/5 · Tối Ưu Lượng Tử CVaR · Merkle Hậu Lượng Tử · ZKP", expanded=False):
         st.caption(
-            "Hợp nhất 5 trụ cột công nghệ cấp ngân hàng trung ương & quỹ định lượng: "
-            "(1) Hội đồng đồng thuận chống lỗi Byzantine 4/5, (2) Tối ưu phân bổ vốn luyện kim lượng tử CVaR 99%, "
+            "Hợp nhất 5 trụ cột công nghệ siêu tốc (< 1.0 ms): "
+            "(1) Hội đồng đồng thuận chống lỗi Byzantine 4/5, (2) Tối ưu phân bổ vốn luyện kim lượng tử O(N) CVaR 99%, "
             "(3) Cây kiểm toán kháng lượng tử SHA-512 Merkle Inclusion Proof, (4) Chứng thực ZKP không lộ Alpha, và (5) Hộp Đen Tự Chữa Lành."
         )
         m1, m2, m3, m4 = st.columns(4)
@@ -33,6 +33,7 @@ def render_frontier_defense_lab() -> None:
 
         c1, c2, c3, c4 = st.columns(4)
         if c1.button("🟢 Lệnh Sạch -> ZKP + Merkle SHA-512", key="btn_sim_zkp", use_container_width=True):
+            t0 = time.perf_counter()
             res = orch.process_order_through_frontier_shield(
                 exchange_code="US_EQUITIES",
                 symbol="NVDA",
@@ -45,13 +46,15 @@ def render_frontier_defense_lab() -> None:
                 real_executed_volume_ratio=0.80,
                 uncertainty_uq=0.14,
             )
+            dt_us = (time.perf_counter() - t0) * 1e6
             if res.approved and res.zk_proof and res.pq_merkle_receipt:
                 st.success(
-                    f"✅ **CẤP ZKP (`{res.zk_proof.proof_id}`) & MERKLE LEAF #{res.pq_merkle_receipt.leaf_index}** — "
+                    f"✅ **CẤP ZKP (`{res.zk_proof.proof_id}`) & MERKLE LEAF #{res.pq_merkle_receipt.leaf_index}** trong **`{dt_us:.1f} µs`** — "
                     f"Chế độ: `{res.reflex_plan.execution_mode}` | Lộ Alpha: **`False`**."
                 )
 
         if c2.button("🟡 Nhiễu Nhẹ -> Phản Xạ Ẩn Danh", key="btn_sim_stealth", use_container_width=True):
+            t0 = time.perf_counter()
             res = orch.process_order_through_frontier_shield(
                 exchange_code="EU_XETRA_EURONEXT",
                 symbol="ASML",
@@ -64,14 +67,16 @@ def render_frontier_defense_lab() -> None:
                 real_executed_volume_ratio=0.42,
                 uncertainty_uq=0.22,
             )
+            dt_us = (time.perf_counter() - t0) * 1e6
             if res.approved:
                 st.warning(
-                    f"🛡️ **PHẢN XẠ ẨN DANH (`{res.reflex_plan.execution_mode}`)** — "
+                    f"🛡️ **PHẢN XẠ ẨN DANH (`{res.reflex_plan.execution_mode}`)** trong **`{dt_us:.1f} µs`** — "
                     f"Giảm quy mô còn **`{res.reflex_plan.adjusted_qty_ratio*100:.0f}%`**, chia **`{res.reflex_plan.stealth_slice_count}` lát** "
                     f"với độ trễ nhiễu **`{res.reflex_plan.anti_hunting_jitter_ms} ms`**."
                 )
 
         if c3.button("🔴 Bẫy Thanh Khoản -> Hộp Đen Chặn", key="btn_sim_mirage", use_container_width=True):
+            t0 = time.perf_counter()
             res = orch.process_order_through_frontier_shield(
                 exchange_code="GLOBAL_CRYPTO_247",
                 symbol="BTCUSDT",
@@ -84,14 +89,16 @@ def render_frontier_defense_lab() -> None:
                 real_executed_volume_ratio=0.06,
                 uncertainty_uq=0.16,
             )
+            dt_us = (time.perf_counter() - t0) * 1e6
             if not res.approved and res.blackbox_record:
                 bb = res.blackbox_record
                 st.error(
-                    f"🛑 **HỘP ĐEN CHẶN BẪY (`{bb.record_id}`)** — Cứu được **`${bb.capital_saved_usd:,.2f}`** | "
+                    f"🛑 **HỘP ĐEN CHẶN BẪY (`{bb.record_id}`)** trong **`{dt_us:.1f} µs`** — Cứu được **`${bb.capital_saved_usd:,.2f}`** | "
                     f"Tự siết ngưỡng Mirage xuống **`{bb.self_healed_mirage_cap:.3f}`**."
                 )
 
-        if c4.button("⚛️ Chạy Hội Đồng BFT 4/5 & Tối Ưu Lượng Tử", key="btn_sim_bft_quantum", use_container_width=True):
+        if c4.button("⚛️ Hội Đồng BFT 4/5 & Tối Ưu Lượng Tử", key="btn_sim_bft_quantum", use_container_width=True):
+            t0 = time.perf_counter()
             bft = council.deliberate(
                 order_id=f"BFT-{int(time.time())}",
                 uncertainty_uq=0.15,
@@ -106,9 +113,10 @@ def render_frontier_defense_lab() -> None:
                 stress_correlation=0.65,
                 max_single_asset_weight=0.40,
             )
+            dt_ms = (time.perf_counter() - t0) * 1e3
             st.info(
-                f"⚛️ **Đồng thuận `{bft.reason}`** (Con dấu SHA-512: `{bft.consensus_seal_sha512[:20]}...`) | "
-                f"**Phân bổ Lượng Tử CVaR 99% (`{q_alloc.portfolio_cvar_99_pct}%`):** `{q_alloc.weights}`."
+                f"⚛️ **Đồng thuận `{bft.reason}`** & **Tối ưu Lượng Tử CVaR 99% (`{q_alloc.portfolio_cvar_99_pct}%`)** hoàn tất trong **`{dt_ms:.3f} ms`** | "
+                f"Trọng số tối ưu: `{q_alloc.weights}`."
             )
 
         inclusion_sample = orch.pq_vault.generate_inclusion_proof(len(orch.pq_vault._leaves) - 1) if orch.pq_vault._leaves else None

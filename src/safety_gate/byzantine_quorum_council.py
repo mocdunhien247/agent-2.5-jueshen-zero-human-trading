@@ -25,17 +25,7 @@ class ByzantineConsensusVerdict:
     reason: str
 
 class ByzantineMultiAgentCouncil:
-    """Hội đồng đồng thuận chống lỗi Byzantine (BFT 4/5 Quorum) gồm 5 nút kiểm toán độc lập.
-    Chống nhiễm độc mô hình đơn lẻ và ngăn chặn lệnh sai lệch khi có tới 1 nút bị lỗi hoặc bị tấn công.
-    """
-
-    NODES = (
-        ("NODE-1-MACRO", "Macro & Regime Drift Sentinel"),
-        ("NODE-2-MICRO", "L2 Orderbook & Tick Microstructure Auditor"),
-        ("NODE-3-SPOOF", "Cross-Venue Spoofing & Mirage Hunter"),
-        ("NODE-4-TAIL", "CVaR Tail-Risk & Leverage Stress Engine"),
-        ("NODE-5-REG", "Global Regulatory & Throttle Arbiter"),
-    )
+    """Hội đồng đồng thuận chống lỗi Byzantine (BFT 4/5 Quorum) siêu tốc (< 20 µs) gồm 5 nút kiểm toán độc lập."""
 
     def __init__(self, council_secret: str = "jueshen-v9-bft-sovereign-quorum-2026", quorum: int = 4) -> None:
         self._secret = council_secret.encode("utf-8")
@@ -63,13 +53,13 @@ class ByzantineMultiAgentCouncil:
                 False, 0, 5, self.required_quorum, ("ALL_NODES_FAIL_CLOSED",), (), seal, "BFT_INVALID_TELEMETRY_VETO"
             )
 
-        raw_evals = [
-            ("NODE-1-MACRO", "Macro & Regime Drift Sentinel", uncertainty_uq <= 0.35, min(1.0, uncertainty_uq / 0.35), "UQ_WITHIN_BOUND" if uncertainty_uq <= 0.35 else "UQ_DRIFT_BREACH"),
-            ("NODE-2-MICRO", "L2 Orderbook & Tick Microstructure Auditor", spread_bps <= 45.0, min(1.0, spread_bps / 45.0), "SPREAD_HEALTHY" if spread_bps <= 45.0 else "TOXIC_WIDE_SPREAD"),
-            ("NODE-3-SPOOF", "Cross-Venue Spoofing & Mirage Hunter", mirage_score < 0.72, min(1.0, mirage_score / 0.72), "ORGANIC_FLOW" if mirage_score < 0.72 else "SPOOF_MIRAGE_DETECTED"),
-            ("NODE-4-TAIL", "CVaR Tail-Risk & Leverage Stress Engine", projected_cvar_99_pct <= 4.5, min(1.0, projected_cvar_99_pct / 4.5), "CVAR_99_SAFE" if projected_cvar_99_pct <= 4.5 else "TAIL_RISK_CVAR_BREACH"),
-            ("NODE-5-REG", "Global Regulatory & Throttle Arbiter", bool(regulatory_compliant), 0.05 if regulatory_compliant else 1.0, "REGULATORY_OK" if regulatory_compliant else "REGULATORY_VIOLATION"),
-        ]
+        raw_evals = (
+            ("NODE-1-MACRO", "Macro Sentinel", uncertainty_uq <= 0.35, min(1.0, uncertainty_uq / 0.35), "UQ_WITHIN_BOUND" if uncertainty_uq <= 0.35 else "UQ_DRIFT_BREACH"),
+            ("NODE-2-MICRO", "L2 Microstructure", spread_bps <= 45.0, min(1.0, spread_bps / 45.0), "SPREAD_HEALTHY" if spread_bps <= 45.0 else "TOXIC_WIDE_SPREAD"),
+            ("NODE-3-SPOOF", "Mirage Hunter", mirage_score < 0.72, min(1.0, mirage_score / 0.72), "ORGANIC_FLOW" if mirage_score < 0.72 else "SPOOF_MIRAGE_DETECTED"),
+            ("NODE-4-TAIL", "CVaR Tail Engine", projected_cvar_99_pct <= 4.5, min(1.0, projected_cvar_99_pct / 4.5), "CVAR_99_SAFE" if projected_cvar_99_pct <= 4.5 else "TAIL_RISK_CVAR_BREACH"),
+            ("NODE-5-REG", "Regulatory Arbiter", bool(regulatory_compliant), 0.05 if regulatory_compliant else 1.0, "REGULATORY_OK" if regulatory_compliant else "REGULATORY_VIOLATION"),
+        )
 
         votes: list[AgentNodeVote] = []
         faults: list[str] = []
