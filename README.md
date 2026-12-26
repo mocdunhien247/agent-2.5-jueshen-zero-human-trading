@@ -52,6 +52,8 @@ print(result.decision.status, result.gate_latency_ms, result.audit_snapshot.reco
 ```bash
 python3 -m src.api.rest_server
 # POST http://localhost:8080/v1/verify-order
+# POST http://localhost:8080/v1/webhook/tradingview
+# POST http://localhost:8080/v1/webhook/mt5
 # GET  http://localhost:8080/v1/audit/verify
 # GET  http://localhost:8080/health
 ```
@@ -64,7 +66,7 @@ PYTHONPATH=. python3 tests/benchmark_latency.py
 ---
 
 ## 3. Live Institutional Console & Documentation
-* **Interactive Web Terminal:** Open via [Streamlit Cloud Dashboard](https://streamlit.io) (`streamlit run app.py`)
+* **Interactive Web Terminal:** Open via [Streamlit Cloud Dashboard](https://streamlit.app) (`streamlit run app.py`)
 * **Investment Memo:** `docs/investor_memo.md`
 ---
 

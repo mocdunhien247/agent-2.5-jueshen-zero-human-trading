@@ -17,13 +17,14 @@ def normalize_external_webhook(payload: dict[str, Any], source: str = "tradingvi
         or ""
     ).strip().upper()
 
+    raw_sym = str(payload.get("symbol") or payload.get("ticker") or "").upper()
     action_map = {
         "BUY": "BUY",
         "LONG": "BUY",
         "OP_BUY": "BUY",
         "SELL": "SELL",
-        "SHORT": "SHORT_VN30F" if "VN30" in str(payload.get("symbol", "")).upper() else "SELL",
-        "OP_SELL": "SHORT_VN30F" if "VN30" in str(payload.get("symbol", "")).upper() else "SELL",
+        "SHORT": "SHORT_VN30F" if "VN30" in raw_sym else "SELL",
+        "OP_SELL": "SHORT_VN30F" if "VN30" in raw_sym else "SELL",
     }
     norm_action = action_map.get(raw_action)
     if not norm_action:
