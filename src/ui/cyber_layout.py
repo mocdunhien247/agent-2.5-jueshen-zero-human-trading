@@ -444,7 +444,7 @@ def render_cyber_showcase(
 
     # PHẦN 3: GÓC CHUYÊN SÂU THU GỌN (1 EXPANDER DUY NHẤT)
     with st.expander("⚙️ Xem Chi Tiết Kỹ Thuật, Cảnh Báo Telegram & Xuất File Cho Bot", expanded=False):
-        st.markdown(f"**Trạng thái tự học AI:** Đã rèn luyện qua **Gen #{champ_info['gen']}** (100 vũ trụ biến thể) · Tốc độ kiểm duyệt: **`{latency_us:.2f} µs`** · Sổ cái bảo mật: **`{audit_blocks} khối SHA-256`**.")
+        st.markdown(f"**Trạng thái tự học AI:** Đã rèn luyện qua **Gen #{champ_info['gen']}** (kiểm thử đa chế độ S0–S3 & 9/9 bất biến) · Tốc độ kiểm duyệt: **`{latency_us:.2f} µs`** · Sổ cái bảo mật: **`{audit_blocks} khối SHA-256`**.")
 
         ac1, ac2 = st.columns([1.8, 2.2])
         if ac1.button("📲 Gửi Cảnh Báo Này Về Điện Thoại (Telegram)", disabled=not is_admin, use_container_width=True):
