@@ -10,7 +10,7 @@ def render_global_exchange_hub() -> None:
         st.session_state["global_pretrade_router"] = GlobalPreTradeRouter()
     router: GlobalPreTradeRouter = st.session_state["global_pretrade_router"]
 
-    with st.expander("🌍 Trung Tâm Quy Tắc & Kiểm Duyệt Đa Sàn Toàn Cầu (US · EU · JP · HK · VN · CME · Crypto)", expanded=False):
+    with st.expander("🌍 Trung Tâm Quy Tắc & Kiểm Duyệt Đa Sàn Toàn Cầu (US · EU · JP · HK · VN · CME · Crypto)", expanded=True):
         codes = list(GLOBAL_EXCHANGES.keys())
         sel_code = st.selectbox(
             "Chọn sở giao dịch toàn cầu để xem đặc điểm vi mô & thử duyệt lệnh:",

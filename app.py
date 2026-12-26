@@ -20,6 +20,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+render_global_exchange_hub()
 render_cyber_showcase(
     latency_us=6.48,
     audit_blocks=942,
@@ -34,4 +35,3 @@ def resolve_market_status(regime: str) -> str:
 
 STATUS_FILTERS = ("ALL", "LIVE", "PAPER", "LOCKED", "STALE")
 
-render_global_exchange_hub()
