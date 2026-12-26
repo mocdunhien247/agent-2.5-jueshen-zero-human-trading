@@ -1,3 +1,4 @@
+from src.api.webhook_adapter import normalize_external_webhook
 import os
 """Zero-dependency HTTP REST API server for commercial B2B bot integration."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -32,7 +33,7 @@ class JueshenAPIHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Endpoint not found"})
 
     def do_POST(self):
-        if self.path != "/v1/verify-order":
+        if self.path not in ("/v1/verify-order", "/v1/webhook/tradingview", "/v1/webhook/mt5"):
             self._send_json(404, {"error": "Endpoint not found"})
             return
         length = int(self.headers.get("Content-Length", 0))
@@ -51,6 +52,29 @@ class JueshenAPIHandler(BaseHTTPRequestHandler):
                 return
         try:
             data = json.loads(raw_body.decode("utf-8"))
+            if self.path in ("/v1/webhook/tradingview", "/v1/webhook/mt5"):
+                src_name = "mt5" if self.path.endswith("/mt5") else "tradingview"
+                norm = normalize_external_webhook(data, source=src_name)
+                if "VN30" in norm["symbol"]:
+                    data.setdefault("venue", "HOSE_VN30")
+                data.setdefault("proposal", {
+                    "action": norm["action"],
+                    "size_usd": norm["size_usd"],
+                    "uncertainty_uq": norm["uncertainty_uq"],
+                })
+                data.setdefault("telemetry", {
+                    "mid_price": float(data.get("price") or data.get("close") or 96500.0),
+                    "spread_bps": 2.0,
+                    "volatility_1m": 0.015,
+                    "order_book_imbalance": 0.0,
+                    "feed_age_ms": 120.0,
+                })
+                data.setdefault("portfolio", {
+                    "equity_usd": 100_000.0,
+                    "current_exposure_usd": 0.0,
+                    "daily_pnl_usd": 0.0,
+                    "open_positions": 0,
+                })
             spec = VN30_SPEC if data.get("venue") == "HOSE_VN30" else CRYPTO_PERP_SPEC
             telemetry = MarketTelemetry(**data["telemetry"])
             portfolio = PortfolioRiskState(**data["portfolio"])
