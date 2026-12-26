@@ -602,35 +602,33 @@ def sync_regime_gauges(regime_key: str, gauges: tuple[float, float, float]):
 
 # === PEARL HORIZON GLASSMORPHISM THEME ===
 import streamlit as _st_pearl
-_st_pearl.markdown('''
-<style>
-  [data-testid="stAppViewContainer"] {
-    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDkwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJza3kiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2YzZWNlOSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ4JSIgc3RvcC1jb2xvcj0iI2ZkZjZmMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjYyJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNlNWNjYzMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9IndhdGVyIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmY4ZjMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIzNSUiIHN0b3AtY29sb3I9IiNlN2M2YmMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYzlhNTljIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkdW5lMSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZThlMmU2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2NiYzNjYSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZHVuZTIiIHgxPSIxIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2Y0ZWZmMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNkMmNiZDIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9InBlYXJsIiBjeD0iMzUlIiBjeT0iMzAlIiByPSI3MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMzUlIiBzdG9wLWNvbG9yPSIjZjVlZmYyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNzIlIiBzdG9wLWNvbG9yPSIjY2ZjNGNjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2I1YTZhZiIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0ic3VuR2xvdyIgY3g9IjUwJSIgY3k9IjU2JSIgcj0iMzUlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTAlIiBzdG9wLWNvbG9yPSIjZmZlOGQ2IiBzdG9wLW9wYWNpdHk9IjAuNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjE0NDAiIGhlaWdodD0iNTQwIiBmaWxsPSJ1cmwoI3NreSkiLz4KICA8cmVjdCB5PSI1NDAiIHdpZHRoPSIxNDQwIiBoZWlnaHQ9IjM2MCIgZmlsbD0idXJsKCN3YXRlcikiLz4KICA8cmVjdCB3aWR0aD0iMTQ0MCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjc3VuR2xvdykiLz4KICA8IS0tIMSQ4buTaSBtw6J5IG3hu4tuIGhhaSBiw6puIC0tPgogIDxwYXRoIGQ9Ik0tODAsNTQwIFExODAsMjYwIDUyMCw1NDAgWiIgZmlsbD0idXJsKCNkdW5lMSkiLz4KICA8cGF0aCBkPSJNNTYwLDU0MCBRMTA1MCwxODAgMTUyMCw1NDAgWiIgZmlsbD0idXJsKCNkdW5lMikiLz4KICA8IS0tIEPDoWMgcXXhuqMgY+G6p3Ugbmfhu41jIHRyYWkgM0QgbMahIGzhu61uZyAtLT4KICA8Y2lyY2xlIGN4PSIxMTgwIiBjeT0iNzAiIHI9IjE5NSIgZmlsbD0idXJsKCNwZWFybCkiLz4KICA8Y2lyY2xlIGN4PSI3MTUiIGN5PSIyMTUiIHI9IjQ2IiBmaWxsPSJ1cmwoI3BlYXJsKSIvPgogIDxjaXJjbGUgY3g9IjM0NSIgY3k9IjM5NSIgcj0iODgiIGZpbGw9InVybCgjcGVhcmwpIi8+CiAgPGNpcmNsZSBjeD0iMTA2MCIgY3k9IjQ5NSIgcj0iMTI4IiBmaWxsPSJ1cmwoI3BlYXJsKSIvPgogIDxjaXJjbGUgY3g9IjQzMCIgY3k9Ijc2MCIgcj0iMjQ1IiBmaWxsPSJ1cmwoI3BlYXJsKSIvPgogIDwhLS0gVGjhuqNtIGPhu48geMOhbSBt4buLbiB0aeG7gW4gY+G6o25oIC0tPgogIDxwYXRoIGQ9Ik0wLDgyNSBRNDgwLDc5NSA5NjAsODIwIFQxNDQwLDgxNSBMMTQ0MCw5MDAgTDAsOTAwIFoiIGZpbGw9IiM5YzhkOTQiLz4KPC9zdmc+") !important;
+_st_pearl.markdown('''<style>
+  html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stAppViewBlockContainer"] {
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDkwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJza3kiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2YzZWNlOSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ4JSIgc3RvcC1jb2xvcj0iI2ZkZjZmMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjYyJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNlNWNjYzMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9IndhdGVyIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmY4ZjMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIzNSUiIHN0b3AtY29sb3I9IiNlN2M2YmMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYzlhNTljIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkdW5lMSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZThlMmU2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2NiYzNjYSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZHVuZTIiIHgxPSIxIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2Y0ZWZmMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNkMmNiZDIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9InBlYXJsIiBjeD0iMzUlIiBjeT0iMzAlIiByPSI3MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMzUlIiBzdG9wLWNvbG9yPSIjZjVlZmYyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNzIlIiBzdG9wLWNvbG9yPSIjY2ZjNGNjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2I1YTZhZiIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0ic3VuR2xvdyIgY3g9IjUwJSIgY3k9IjU2JSIgcj0iMzUlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTAlIiBzdG9wLWNvbG9yPSIjZmZlOGQ2IiBzdG9wLW9wYWNpdHk9IjAuNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjE0NDAiIGhlaWdodD0iNTQwIiBmaWxsPSJ1cmwoI3NreSkiLz4KICA8cmVjdCB5PSI1NDAiIHdpZHRoPSIxNDQwIiBoZWlnaHQ9IjM2MCIgZmlsbD0idXJsKCN3YXRlcikiLz4KICA8cmVjdCB3aWR0aD0iMTQ0MCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjc3VuR2xvdykiLz4KICA8cGF0aCBkPSJNLTgwLDU0MCBRMTgwLDI2MCA1MjAsNTQwIFoiIGZpbGw9InVybCgjZHVuZTEpIi8+CiAgPHBhdGggZD0iTTU2MCw1NDAgUTEwNTAsMTgwIDE1MjAsNTQwIFoiIGZpbGw9InVybCgjZHVuZTIpIi8+CiAgPGNpcmNsZSBjeD0iMTE4MCIgY3k9IjcwIiByPSIxOTUiIGZpbGw9InVybCgjcGVhcmwpIi8+CiAgPGNpcmNsZSBjeD0iNzE1IiBjeT0iMjE1IiByPSI0NiIgZmlsbD0idXJsKCNwZWFybCkiLz4KICA8Y2lyY2xlIGN4PSIzNDUiIGN5PSIzOTUiIHI9Ijg4IiBmaWxsPSJ1cmwoI3BlYXJsKSIvPgogIDxjaXJjbGUgY3g9IjEwNjAiIGN5PSI0OTUiIHI9IjEyOCIgZmlsbD0idXJsKCNwZWFybCkiLz4KICA8Y2lyY2xlIGN4PSI0MzAiIGN5PSI3NjAiIHI9IjI0NSIgZmlsbD0idXJsKCNwZWFybCkiLz4KICA8cGF0aCBkPSJNMCw4MjUgUTQ4MCw3OTUgOTYwLDgyMCBUMTQ0MCw4MTUgTDE0NDAsOTAwIEwwLDkwMCBaIiBmaWxsPSIjOWM4ZDk0Ii8+Cjwvc3ZnPg==") !important;
     background-size: cover !important;
     background-position: center center !important;
     background-attachment: fixed !important;
+    background-color: #f7f1ee !important;
     color: #1e293b !important;
   }
-  [data-testid="stHeader"] {
-    background: rgba(255, 255, 255, 0.35) !important;
-    backdrop-filter: blur(12px) !important;
+  [data-testid="stMain"], [data-testid="stHeader"] {
+    background: transparent !important;
   }
-  [data-testid="stAppViewContainer"] h1,
-  [data-testid="stAppViewContainer"] h2,
-  [data-testid="stAppViewContainer"] h3,
-  [data-testid="stAppViewContainer"] p,
-  [data-testid="stAppViewContainer"] label,
-  [data-testid="stAppViewContainer"] span {
+  .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label, .stApp span, .stApp div {
     color: #1e293b !important;
+  }
+  /* Giữ màu trắng cho các huy hiệu trạng thái đỏ/xanh */
+  span[style*="background:#dc2626"], span[style*="background:#059669"], span[style*="background: #dc2626"], span[style*="background: #059669"] {
+    color: #ffffff !important;
   }
   [data-testid="stExpander"],
   div[data-testid="stMetric"],
   div[style*="grid-template-columns"] > div {
     background: rgba(255, 253, 251, 0.78) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.88) !important;
-    box-shadow: 0 8px 32px rgba(148, 130, 122, 0.15) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow: 0 8px 32px rgba(148, 130, 122, 0.16) !important;
     border-radius: 18px !important;
   }
   button[kind="secondary"], button[kind="primary"] {
@@ -639,9 +637,4 @@ _st_pearl.markdown('''
     color: #1e293b !important;
     border-radius: 12px !important;
   }
-  button[kind="secondary"]:hover, button[kind="primary"]:hover {
-    border-color: #d97706 !important;
-    background: #ffffff !important;
-  }
-</style>
-''', unsafe_allow_html=True)
+</style>''', unsafe_allow_html=True)
