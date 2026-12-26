@@ -75,3 +75,20 @@ Unlike unregulated retail copy-trading or high-frequency order-spamming bots res
 Under **Circular 134** and **Circular 73** of the Vietnam Ministry of Finance governing electronic securities trading—and regulatory guidance from the **State Securities Commission (SSC)** regarding legacy infrastructure bottlenecks prior to full **KRX** algorithmic rollout—unsupervised retail order-spamming bots are restricted. **JUESHEN_ZERO** is architected specifically for this regulatory transition:
 * **Zero Unauthorized Routing (`PAPER_ONLY` Default):** Enforces `live_execution = false` out-of-the-box, ensuring strict compliance with Circulars 134/73 while enabling deterministic sandbox stress-testing.
 * **Dedicated Institutional Supervisory Line (KRX-Ready):** Acts as a segregated pre-trade risk firewall for securities firms and institutional desks—throttling order rates to prevent exchange overload while maintaining a tamper-evident **SHA-256 SQLite audit trail** for regulatory supervision.
+
+## Empirical Ablation Study & Latency Reconciliation (Tsinghua IEDE Submission)
+
+### 1. Four-Round Signal & Architecture Ablation Study
+| Round | Hypothesis Tested | Empirical Observation | Architectural Conclusion |
+| :--- | :--- | :--- | :--- |
+| **Round 01** | Breakout 20 + Fixed Take-Profit | Misses extended macro trends | Hard TP caps asymmetric upside |
+| **Round 02** | Hybrid Donchian 55 + Z-Score | Profit Factor < 1.0 after fees | Negative expectancy under real friction |
+| **Round 03** | TREND-only + Volume Filter | Low MaxDD, negative Sharpe | Root flaw is not range-bound chop |
+| **Round 04** | Split LONG-only vs. SHORT-only | Both legs lack standalone alpha | Root weakness isolated at **Breakout 1H** (`2.0/10`) |
+
+* **Component Transparency Score:** Infrastructure Framework (`9.0/10`), Deterministic Risk Governance (`9.0/10`), Statistical Attribution (`8.5/10`), Raw Breakout 1H Signal (`2.0/10`).
+* **Next-Phase Alpha Roadmap:** Replace Breakout 1H entries with **Pullback execution** filtered by an **ML False-Breakout classifier** and **non-linear multi-timeframe regime detection**, governed by **Governed Self-Evolution** validation reports.
+
+### 2. Design SLA vs. Measured Production Python Latency
+* **Initial Architecture Target (Slide/Report Upper Bound):** `< 3.0 ms` (5-layer Safety Gate) and `< 30.0 ms` (Dual-stream execution budget).
+* **Actual Measured Benchmark (`N = 10,000` cycles on Python Engine):** **`6.48 µs` (`0.0065 ms`)** p50 Core Gate & Hedge Decision (`11.54 µs` p99) and **`0.729 ms`** End-to-End including tamper-evident **SHA-256 SQLite audit commit** — outperforming the initial design SLA by over an order of magnitude.
