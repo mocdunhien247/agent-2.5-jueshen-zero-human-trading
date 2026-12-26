@@ -146,19 +146,6 @@ def render_intro_hero_gate() -> bool:
       addTube3D([[-0.94, -0.36, -0.08, 0.105], [-0.60, -0.24, 0.02, 0.090], [-0.36, -0.02, 0.04, 0.075], [-0.36, 0.18, -0.04, 0.062]], 13, 11, 1.0, 0.95, 'AI', true);
       addTube3D([[-1.02, -0.22, -0.18, 0.092], [-0.74, -0.08, -0.10, 0.078], [-0.56, 0.10, -0.10, 0.065], [-0.58, 0.24, -0.16, 0.052]], 12, 10, 1.0, 0.95, 'AI', true);
 
-      // === BÀN TAY PHẢI: SMOOTH 3D PORCELAIN HAND (MỊN TỰ NHIÊN, ĐẦU NGÓN BO TRÒN BÁN CẦU) ===
-      addTube3D([[2.85, 1.92, -0.45, 0.32], [2.15, 1.38, -0.25, 0.31], [1.55, 0.92, -0.05, 0.37], [1.06, 0.58, 0.12, 0.34]], 28, 24, 1.32, 0.52, 'HUMAN', false);
-      // Ngón trỏ thon thả vươn chạm nhẹ vào nút START ở giữa
-      addTube3D([[1.12, 0.52, 0.18, 0.102], [0.78, 0.36, 0.34, 0.090], [0.48, 0.22, 0.46, 0.078], [0.24, 0.11, 0.54, 0.066], [0.11, 0.05, 0.58, 0.056]], 32, 22, 1.0, 0.96, 'HUMAN', true);
-      // Ngón cái cong nhẹ tự nhiên
-      addTube3D([[1.36, 0.82, 0.04, 0.120], [1.04, 0.82, 0.22, 0.102], [0.76, 0.72, 0.36, 0.086], [0.56, 0.58, 0.42, 0.072]], 24, 20, 1.05, 0.92, 'HUMAN', true);
-      // Ngón giữa uốn mềm mại
-      addTube3D([[1.02, 0.64, 0.08, 0.100], [0.68, 0.56, 0.22, 0.088], [0.44, 0.65, 0.26, 0.076], [0.36, 0.82, 0.18, 0.064]], 26, 20, 1.0, 0.95, 'HUMAN', true);
-      // Ngón áp út
-      addTube3D([[1.08, 0.78, -0.04, 0.092], [0.76, 0.76, 0.08, 0.080], [0.55, 0.88, 0.10, 0.068], [0.50, 1.03, 0.02, 0.058]], 22, 18, 1.0, 0.95, 'HUMAN', true);
-      // Ngón út
-      addTube3D([[1.16, 0.92, -0.14, 0.082], [0.88, 0.94, -0.04, 0.070], [0.72, 1.06, -0.04, 0.058]], 20, 18, 1.0, 0.95, 'HUMAN', true);
-
       function project(pt, rotX, rotY, timePhase, kind) {
         let [x, y, z, shade] = pt;
         const dir = kind === 'AI' ? 1 : -1;
@@ -174,6 +161,112 @@ def render_intro_hero_gate() -> bool:
         const scale = fov / (fov - z2);
         const unit = Math.min(canvas.width, canvas.height) * 0.35;
         return [canvas.width * 0.48 + x1 * scale * unit, canvas.height * 0.45 + y2 * scale * unit, z2, shade];
+      }
+
+
+      function drawRealisticBokehHand(W, H, rotX, rotY, timePhase) {
+        ctx.save();
+        const swayX = -Math.cos(timePhase * 0.85) * 4 - rotY * 26;
+        const swayY = -Math.sin(timePhase) * 4 + rotX * 22;
+        ctx.translate(swayX, swayY);
+
+        // Đầu ngón trỏ chạm sát mép dưới bên phải của nút tròn START ở chính giữa
+        const tipX = W * 0.522, tipY = H * 0.482;
+
+        // Lớp 1: Các ngón sau (ngón áp út, ngón út, ngón cái phía dưới) làm mờ nhẹ tạo chiều sâu ảnh thật
+        ctx.save();
+        ctx.filter = 'blur(2.6px)';
+        const thumbGrad = ctx.createLinearGradient(W * 0.62, H * 0.72, W * 0.92, H * 0.94);
+        thumbGrad.addColorStop(0.0, '#b97b5d');
+        thumbGrad.addColorStop(0.45, '#7a4934');
+        thumbGrad.addColorStop(1.0, '#1c120e');
+        ctx.fillStyle = thumbGrad;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.86, H * 0.86);
+        ctx.bezierCurveTo(W * 0.76, H * 0.82, W * 0.68, H * 0.75, W * 0.62, H * 0.74);
+        ctx.bezierCurveTo(W * 0.58, H * 0.74, W * 0.58, H * 0.79, W * 0.63, H * 0.82);
+        ctx.bezierCurveTo(W * 0.71, H * 0.87, W * 0.79, H * 0.94, W * 0.90, H * 0.99);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ngón áp út uốn cong mềm mại phía dưới ngón giữa
+        const ringGrad = ctx.createLinearGradient(W * 0.58, H * 0.65, W * 0.86, H * 0.86);
+        ringGrad.addColorStop(0.0, '#a6694d');
+        ringGrad.addColorStop(0.5, '#693d2b');
+        ringGrad.addColorStop(1.0, '#1e130f');
+        ctx.fillStyle = ringGrad;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.78, H * 0.68);
+        ctx.bezierCurveTo(W * 0.68, H * 0.65, W * 0.61, H * 0.67, W * 0.58, H * 0.72);
+        ctx.bezierCurveTo(W * 0.56, H * 0.76, W * 0.60, H * 0.78, W * 0.63, H * 0.74);
+        ctx.bezierCurveTo(W * 0.67, H * 0.70, W * 0.72, H * 0.71, W * 0.80, H * 0.75);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Lớp 2: Ngón giữa vươn cong tự nhiên phía dưới ngón trỏ (làm mờ 1.2px)
+        ctx.save();
+        ctx.filter = 'blur(1.2px)';
+        const midGrad = ctx.createLinearGradient(W * 0.54, H * 0.57, W * 0.85, H * 0.78);
+        midGrad.addColorStop(0.0, '#dfa080');
+        midGrad.addColorStop(0.35, '#a8694b');
+        midGrad.addColorStop(0.8, '#5a3324');
+        midGrad.addColorStop(1.0, '#1c120e');
+        ctx.fillStyle = midGrad;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.77, H * 0.60);
+        ctx.bezierCurveTo(W * 0.67, H * 0.56, W * 0.58, H * 0.58, W * 0.54, H * 0.63);
+        ctx.bezierCurveTo(W * 0.52, H * 0.66, W * 0.55, H * 0.69, W * 0.59, H * 0.65);
+        ctx.bezierCurveTo(W * 0.63, H * 0.62, W * 0.69, H * 0.63, W * 0.78, H * 0.68);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Lớp 3: Thân bàn tay liền khối (Cổ tay phải -> Mu bàn tay -> Ngón trỏ vươn thẳng chạm nút START)
+        ctx.save();
+        ctx.filter = 'blur(0.7px)';
+        const mainSkin = ctx.createLinearGradient(tipX, tipY, W * 1.02, H * 0.92);
+        mainSkin.addColorStop(0.00, '#fbe0cf');
+        mainSkin.addColorStop(0.08, '#eab394');
+        mainSkin.addColorStop(0.32, '#c8835f');
+        mainSkin.addColorStop(0.62, '#8a5038');
+        mainSkin.addColorStop(0.88, '#422419');
+        mainSkin.addColorStop(1.00, '#16100e');
+
+        ctx.fillStyle = mainSkin;
+        ctx.beginPath();
+        // Mép trên cổ tay -> mu bàn tay -> đốt ngón trỏ -> đầu ngón trỏ
+        ctx.moveTo(W * 1.04, H * 0.75);
+        ctx.bezierCurveTo(W * 0.90, H * 0.65, W * 0.80, H * 0.55, W * 0.71, H * 0.52);
+        ctx.bezierCurveTo(W * 0.63, H * 0.49, W * 0.57, H * 0.48, tipX + 4, tipY - 3);
+        // Đầu ngón trỏ bo tròn mềm mại như ảnh thật
+        ctx.bezierCurveTo(tipX - 3, tipY - 3, tipX - 4, tipY + 5, tipX + 4, tipY + 7);
+        // Mép dưới ngón trỏ uốn mượt vào mu bàn tay & cổ tay
+        ctx.bezierCurveTo(W * 0.58, H * 0.52, W * 0.65, H * 0.55, W * 0.73, H * 0.61);
+        ctx.bezierCurveTo(W * 0.82, H * 0.68, W * 0.90, H * 0.80, W * 0.96, H * 0.96);
+        ctx.lineTo(W * 1.08, H * 0.96);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lớp 4: Đổ bóng khối cơ & gân mu bàn tay mềm mại (Subsurface & Muscle Contour Shading)
+        const shadowCrease = ctx.createRadialGradient(W * 0.77, H * 0.60, 4, W * 0.77, H * 0.60, W * 0.14);
+        shadowCrease.addColorStop(0, 'rgba(58, 28, 18, 0.42)');
+        shadowCrease.addColorStop(1, 'rgba(58, 28, 18, 0)');
+        ctx.fillStyle = shadowCrease;
+        ctx.fillRect(W * 0.60, H * 0.48, W * 0.35, H * 0.30);
+
+        // Điểm sáng phản quang ấm áp ngay đầu ngón trỏ chạm nút tròn
+        const fingerTipLight = ctx.createRadialGradient(tipX + 4, tipY + 1, 1, tipX + 4, tipY + 1, 20);
+        fingerTipLight.addColorStop(0, 'rgba(255, 245, 236, 0.92)');
+        fingerTipLight.addColorStop(0.45, 'rgba(248, 198, 168, 0.45)');
+        fingerTipLight.addColorStop(1, 'rgba(248, 198, 168, 0)');
+        ctx.fillStyle = fingerTipLight;
+        ctx.beginPath();
+        ctx.arc(tipX + 4, tipY + 1, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
       }
 
       let t = 0;
@@ -213,20 +306,9 @@ def render_intro_hero_gate() -> bool:
             const alpha = Math.max(0.20, Math.min(0.68, 0.38 + avgZ * 0.30));
             ctx.strokeStyle = `rgba(218, 108, 84, ${alpha.toFixed(2)})`;
             ctx.stroke();
-          } else {
-            // Đổ bóng Phong 3D mịn màng tông trắng ngà hồng (porcelain skin tone)
-            const light = Math.max(0.15, Math.min(1.0, 0.56 - avgShade * 0.36 + uNorm * 0.28));
-            const rCol = Math.round(115 + light * 136);
-            const gCol = Math.round(92 + light * 134);
-            const bCol = Math.round(88 + light * 132);
-            const col = `rgb(${rCol},${gCol},${bCol})`;
-            ctx.fillStyle = col;
-            ctx.fill();
-            ctx.lineWidth = 0.9;
-            ctx.strokeStyle = col;
-            ctx.stroke();
           }
         }
+        drawRealisticBokehHand(W, H, rx, ry, t);
         requestAnimationFrame(animate);
       }
       animate();
