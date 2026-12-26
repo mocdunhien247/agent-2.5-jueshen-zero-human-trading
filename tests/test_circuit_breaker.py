@@ -1,3 +1,5 @@
+import os
+os.environ['JUESHEN_SKIP_INTRO'] = '1'
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
 from src.safety_gate.circuit_breaker import SystemCircuitBreaker

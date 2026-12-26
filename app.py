@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 import streamlit as st
+import os as _os_hero
+from src.ui.intro_hero import render_intro_hero_gate
+if _os_hero.environ.get('JUESHEN_SKIP_INTRO', '0') != '1':
+    if not render_intro_hero_gate():
+        st.stop()
 from src.ui.cyber_layout import render_cyber_showcase
 
 st.set_page_config(

@@ -1,3 +1,5 @@
+import os
+os.environ['JUESHEN_SKIP_INTRO'] = '1'
 import unittest
 
 from ui_workspace import (

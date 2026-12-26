@@ -1,4 +1,6 @@
 from __future__ import annotations
+import os
+os.environ['JUESHEN_SKIP_INTRO'] = '1'
 
 import unittest
 from pathlib import Path
