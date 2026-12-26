@@ -139,6 +139,16 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     if any(k in q for k in ["hòa vốn", "điểm hòa vốn", "break-even", "breakeven", "bảng phí"]):
         return _format_breakeven_friction_table()
 
+    if any(k in q for k in ["toàn cầu", "các sàn", "nasdaq", "nyse", "xetra", "tse", "hkex", "cme", "quốc tế", "thế giới"]):
+        return (
+            "**🌍 Kiến Trúc Đa Sàn Toàn Cầu (Global Exchange Microstructure Registry):**\n"
+            "- **🇻🇳 Việt Nam (`HOSE / VN30 / VN30F1M`):** Thanh toán **T+2.5**, biên độ **±7%**, tách lô chẵn `100` & lô lẻ `1–99`, tuân thủ UBCKNN (`TT 73/2020/TT-BTC`).\n"
+            "- **🇺🇸 Hoa Kỳ (`NYSE / NASDAQ / CME`):** Chuẩn thanh toán **T+1** (SEC), hỗ trợ lô lẻ `0.01`, cầu chì thị trường **MWCB & LULD**, khóa `1.0x` trên tài khoản tiền mặt tránh vi phạm PDT.\n"
+            "- **🇪🇺 Châu Âu (`XETRA / Euronext / LSE`):** Thanh toán **T+2**, cơ chế đấu giá ngắt quãng **Volatility Interruption**, kiểm soát tỷ lệ lệnh/khớp chuẩn **MiFID II (RTS 6)**.\n"
+            "- **🇯🇵🇭🇰 Châu Á (`TSE Nhật / HKEX Hồng Kông`):** Chuẩn **Tangen-kabu 100 cổ phiếu** (TSE), cơ chế làm nguội **VCM ±5%** (HKEX) và tự động nhận diện phiên nghỉ trưa.\n"
+            "- **🌐 Crypto & Hàng hóa 24/7 (`Binance / MXV`):** Khớp tức thì **T+0**, khóa đòn bẩy tối đa **`<= 2.0x`** và kiểm duyệt phí ma sát **Total Friction**."
+        )
+
     if any(k in q for k in ["mô phỏng", "-7%", "giảm sàn", "kịch bản", "thiệt hại", "bù lỗ"]):
         s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
         nav_est = float(s_ctx.get("risk_budget_vnd", 10_000_000.0)) * 100.0 if isinstance(s_ctx, dict) else 1_000_000_000.0
