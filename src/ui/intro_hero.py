@@ -13,7 +13,6 @@ def render_intro_hero_gate() -> bool:
         color: #e2e8f0 !important;
       }
       [data-testid='stHeader'] { background: transparent !important; }
-      /* Căn nút tròn vào ĐÚNG CHÍNH GIỮA màn hình, ngay trên dòng chữ jueshenOS 6.0.0 */
       div.st-key-hero_enter_wrap {
         width: 100% !important;
         display: flex !important;
@@ -29,6 +28,7 @@ def render_intro_hero_gate() -> bool:
         justify-content: center !important;
         width: auto !important;
       }
+      /* Nút tròn thủy tinh tối giản đồng tâm (không dùng dấu tam giác) */
       div.st-key-hero_enter_wrap button {
         width: 72px !important;
         height: 72px !important;
@@ -36,18 +36,18 @@ def render_intro_hero_gate() -> bool:
         border-radius: 50% !important;
         padding: 0 !important;
         margin: 0 auto !important;
-        background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.22), rgba(110,110,115,0.14)) !important;
-        border: 1px solid rgba(255, 255, 255, 0.22) !important;
-        color: #f8fafc !important;
-        font-size: 20px !important;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255,255,255,0.28) !important;
+        background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.22), rgba(95,95,100,0.16)) !important;
+        border: 1px solid rgba(255, 255, 255, 0.24) !important;
+        color: rgba(255, 255, 255, 0.85) !important;
+        font-size: 18px !important;
+        box-shadow: 0 6px 26px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255,255,255,0.3) !important;
         transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease !important;
       }
       div.st-key-hero_enter_wrap button:hover {
-        transform: scale(1.08) !important;
-        background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.34), rgba(220,110,85,0.25)) !important;
-        border-color: rgba(255, 160, 135, 0.65) !important;
-        box-shadow: 0 0 34px rgba(220, 110, 85, 0.35) !important;
+        transform: scale(1.09) !important;
+        background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.36), rgba(225,112,88,0.28)) !important;
+        border-color: rgba(255, 165, 140, 0.7) !important;
+        box-shadow: 0 0 36px rgba(225, 112, 88, 0.42) !important;
       }
     </style>
     ''', unsafe_allow_html=True)
@@ -74,29 +74,36 @@ def render_intro_hero_gate() -> bool:
       let mx = 0, my = 0;
       window.addEventListener('mousemove', e => {
         const r = c.getBoundingClientRect();
-        mx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 24;
-        my = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 18;
+        mx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 26;
+        my = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 20;
       });
       function resize() { c.width = c.offsetWidth; c.height = c.offsetHeight; }
       resize(); window.addEventListener('resize', resize);
-      const stars = Array.from({length: 220}, () => ({
-        x: Math.random(), y: Math.random(), r: Math.random() * 1.1 + 0.2, a: Math.random() * 0.7 + 0.15, vy: Math.random() * 0.0002 + 0.00004
+      const stars = Array.from({length: 240}, () => ({
+        x: Math.random(), y: Math.random(), r: Math.random() * 1.15 + 0.2, a: Math.random() * 0.7 + 0.15, vy: Math.random() * 0.00022 + 0.00004
       }));
-      function sampleSpline(pts, stepsPerSeg) {
+      // Nội suy đường cong Catmull-Rom mượt mà cho từng đốt ngón tay 3D
+      function catmullRom(pts, samplesPerSeg) {
         const out = [];
         for (let i = 0; i < pts.length - 1; i++) {
-          const [x0, y0, r0] = pts[i];
-          const [x1, y1, r1] = pts[i + 1];
-          for (let k = 0; k < stepsPerSeg; k++) {
-            const t = k / stepsPerSeg;
-            out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t]);
+          const p0 = pts[Math.max(0, i - 1)];
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          const p3 = pts[Math.min(pts.length - 1, i + 2)];
+          for (let k = 0; k < samplesPerSeg; k++) {
+            const t = k / samplesPerSeg;
+            const t2 = t * t, t3 = t2 * t;
+            const x = 0.5 * ((2*p1[0]) + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
+            const y = 0.5 * ((2*p1[1]) + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+            const r = p1[2] + (p2[2] - p1[2]) * t;
+            out.push([x, y, r]);
           }
         }
         out.push(pts[pts.length - 1]);
         return out;
       }
-      function drawDenseWireMesh(ctrlPts, stepsPerSeg, radialSegs) {
-        const samples = sampleSpline(ctrlPts, stepsPerSeg);
+      function drawSmoothWireMesh(ctrlPts, samplesPerSeg, radialSegs) {
+        const samples = catmullRom(ctrlPts, samplesPerSeg);
         const rings = [];
         for (let i = 0; i < samples.length; i++) {
           const [jx, jy, rad] = samples[i];
@@ -107,7 +114,7 @@ def render_intro_hero_gate() -> bool:
           for (let s = 0; s <= radialSegs; s++) {
             const phi = (s / radialSegs) * Math.PI;
             const off = Math.cos(phi) * rad;
-            const depth = Math.sin(phi) * rad * 0.42;
+            const depth = Math.sin(phi) * rad * 0.45;
             ring.push([jx + Math.cos(ang) * off - Math.sin(ang) * depth, jy + Math.sin(ang) * off + Math.cos(ang) * depth]);
           }
           rings.push(ring);
@@ -136,22 +143,22 @@ def render_intro_hero_gate() -> bool:
           ctx.fillStyle = `rgba(255,255,255,${st.a})`;
           ctx.fillRect(st.x * W, st.y * H, st.r, st.r);
         });
-        const ox = Math.sin(t) * 5 + mx * 0.5;
-        const oy = Math.cos(t * 0.85) * 4 + my * 0.5;
-        ctx.strokeStyle = 'rgba(214, 104, 82, 0.46)';
-        ctx.lineWidth = 0.72;
-        // Cổ tay & lòng bàn tay lưới dày đặc vươn từ góc trên trái màn hình
-        drawDenseWireMesh([[-0.03*W+ox, 0.02*H+oy, 52], [0.06*W+ox, 0.11*H+oy, 48], [0.15*W+ox, 0.21*H+oy, 54], [0.22*W+ox, 0.30*H+oy, 46]], 7, 11);
-        // Ngón trỏ vươn cong tinh tế chạm gần nút tròn trung tâm
-        drawDenseWireMesh([[0.21*W+ox, 0.24*H+oy, 15], [0.28*W+ox, 0.23*H+oy, 13], [0.35*W+ox, 0.26*H+oy, 11], [0.41*W+ox, 0.32*H+oy, 9], [0.455*W+ox, 0.395*H+oy, 7]], 6, 8);
+        const ox = Math.sin(t) * 6 + mx * 0.55;
+        const oy = Math.cos(t * 0.85) * 5 + my * 0.55;
+        ctx.strokeStyle = 'rgba(218, 108, 86, 0.48)';
+        ctx.lineWidth = 0.68;
+        // Cổ tay & mu bàn tay uốn cong mềm mại theo đường cong Catmull-Rom
+        drawSmoothWireMesh([[-0.04*W+ox, 0.01*H+oy, 50], [0.05*W+ox, 0.11*H+oy, 46], [0.14*W+ox, 0.21*H+oy, 52], [0.22*W+ox, 0.30*H+oy, 44]], 9, 14);
+        // Ngón trỏ vươn mượt chạm gần nút tròn trung tâm
+        drawSmoothWireMesh([[0.21*W+ox, 0.24*H+oy, 14], [0.28*W+ox, 0.23*H+oy, 12], [0.35*W+ox, 0.26*H+oy, 10], [0.41*W+ox, 0.32*H+oy, 8], [0.458*W+ox, 0.402*H+oy, 6]], 8, 10);
         // Ngón giữa
-        drawDenseWireMesh([[0.23*W+ox, 0.29*H+oy, 14], [0.30*W+ox, 0.31*H+oy, 12], [0.36*W+ox, 0.36*H+oy, 10], [0.39*W+ox, 0.43*H+oy, 8], [0.37*W+ox, 0.48*H+oy, 6]], 6, 8);
+        drawSmoothWireMesh([[0.23*W+ox, 0.29*H+oy, 13], [0.30*W+ox, 0.31*H+oy, 11], [0.36*W+ox, 0.36*H+oy, 9], [0.39*W+ox, 0.43*H+oy, 7], [0.37*W+ox, 0.49*H+oy, 5]], 8, 10);
         // Ngón áp út
-        drawDenseWireMesh([[0.21*W+ox, 0.34*H+oy, 13], [0.27*W+ox, 0.39*H+oy, 11], [0.31*W+ox, 0.45*H+oy, 9], [0.30*W+ox, 0.51*H+oy, 7]], 5, 7);
+        drawSmoothWireMesh([[0.21*W+ox, 0.34*H+oy, 12], [0.27*W+ox, 0.39*H+oy, 10], [0.31*W+ox, 0.45*H+oy, 8], [0.30*W+ox, 0.51*H+oy, 6]], 7, 9);
         // Ngón út
-        drawDenseWireMesh([[0.18*W+ox, 0.39*H+oy, 11], [0.23*W+ox, 0.45*H+oy, 9], [0.25*W+ox, 0.50*H+oy, 8], [0.23*W+ox, 0.54*H+oy, 6]], 5, 7);
-        // Ngón cái hướng vào trong tạo thế gọng kìm
-        drawDenseWireMesh([[0.14*W+ox, 0.32*H+oy, 16], [0.20*W+ox, 0.41*H+oy, 14], [0.27*W+ox, 0.47*H+oy, 11], [0.34*W+ox, 0.46*H+oy, 9]], 5, 8);
+        drawSmoothWireMesh([[0.18*W+ox, 0.39*H+oy, 10], [0.23*W+ox, 0.45*H+oy, 8], [0.25*W+ox, 0.50*H+oy, 7], [0.23*W+ox, 0.55*H+oy, 5]], 7, 9);
+        // Ngón cái cong đối diện tạo thế chạm
+        drawSmoothWireMesh([[0.14*W+ox, 0.32*H+oy, 15], [0.20*W+ox, 0.41*H+oy, 13], [0.27*W+ox, 0.47*H+oy, 10], [0.345*W+ox, 0.465*H+oy, 8]], 7, 10);
         requestAnimationFrame(render);
       }
       render();
@@ -159,7 +166,7 @@ def render_intro_hero_gate() -> bool:
     '''
     components.html(canvas_html, height=565)
     with st.container(key='hero_enter_wrap'):
-        if st.button('◉', help='Nhấn để khởi động JUESHEN_OS', key='hero_enter_btn'):
+        if st.button('○', help='Nhấn để vào hệ thống JUESHEN_OS', key='hero_enter_btn'):
             st.session_state['jueshen_entered'] = True
             st.rerun()
     return False
