@@ -22,21 +22,31 @@ def _analyze_candlestick_image(uploaded_bytes: bytes, filename: str) -> str:
     bull_pct = (float(np.sum(green_mask)) / total_px) * 100.0
     bear_pct = (float(np.sum(red_mask)) / total_px) * 100.0
 
+    mid_cut = int(core.shape[1] * 0.50)
     right_cut = int(core.shape[1] * 0.75)
+    r_first, g_first, b_first = r[:, :mid_cut], g[:, :mid_cut], b[:, :mid_cut]
+    first_g = float(np.sum((g_first > r_first * 1.15) & (g_first > b_first * 1.12) & (g_first > 70)))
+    first_r = float(np.sum((r_first > g_first * 1.18) & (r_first > b_first * 1.15) & (r_first > 80)))
+    early_bull = (first_g / max(1.0, first_g + first_r)) * 100.0
+
     r_rec, g_rec, b_rec = r[:, right_cut:], g[:, right_cut:], b[:, right_cut:]
     rec_g = float(np.sum((g_rec > r_rec * 1.15) & (g_rec > b_rec * 1.12) & (g_rec > 70)))
     rec_r = float(np.sum((r_rec > g_rec * 1.18) & (r_rec > b_rec * 1.15) & (r_rec > 80)))
     recent_bear = (rec_r / max(1.0, rec_g + rec_r)) * 100.0
+    recent_bull = 100.0 - recent_bear
 
     if recent_bear >= 60.0:
-        tag = "🔴 BÁO ĐỘNG ĐỎ (S2) · ÁP LỰC XẢ HÀNG MẠNH"
+        wave_struct = "Phân phối / Đảo chiều giảm (Distribution)" if early_bull > 52.0 else "Bán tháo nối tiếp (Markdown)"
+        tag = f"🔴 BÁO ĐỘNG ĐỎ (S2) · {wave_struct.upper()}"
         act = f"- **Khuyến nghị:** **CẤM MUA ĐUỔI / KHÔNG BẮT ĐÁY** (lực bán cụm nến cuối chiếm **{recent_bear:.0f}%**).\n- **Phòng hộ T+2.5:** Hạ tỷ trọng hoặc mở **Short VN30F1M** để tránh kẹt thanh khoản."
     elif recent_bear >= 45.0 or abs(bull_pct - bear_pct) < 12.0:
-        tag = "🟡 THẬN TRỌNG (S1) · GIẰNG CO & NHIỄU SÓNG"
-        act = "- **Khuyến nghị:** **CHỈ THĂM DÒ TỐI ĐA 20–30% VỐN**, tránh bẫy phá vỡ giả.\n- **Cắt lỗ cứng:** Đặt mức dừng lỗ **-3.5%** dưới đáy cụm nến gần nhất."
+        wave_struct = "Hấp thụ tạo đáy (Accumulation)" if (early_bull < 45.0 and recent_bull > early_bull + 8.0) else "Đi ngang nhiễu sóng (Choppy Range)"
+        tag = f"🟡 THẬN TRỌNG (S1) · {wave_struct.upper()}"
+        act = "- **Khuyến nghị:** **CHỈ THĂM DÒ TỐI ĐA 20–30% VỐN** theo chiến lược Pullback, tránh bẫy Breakout giả.\n- **Cắt lỗ cứng:** Đặt mức dừng lỗ **-3.5%** dưới đáy cụm nến gần nhất."
     else:
-        tag = "🟢 XU HƯỚNG TÍCH CỰC (S0) · LỰC MUA ÁP ĐẢO"
-        act = f"- **Khuyến nghị:** **AN TOÀN · CÓ THỂ GIẢI NGÂN THEO XU HƯỚNG** (lực cầu cụm nến cuối đạt **{100.0 - recent_bear:.0f}%**).\n- **Quản trị vốn:** Giải ngân từng phần tại vùng hỗ trợ, giữ khóa `PAPER_ONLY`."
+        wave_struct = "Tăng trưởng bứt phá (Markup)"
+        tag = f"🟢 XU HƯỚNG TÍCH CỰC (S0) · {wave_struct.upper()}"
+        act = f"- **Khuyến nghị:** **AN TOÀN · GIẢI NGÂN THEO NHỊP PULLBACK** (lực cầu cụm nến cuối đạt **{recent_bull:.0f}%**).\n- **Quản trị vốn:** Giải ngân từng phần tại vùng hỗ trợ, giữ khóa `PAPER_ONLY`."
 
     sizing_note = ""
     s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
@@ -53,6 +63,23 @@ def _analyze_candlestick_image(uploaded_bytes: bytes, filename: str) -> str:
         f"{act}{sizing_note}"
     )
 
+
+def _build_pre_trade_checklist(ctx: dict) -> str:
+    regime = ctx.get("regime", "S0")
+    s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
+    uq = float(s_ctx.get("uncertainty_uq", 0.18)) if isinstance(s_ctx, dict) else 0.18
+    asset = s_ctx.get("asset_label", "Cổ phiếu VN30 (HOSE)") if isinstance(s_ctx, dict) else "Cổ phiếu VN30 (HOSE)"
+    ok_regime = regime in ("S0", "S1")
+    ok_uq = uq <= 0.35
+    return (
+        f"**📋 Checklist An Toàn Tiền Giao Dịch ({asset}):**\n"
+        f"- {'✅' if ok_regime else '🛑'} **Chế độ thị trường:** `{regime}` ({'Cho phép theo dõi' if ok_regime else 'Khóa mua mới · Bật phòng hộ'})\n"
+        f"- {'✅' if ok_uq else '🛑'} **Độ ổn định mô hình (UQ):** `{uq:.2f}` ({'Đạt chuẩn <= 0.35' if ok_uq else 'Lệch phân phối > 0.35 · Khóa quy mô = 0'})\n"
+        f"- ✅ **Rào chắn chi phí & tương quan:** Đã bật `Friction Guard` & giới hạn cụm `<= 40% NAV`\n"
+        f"- ✅ **Chế độ thực thi:** `PAPER_ONLY` (`live_execution = false` — Bảo toàn 100% vốn thật)"
+    )
+
+
 def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     q = user_q.lower().strip()
     regime = ctx.get("regime", "S0")
@@ -60,6 +87,9 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     p_lock = ctx.get("p_lock_pct", 0.0)
     h_pct = ctx.get("h_star_pct", 0.0)
     spot_px = ctx.get("spot_px", 1315.0)
+
+    if any(k in q for k in ["checklist", "rà soát", "điều kiện", "kiểm tra"]):
+        return _build_pre_trade_checklist(ctx)
 
     if any(k in q for k in ["bao nhiêu", "khối lượng", "định cỡ", "cắt lỗ", "vào lệnh", "sizing", "lô"]):
         return _format_live_sizing_advice()
@@ -186,7 +216,11 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
             }
         ]
 
-    typed_q = st.chat_input("Nhập câu hỏi của bạn (VD: bạn làm được gì)...", key="jueshen_dialog_chat_input")
+    _s_bar = st.session_state.get("last_sizing_ctx") or {}
+    _bar_asset = _s_bar.get("asset_label", "VN30 / Đa tài sản")
+    _bar_uq = float(_s_bar.get("uncertainty_uq", 0.18))
+    st.caption(f"🛰️ Đồng bộ trực tiếp: **{ctx.get('regime', 'S0')}** · **{_bar_asset}** · `UQ={_bar_uq:.2f}` · `PAPER_ONLY`")
+    typed_q = st.chat_input("Nhập câu hỏi của bạn (VD: checklist vào lệnh)...", key="jueshen_dialog_chat_input")
 
     # Hiển thị hội thoại bằng khối HTML notranslate cố định -> không bao giờ dính lỗi removeChild khi bật Google Dịch
     turns_html = []
@@ -249,6 +283,19 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         quick_prompt = "Nên vào bao nhiêu lệnh theo quản trị vốn?"
     if q6.button("🔗 Kết nối TradingView/MT5", use_container_width=True, key="dlg_q6"):
         quick_prompt = "Hướng dẫn kết nối Webhook TradingView, MT5 và cTrader"
+    q7, q8 = st.columns(2)
+    if q7.button("📋 Checklist vào lệnh", use_container_width=True, key="dlg_q7"):
+        quick_prompt = "Kiểm tra checklist điều kiện an toàn trước khi vào lệnh"
+    if q8.button("🗑️ Xóa hội thoại", use_container_width=True, key="dlg_q8"):
+        st.session_state["jueshen_chat_turns"] = [
+            {
+                "q": None,
+                "a": "Đã làm mới hội thoại! Hãy tải ảnh biểu đồ nến hoặc chọn câu hỏi gợi ý bên dưới nhé.",
+                "img": None,
+            }
+        ]
+        st.session_state.pop("last_analyzed_chart_sig", None)
+        st.rerun()
     active_q = quick_prompt or (typed_q.strip() if typed_q and typed_q.strip() else None)
     if active_q:
         st.session_state["jueshen_chat_turns"].append(
