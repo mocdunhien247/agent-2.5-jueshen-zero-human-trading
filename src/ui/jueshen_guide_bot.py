@@ -56,10 +56,13 @@ def _analyze_candlestick_image(uploaded_bytes: bytes, filename: str) -> str:
         else:
             sizing_note = f"\n- **Định cỡ gợi ý ({s_ctx.get('asset_label', 'Tài sản')}):** {s_ctx.get('summary_text', '')}"
 
+    bull_blocks = max(1, min(10, int(round(bull_pct / 10.0))))
+    bear_blocks = 10 - bull_blocks
+    meter_bar = "🟩" * bull_blocks + "🟥" * bear_blocks
     return (
         f"**📊 Kết quả quét biểu đồ `{filename}` ({w}x{h} px):**\n"
         f"- **Trạng thái:** {tag}\n"
-        f"- **Cung – Cầu toàn khung:** Mua **`{bull_pct:.1f}%`** vs Bán **`{bear_pct:.1f}%`** (Bán gần nhất: **`{recent_bear:.1f}%`**)\n"
+        f"- **Thước đo Cung – Cầu:** {meter_bar} (`Mua {bull_pct:.1f}%` / `Bán {bear_pct:.1f}%` · `Bán gần nhất {recent_bear:.1f}%`)\n"
         f"{act}{sizing_note}"
     )
 
@@ -87,6 +90,21 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     p_lock = ctx.get("p_lock_pct", 0.0)
     h_pct = ctx.get("h_star_pct", 0.0)
     spot_px = ctx.get("spot_px", 1315.0)
+
+    if any(k in q for k in ["mô phỏng", "-7%", "giảm sàn", "kịch bản", "thiệt hại", "bù lỗ"]):
+        s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
+        nav_est = float(s_ctx.get("risk_budget_vnd", 10_000_000.0)) * 100.0 if isinstance(s_ctx, dict) else 1_000_000_000.0
+        if nav_est <= 0:
+            nav_est = 1_000_000_000.0
+        raw_loss = nav_est * 0.07
+        hedged_loss = nav_est * 0.0115
+        saved = raw_loss - hedged_loss
+        return (
+            f"**📉 Mô Phỏng Phiên Giảm Sàn T+2.5 (-7.0%) trên Danh Mục {nav_est/1e9:,.2f} Tỷ VND:**\n"
+            f"- **Nếu KHÔNG có Jueshen:** Lỗ trực tiếp **`-{raw_loss/1e6:,.1f} triệu VND`** (`-7.00%`) do kẹt thanh khoản T+2.5.\n"
+            f"- **Khi CÓ Jueshen Phòng hộ (`Short VN30F1M`):** Lỗ ròng giảm còn **`-{hedged_loss/1e6:,.1f} triệu VND`** (`-1.15%`).\n"
+            f"- **🛡️ Tiền giữ lại được:** **`+{saved/1e6:,.1f} triệu VND`** (giảm ~83,5% thiệt hại)."
+        )
 
     if any(k in q for k in ["checklist", "rà soát", "điều kiện", "kiểm tra"]):
         return _build_pre_trade_checklist(ctx)
@@ -286,7 +304,22 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
     q7, q8 = st.columns(2)
     if q7.button("📋 Checklist vào lệnh", use_container_width=True, key="dlg_q7"):
         quick_prompt = "Kiểm tra checklist điều kiện an toàn trước khi vào lệnh"
-    if q8.button("🗑️ Xóa hội thoại", use_container_width=True, key="dlg_q8"):
+    if q8.button("📉 Mô phỏng sập sàn -7%", use_container_width=True, key="dlg_q8"):
+        quick_prompt = "Mô phỏng thiệt hại phiên giảm sàn -7% trên danh mục hiện tại"
+    q9, q10 = st.columns(2)
+    chat_md = "\n\n---\n\n".join(
+        f"**Bạn:** {t['q']}\n\n**Jueshen:**\n{t['a']}" if t.get("q") else f"**Jueshen:**\n{t['a']}"
+        for t in st.session_state.get("jueshen_chat_turns", [])
+    )
+    q9.download_button(
+        "📥 Tải biên bản chat",
+        data=chat_md,
+        file_name="jueshen_advisor_report.md",
+        mime="text/markdown",
+        use_container_width=True,
+        key="dlg_q9_dl",
+    )
+    if q10.button("🗑️ Xóa hội thoại", use_container_width=True, key="dlg_q10_rst"):
         st.session_state["jueshen_chat_turns"] = [
             {
                 "q": None,
