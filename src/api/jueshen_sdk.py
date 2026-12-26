@@ -1,3 +1,4 @@
+from src.safety_gate.friction_guard import check_net_edge_above_friction
 from src.safety_gate.jurisdiction_guard import validate_jurisdiction_compliance
 from dataclasses import dataclass
 from typing import Optional
@@ -42,6 +43,11 @@ class JueshenSafetySDK:
     ) -> SDKVerificationResult:
         env1 = self.gate.verify_and_bound(telemetry, spec)
         env2 = self.contagion.enforce_portfolio_bounds(env1, portfolio)
+        _exp_edge = getattr(proposal, 'expected_edge_bps', None)
+        _comm_bps = getattr(spec, 'fee_bps', 1.5)
+        _sprd_bps = getattr(telemetry, 'spread_bps', 2.0)
+        _slip_bps = getattr(proposal, 'estimated_slippage_bps', 1.0)
+        _ok_edge, _tot_fric, _fric_reason = check_net_edge_above_friction(_exp_edge, _comm_bps, _sprd_bps, _slip_bps)
         decision = self.agent.execute_within_envelope(proposal, env2)
         plan = self.router.plan_execution(
             decision.final_size_usd,
