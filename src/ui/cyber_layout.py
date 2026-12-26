@@ -161,12 +161,92 @@ def _jueshen_ood_and_sizing(
     risk_pct: float = 0.01,
     lot_size: int = 100,
     allow_odd_lot: bool = True,
+    asset_class: str = "VN30_STOCK",
 ) -> dict:
-    """Tính OOD guard (uq > 0.35 khóa tăng quy mô) & cỡ vị thế chuẩn HOSE/VN30 (fail-closed)."""
+    """Tính OOD guard (uq > 0.35 khóa tăng quy mô) & cỡ vị thế đa tài sản (Cổ phiếu VN30, HĐ VN30F1M, Crypto/Vàng)."""
     uq = max(0.0, float(uncertainty_uq or 0.0))
     ood_alert = uq > 0.35
-    risk_budget_vnd = max(0.0, float(nav_vnd or 0.0)) * min(max(float(risk_pct or 0.0), 0.005), 0.02)
-    stop_dist_vnd = max(float(price_vnd or 0.0) * max(float(stop_loss_pct or 0.0), 1e-6), 1.0)
+    nav = max(0.0, float(nav_vnd or 0.0))
+    risk_budget_vnd = nav * min(max(float(risk_pct or 0.0), 0.005), 0.02)
+    ac = (asset_class or "VN30_STOCK").strip().upper()
+
+    if ac == "VN30F1M":
+        # 1 điểm VN30F1M = 100,000 VND; ký quỹ ban đầu VSD ~ 17.5%
+        index_pts = float(price_vnd or 1320.50)
+        if index_pts > 10_000:
+            index_pts = 1320.50
+        contract_val = index_pts * 100_000.0
+        im_per_contract = contract_val * 0.175
+        stop_pts = max(index_pts * max(float(stop_loss_pct or 0.01), 0.002), 1.0)
+        risk_per_contract = stop_pts * 100_000.0
+        max_by_risk = int(risk_budget_vnd // risk_per_contract)
+        max_by_margin = int((nav * 0.5) // max(im_per_contract, 1.0))  # Giới hạn dùng tối đa 50% NAV ký quỹ
+        contracts = 0 if ood_alert else min(max_by_risk, max_by_margin)
+        stop_price_vnd = max(0.0, index_pts - stop_pts)
+        summary_text = (
+            f"Tối đa: {contracts} HĐ VN30F1M (Ký quỹ VSD 17.5%: {contracts * im_per_contract:,.0f} VND) · "
+            f"Cắt lỗ tại: {stop_price_vnd:,.1f} điểm"
+        )
+        return {
+            "uncertainty_uq": uq,
+            "ood_alert": ood_alert,
+            "banner": (
+                "Cảnh báo lệch mô hình (Regime Drift) – Khóa mở mới HĐ phái sinh"
+                if ood_alert
+                else "Trong vùng phân phối chuẩn (UQ <= 0.35) – Cho phép định cỡ VN30F1M"
+            ),
+            "risk_budget_vnd": risk_budget_vnd,
+            "stop_price_vnd": stop_price_vnd,
+            "even_lot_qty": contracts,
+            "odd_lot_qty": contracts,
+            "max_qty": contracts,
+            "summary_text": summary_text,
+            "metrics_copy": (
+                "Độ trễ kiểm duyệt L2/OFI: 11.0 µs (p50) – 20.58 µs (p99) | "
+                "Chuỗi kiểm toán toàn vẹn: SHA-256 Hash-Chained | "
+                "Tỷ lệ ký quỹ an toàn VSD: 17.5% – 25%"
+            ),
+        }
+
+    if ac == "CRYPTO_GOLD":
+        # Quy đổi NAV sang USD (~25,400 VND/USD), tính đơn vị coin/oz thập phân, đòn bẩy tối đa 2x
+        usd_rate = 25_400.0
+        nav_usd = nav / usd_rate
+        risk_usd = risk_budget_vnd / usd_rate
+        asset_px = max(float(price_vnd or 96420.50), 1.0)
+        stop_dist = max(asset_px * max(float(stop_loss_pct or 0.02), 0.005), 0.01)
+        raw_units = risk_usd / stop_dist
+        cap_units = (nav_usd * 2.0) / asset_px  # Giới hạn đòn bẩy tối đa 2x
+        units = 0.0 if ood_alert else round(min(raw_units, cap_units), 4)
+        stop_price_vnd = max(0.0, asset_px - stop_dist)
+        summary_text = (
+            f"Tối đa: {units:.4f} đơn vị (~${units * asset_px:,.2f} USD · Đòn bẩy <= 2x) · "
+            f"Cắt lỗ tại: ${stop_price_vnd:,.2f}"
+        )
+        return {
+            "uncertainty_uq": uq,
+            "ood_alert": ood_alert,
+            "banner": (
+                "Cảnh báo lệch mô hình (Regime Drift) – Khóa tăng quy mô Crypto/Vàng"
+                if ood_alert
+                else "Trong vùng phân phối chuẩn (UQ <= 0.35) – Cho phép định cỡ 24/7"
+            ),
+            "risk_budget_vnd": risk_budget_vnd,
+            "stop_price_vnd": stop_price_vnd,
+            "even_lot_qty": units,
+            "odd_lot_qty": units,
+            "max_qty": units,
+            "summary_text": summary_text,
+            "metrics_copy": (
+                "Độ trễ kiểm duyệt L2/OFI: 11.0 µs (p50) – 20.58 µs (p99) | "
+                "Chuỗi kiểm toán toàn vẹn: SHA-256 Hash-Chained | "
+                "Giới hạn đòn bẩy an toàn: <= 2.0x"
+            ),
+        }
+
+    # Mặc định: Cổ phiếu VN30 (lô chẵn 100 + lô lẻ 1-99, biên độ ±7%)
+    px = max(float(price_vnd or 120_000.0), 100.0)
+    stop_dist_vnd = max(px * max(float(stop_loss_pct or 0.02), 1e-6), 1.0)
     raw_qty = risk_budget_vnd / stop_dist_vnd
 
     if ood_alert:
@@ -178,7 +258,11 @@ def _jueshen_ood_and_sizing(
         odd_lot_qty = int(raw_qty) if allow_odd_lot else even_lot_qty
         max_qty = odd_lot_qty if allow_odd_lot else even_lot_qty
 
-    stop_price_vnd = max(0.0, float(price_vnd or 0.0) * (1.0 - max(float(stop_loss_pct or 0.0), 0.0)))
+    stop_price_vnd = max(0.0, px * (1.0 - max(float(stop_loss_pct or 0.0), 0.0)))
+    summary_text = (
+        f"Tối đa: {even_lot_qty:,} CP lô chẵn ({odd_lot_qty:,} CP cả lô lẻ) · "
+        f"Cắt lỗ tại: {stop_price_vnd:,.0f} VND"
+    )
     return {
         "uncertainty_uq": uq,
         "ood_alert": ood_alert,
@@ -192,6 +276,7 @@ def _jueshen_ood_and_sizing(
         "even_lot_qty": even_lot_qty,
         "odd_lot_qty": odd_lot_qty,
         "max_qty": max_qty,
+        "summary_text": summary_text,
         "metrics_copy": (
             "Độ trễ kiểm duyệt L2/OFI: 11.0 µs (p50) – 20.58 µs (p99) | "
             "Chuỗi kiểm toán toàn vẹn: SHA-256 Hash-Chained | "
@@ -399,15 +484,26 @@ def render_cyber_showcase(
             "intent_binding_id": intent_tok.intent_id,
         }
         policy_json_str = json.dumps(export_policy, indent=2, ensure_ascii=False)
-    with st.expander("🛡️ Quản Trị Vốn & Cảnh Báo Lệch Mô Hình (OOD / HOSE-VN30)", expanded=True):
-        c_risk, c_uq = st.columns(2)
+    with st.expander("🛡️ Quản Trị Vốn Đa Tài Sản & Cảnh Báo Lệch Mô Hình (OOD Guard)", expanded=True):
+        c_asset, c_risk, c_uq = st.columns([1.2, 1.4, 1.4])
+        asset_label = c_asset.selectbox(
+            "Lớp tài sản định cỡ",
+            ["Cổ phiếu VN30 (HOSE)", "Phái sinh VN30F1M", "Crypto / Vàng (24/7)"],
+            index=1 if regime in ("S2", "S3") else 0,
+        )
+        ac_map = {
+            "Cổ phiếu VN30 (HOSE)": ("VN30_STOCK", 120_000.0, 0.02),
+            "Phái sinh VN30F1M": ("VN30F1M", 1320.50, 0.01),
+            "Crypto / Vàng (24/7)": ("CRYPTO_GOLD", 96420.50, 0.025),
+        }
+        ac_code, ref_px, default_sl = ac_map[asset_label]
         risk_pct_ui = c_risk.slider("Mức chịu rủi ro tối đa / lệnh (% NAV)", 0.5, 2.0, 1.0, 0.1) / 100.0
         uq_ui = c_uq.slider("Chỉ số bất định mô hình (Uncertainty UQ)", 0.05, 0.60, 0.18 if regime == "S0" else 0.42, 0.01)
-        sizing = _jueshen_ood_and_sizing(uq_ui, spot_value_vnd, 120_000.0, stop_loss_pct=0.02, risk_pct=risk_pct_ui)
+        sizing = _jueshen_ood_and_sizing(uq_ui, spot_value_vnd, ref_px, stop_loss_pct=default_sl, risk_pct=risk_pct_ui, asset_class=ac_code)
         if sizing["ood_alert"]:
             st.warning(f"⚠️ {sizing['banner']} (UQ = {sizing['uncertainty_uq']:.2f} > 0.35)")
         else:
-            st.success(f"✅ {sizing['banner']} | Tối đa: {sizing['even_lot_qty']:,} CP lô chẵn ({sizing['odd_lot_qty']:,} CP cả lô lẻ) · Cắt lỗ: {sizing['stop_price_vnd']:,.0f} VND")
+            st.success(f"✅ {sizing['banner']} | {sizing['summary_text']}")
         st.caption(sizing["metrics_copy"])
 
         st.download_button(
