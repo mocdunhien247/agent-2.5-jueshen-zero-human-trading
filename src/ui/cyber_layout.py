@@ -17,6 +17,7 @@ from src.risk.hedge_engine import (
 from src.safety_gate.intent_verifier import bind_and_verify_intent
 from src.safety_gate.owner_guard import render_owner_lock_sidebar
 from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
+from src.ui.demo_consistency import build_stress_table, format_toggle_label, resolve_card_status, resolve_symbol_price
 
 try:
     from live_board_feed import fetch_live_1s_board
@@ -173,7 +174,7 @@ def render_cyber_showcase(
 
     # 3 nút kịch bản đối xứng hoàn hảo
     b1, b2, b3 = st.columns(3)
-    if b1.button("🟢 Thị trường Bình thường", use_container_width=True):
+    if b1.button(format_toggle_label(st.session_state.get("cz_regime", "S0")), use_container_width=True):
         st.session_state["cz_real_dataset"] = "NORMAL_S0"
         st.session_state["cz_tick_slider"] = 0
     if b2.button("🔴 Giả lập Sập sàn T+2.5", type="primary", use_container_width=True):
@@ -217,7 +218,7 @@ def render_cyber_showcase(
     st.markdown('<h3 class="notranslate" translate="no">📡 1. Kết Quả Jueshen Tự Dò &amp; Khuyến Nghị Hành Động Ngay Lúc Này</h3>', unsafe_allow_html=True)
 
     scan_items = [
-        ("VN30 / VN30F1M", "Chứng khoán Việt Nam", snap.spot, regime, h_star, n_contracts if not is_live else 0),
+        ("VN30 / VN30F1M", "Chứng khoán Việt Nam", resolve_symbol_price("VN30/VN30F1M", snap.spot, None), regime, h_star, n_contracts if not is_live else 0),
     ]
     for sym, name_vi in [("BTCUSDT", "Bitcoin (24/7)"), ("ETHUSDT", "Ethereum (24/7)"), ("PAXGUSDT", "Vàng Thế Giới (24/7)")]:
         s_l = _get_live_price_snapshot(sym)
@@ -239,7 +240,7 @@ def render_cyber_showcase(
             advice = "Biến động mạnh · Chỉ mua thăm dò nhỏ"
         else:
             col, bg = "#10b981", "rgba(16,185,129,0.12)"
-            title_rec = "🟢 AN TOÀN · CÓ THỂ MUA"
+            title_rec, _rec_tone = resolve_card_status(regime, "🟢 AN TOÀN · CÓ THỂ MUA")
             advice = "Dòng tiền ổn định · Không cần phòng hộ"
 
         cards_html += (
