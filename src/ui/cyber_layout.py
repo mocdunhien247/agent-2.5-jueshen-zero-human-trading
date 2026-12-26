@@ -1,4 +1,5 @@
 from __future__ import annotations
+import math
 
 import csv
 import json
@@ -164,7 +165,8 @@ def _jueshen_ood_and_sizing(
     asset_class: str = "VN30_STOCK",
 ) -> dict:
     """Tính OOD guard (uq > 0.35 khóa tăng quy mô) & cỡ vị thế đa tài sản (Cổ phiếu VN30, HĐ VN30F1M, Crypto/Vàng)."""
-    uq = max(0.0, float(uncertainty_uq or 0.0))
+    _raw_uq = float(uncertainty_uq) if uncertainty_uq is not None else 0.0
+    uq = 1.0 if not math.isfinite(_raw_uq) else max(0.0, _raw_uq)
     ood_alert = uq > 0.35
     nav = max(0.0, float(nav_vnd or 0.0))
     risk_budget_vnd = nav * min(max(float(risk_pct or 0.0), 0.005), 0.02)
