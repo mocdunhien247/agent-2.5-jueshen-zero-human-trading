@@ -72,7 +72,7 @@ def render_intro_hero_gate() -> bool:
         <div style="font-size:9px;color:#6b7280;margin-top:3px;">copyright JueshenBrain, Inc 2026</div>
       </div>
     </div>
-    <script src="https://cloudflare.com"></script>
+    <script src="https://cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
       const wrap = document.getElementById('threeWrap');
       const scene = new THREE.Scene();
