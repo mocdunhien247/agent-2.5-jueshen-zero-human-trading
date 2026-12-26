@@ -8,7 +8,7 @@ from src.risk.quantum_cvar_manifold import optimize_quantum_cvar_manifold
 
 def render_frontier_defense_lab() -> None:
     """Hiển thị Trung Tâm Điều Hành Tối Cao JUESHEN_ZERO v9.0.0 (BFT 4/5 · Quantum CVaR · ZKP · Post-Quantum Merkle · Self-Healing Black-Box)."""
-    if "frontier_orchestrator" not in st.session_state:
+    if "frontier_orchestrator" not in st.session_state or not hasattr(st.session_state["frontier_orchestrator"], "pq_vault"):
         st.session_state["frontier_orchestrator"] = UnifiedFrontierDefenseOrchestrator()
     if "bft_council" not in st.session_state:
         st.session_state["bft_council"] = ByzantineMultiAgentCouncil()
