@@ -100,27 +100,27 @@ def render_intro_hero_gate() -> bool:
         renderer.setSize(W0, H0);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.25;
+        renderer.toneMappingExposure = 1.18;
         wrap.appendChild(renderer.domElement);
 
         const starGeo = new THREE.BufferGeometry();
         const starPos = new Float32Array(320 * 3);
         for (let i = 0; i < 320 * 3; i++) starPos[i] = (Math.random() - 0.5) * 14;
         starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-        const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.03, transparent: true, opacity: 0.72 });
+        const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.028, transparent: true, opacity: 0.72 });
         const stars = new THREE.Points(starGeo, starMat);
         scene.add(stars);
 
-        const keyLight = new THREE.PointLight(0xffe6d5, 2.8, 14);
-        keyLight.position.set(0.15, 0.25, 2.0);
+        const keyLight = new THREE.PointLight(0xffe6d5, 2.5, 14);
+        keyLight.position.set(0.25, 0.20, 2.2);
         scene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight(0xffb890, 1.3);
+        const rimLight = new THREE.DirectionalLight(0xffb890, 1.15);
         rimLight.position.set(2.5, 2.0, -1.2);
         scene.add(rimLight);
-        const ambLight = new THREE.AmbientLight(0x3a2a24, 0.9);
+        const ambLight = new THREE.AmbientLight(0x3a2a24, 0.95);
         scene.add(ambLight);
 
-        function createOrganicLimb(points, radii, tubularSegs, radialSegs, material) {
+        function createOrganicLimb(points, radii, tubularSegs, radialSegs, material, roundStart, roundEnd) {
           const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
           const geom = new THREE.TubeGeometry(curve, tubularSegs, 1.0, radialSegs, false);
           const pos = geom.attributes.position;
@@ -133,9 +133,13 @@ def render_intro_hero_gate() -> bool:
             const idx = Math.min(radii.length - 2, Math.floor(f));
             const lt = f - idx;
             let r = radii[idx] + (radii[idx + 1] - radii[idx]) * lt;
-            if (u > 0.88) {
-              const cap = (u - 0.88) / 0.12;
-              r *= Math.sqrt(Math.max(0.01, 1 - cap * cap));
+            if (roundStart && u < 0.14) {
+              const sCap = (0.14 - u) / 0.14;
+              r *= Math.sqrt(Math.max(0.02, 1 - sCap * sCap));
+            }
+            if (roundEnd && u > 0.86) {
+              const eCap = (u - 0.86) / 0.14;
+              r *= Math.sqrt(Math.max(0.02, 1 - eCap * eCap));
             }
             for (let j = 0; j <= radialSegs; j++) {
               const vIdx = i * (radialSegs + 1) + j;
@@ -147,38 +151,90 @@ def render_intro_hero_gate() -> bool:
           return new THREE.Mesh(geom, material);
         }
 
+        // === 1. BÀN TAY AI WIREFRAME 3D LIỀN KHỐI (GÓC TRÊN TRÁI) ===
         const aiGroup = new THREE.Group();
-        const wireMat = new THREE.MeshBasicMaterial({ color: 0xe07056, wireframe: true, transparent: true, opacity: 0.42 });
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0xe07056, wireframe: true, transparent: true, opacity: 0.40 });
         const occludeMat = new THREE.MeshBasicMaterial({ color: 0x0d0d0f });
-        function addWirePart(pts, rads, uSeg, vSeg, sx, sy) {
-          const m1 = createOrganicLimb(pts, rads, uSeg, vSeg, occludeMat);
-          const m2 = createOrganicLimb(pts, rads, uSeg, vSeg, wireMat);
+        function addWirePart(pts, rads, uSeg, vSeg, sx, sy, rStart, rEnd) {
+          const m1 = createOrganicLimb(pts, rads, uSeg, vSeg, occludeMat, rStart, rEnd);
+          const m2 = createOrganicLimb(pts, rads, uSeg, vSeg, wireMat, rStart, rEnd);
           m1.scale.set(sx, sy, 1); m2.scale.set(sx, sy, 1);
           aiGroup.add(m1, m2);
         }
-        addWirePart([[-3.3, 2.2, -0.5], [-2.3, 1.5, -0.3], [-1.5, 0.9, -0.1], [-0.95, 0.52, 0.05]], [0.42, 0.40, 0.46, 0.42], 20, 18, 1.3, 0.55);
-        addWirePart([[-1.0, 0.65, 0.12], [-0.55, 0.60, 0.28], [-0.20, 0.42, 0.40], [0.05, 0.20, 0.48], [0.18, 0.05, 0.50]], [0.13, 0.11, 0.095, 0.08, 0.065], 18, 12, 1, 1);
-        addWirePart([[-1.45, 0.65, -0.05], [-1.10, 0.22, 0.12], [-0.78, -0.08, 0.26], [-0.45, -0.18, 0.36], [-0.24, -0.14, 0.40]], [0.16, 0.13, 0.11, 0.09, 0.075], 16, 12, 1, 1);
-        addWirePart([[-0.92, 0.48, 0.02], [-0.50, 0.38, 0.16], [-0.22, 0.15, 0.22], [-0.16, -0.08, 0.16], [-0.28, -0.22, 0.08]], [0.13, 0.11, 0.095, 0.08, 0.065], 16, 12, 1, 1);
-        addWirePart([[-0.98, 0.32, -0.10], [-0.62, 0.20, 0.0], [-0.38, -0.04, 0.02], [-0.38, -0.22, -0.05]], [0.12, 0.10, 0.085, 0.07], 14, 11, 1, 1);
+        // Cổ tay -> lòng bàn tay liền mạch
+        addWirePart([[-3.5, 2.35, -0.45], [-2.55, 1.65, -0.25], [-1.75, 1.05, -0.05], [-1.22, 0.68, 0.10]], [0.38, 0.37, 0.44, 0.39], 22, 18, 1.25, 0.56, false, true);
+        // Ngón trỏ (cắm sâu từ -1.35, 0.78 trong mu bàn tay)
+        addWirePart([[-1.35, 0.78, 0.12], [-0.90, 0.74, 0.26], [-0.52, 0.56, 0.38], [-0.24, 0.34, 0.46], [-0.08, 0.18, 0.50]], [0.14, 0.12, 0.10, 0.085, 0.068], 20, 14, 1, 1, true, true);
+        // Ngón cái
+        addWirePart([[-1.70, 0.85, -0.04], [-1.35, 0.42, 0.12], [-1.02, 0.12, 0.26], [-0.68, 0.00, 0.36], [-0.46, 0.02, 0.40]], [0.16, 0.135, 0.115, 0.095, 0.078], 18, 14, 1, 1, true, true);
+        // Ngón giữa
+        addWirePart([[-1.28, 0.62, 0.04], [-0.82, 0.52, 0.16], [-0.52, 0.30, 0.22], [-0.42, 0.08, 0.16], [-0.52, -0.08, 0.08]], [0.135, 0.115, 0.098, 0.082, 0.066], 18, 14, 1, 1, true, true);
+        // Ngón áp út
+        addWirePart([[-1.32, 0.46, -0.06], [-0.92, 0.34, 0.02], [-0.66, 0.12, 0.04], [-0.64, -0.08, -0.04]], [0.125, 0.105, 0.088, 0.072], 16, 12, 1, 1, true, true);
         scene.add(aiGroup);
 
+        // === 2. BÀN TAY NGƯỜI 3D LIỀN KHỐI KHÔNG HỞ KHỚP (GÓC DƯỚI PHẢI) ===
         const humanGroup = new THREE.Group();
         const skinMat = new THREE.MeshStandardMaterial({
           color: 0xe3a789,
-          roughness: 0.58,
-          metalness: 0.03
+          roughness: 0.60,
+          metalness: 0.02
         });
-        function addSkinPart(pts, rads, sx, sy) {
-          const mesh = createOrganicLimb(pts, rads, 44, 28, skinMat);
+        function addSkinPart(pts, rads, sx, sy, rStart, rEnd) {
+          const mesh = createOrganicLimb(pts, rads, 48, 30, skinMat, rStart, rEnd);
           mesh.scale.set(sx, sy, 1);
           humanGroup.add(mesh);
         }
-        addSkinPart([[3.4, -2.1, -0.5], [2.4, -1.45, -0.3], [1.65, -0.95, -0.1], [1.10, -0.56, 0.10]], [0.36, 0.35, 0.40, 0.34], 1.25, 0.56);
-        addSkinPart([[1.22, -0.60, 0.08], [0.85, -0.40, 0.26], [0.52, -0.23, 0.40], [0.26, -0.10, 0.50], [0.11, -0.02, 0.54]], [0.135, 0.115, 0.098, 0.084, 0.070], 1, 1);
-        addSkinPart([[1.12, -0.72, 0.0], [0.74, -0.62, 0.16], [0.46, -0.72, 0.20], [0.38, -0.90, 0.12]], [0.125, 0.105, 0.090, 0.074], 1, 1);
-        addSkinPart([[1.18, -0.86, -0.10], [0.82, -0.82, 0.04], [0.58, -0.95, 0.06], [0.52, -1.12, -0.02]], [0.115, 0.096, 0.082, 0.068], 1, 1);
-        addSkinPart([[1.48, -0.90, -0.04], [1.12, -0.92, 0.16], [0.82, -0.82, 0.30], [0.60, -0.68, 0.36]], [0.145, 0.120, 0.100, 0.082], 1, 1);
+        // Cổ tay & lòng bàn tay liền mạch nối thẳng tới gốc các ngón (x=1.18, y=-0.62)
+        addSkinPart([
+          [3.65, -2.35, -0.45],
+          [2.70, -1.68, -0.25],
+          [1.92, -1.12, -0.05],
+          [1.36, -0.74,  0.10],
+          [1.14, -0.60,  0.16]
+        ], [0.36, 0.35, 0.41, 0.37, 0.26], 1.24, 0.56, false, true);
+
+        // Khối nối khớp gốc ngón tay (Metacarpal bridge) làm đầy mu bàn tay
+        addSkinPart([
+          [1.32, -0.54, 0.16],
+          [1.24, -0.68, 0.12],
+          [1.22, -0.84, 0.02],
+          [1.26, -0.96, -0.08]
+        ], [0.15, 0.17, 0.16, 0.13], 1.15, 0.85, true, true);
+
+        // Ngón trỏ cắm sâu từ bên trong mu bàn tay (1.38, -0.66) vươn chạm nhẹ mép dưới nút START (0.24, -0.06)
+        addSkinPart([
+          [1.38, -0.66, 0.12],
+          [1.04, -0.48, 0.24],
+          [0.72, -0.31, 0.36],
+          [0.44, -0.17, 0.46],
+          [0.24, -0.06, 0.52]
+        ], [0.145, 0.125, 0.106, 0.090, 0.072], 1, 1, true, true);
+
+        // Ngón giữa cắm sâu từ mu bàn tay (1.32, -0.76) uốn cong mềm mại phía dưới
+        addSkinPart([
+          [1.32, -0.76, 0.06],
+          [0.94, -0.66, 0.18],
+          [0.64, -0.74, 0.22],
+          [0.54, -0.92, 0.14]
+        ], [0.135, 0.112, 0.094, 0.076], 1, 1, true, true);
+
+        // Ngón áp út cắm sâu từ mu bàn tay (1.34, -0.88)
+        addSkinPart([
+          [1.34, -0.88, -0.04],
+          [0.98, -0.84,  0.06],
+          [0.74, -0.96,  0.08],
+          [0.66, -1.14,  0.00]
+        ], [0.122, 0.102, 0.085, 0.070], 1, 1, true, true);
+
+        // Ngón cái cắm sâu từ cổ tay/lòng bàn tay (1.66, -0.98)
+        addSkinPart([
+          [1.66, -0.98, 0.02],
+          [1.28, -0.98, 0.18],
+          [0.96, -0.88, 0.30],
+          [0.74, -0.74, 0.36]
+        ], [0.155, 0.128, 0.105, 0.085], 1, 1, true, true);
+
         scene.add(humanGroup);
 
         let mx = 0, my = 0;
@@ -200,8 +256,8 @@ def render_intro_hero_gate() -> bool:
           requestAnimationFrame(animate);
           t += 0.015;
           stars.rotation.y += 0.0004;
-          aiGroup.position.y = Math.sin(t) * 0.04;
-          humanGroup.position.y = -Math.sin(t) * 0.04;
+          aiGroup.position.y = Math.sin(t) * 0.035;
+          humanGroup.position.y = -Math.sin(t) * 0.035;
           scene.rotation.y += (mx - scene.rotation.y) * 0.05;
           scene.rotation.x += (my - scene.rotation.x) * 0.05;
           renderer.render(scene, camera);
