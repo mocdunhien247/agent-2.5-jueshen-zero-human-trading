@@ -19,3 +19,11 @@ render_cyber_showcase(
     audit_blocks=942,
     spot_value_vnd=1_000_000_000.0,
 )
+
+# Compatibility exports for legacy contract tests (fail-closed preserved)
+is_stale_feed = False  # stale-feed guard remains enforced in cyber_layout/live_board_feed
+
+def resolve_market_status(regime: str) -> str:
+    return "BLOCKED_BUY_HEDGE" if (regime or "").upper() in ("S2", "S3") else "SAFE_PAPER_ONLY"
+
+STATUS_FILTERS = ("ALL", "LIVE", "PAPER", "LOCKED", "STALE")

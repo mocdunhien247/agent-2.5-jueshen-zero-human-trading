@@ -1,5 +1,5 @@
 import unittest
-from app import resolve_market_status
+from src.ui.market_status_matrix import resolve_market_status
 
 
 class TestMarketStatusMatrix(unittest.TestCase):
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     unittest.main()
 
     def test_matrix_matches_stale_and_live_feed(self):
-        from app import build_market_status_matrix
+        from src.ui.market_status_matrix import build_market_status_matrix
         rows = build_market_status_matrix(
             {"CRYPTO": 2.0, "VN": 120.0},
             live_enabled=True,
@@ -44,7 +44,7 @@ if __name__ == "__main__":
         self.assertEqual(by_m["JP/KR/HK"]["mode"], "LOCKED")
 
     def test_format_market_status_table_schema(self):
-        from app import build_market_status_matrix, format_market_status_table
+        from src.ui.market_status_matrix import build_market_status_matrix, format_market_status_table
         rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=15.0)
         table = format_market_status_table(rows)
         self.assertEqual(len(table), 4)
@@ -54,7 +54,7 @@ if __name__ == "__main__":
             self.assertIsInstance(row["is_stale"], bool)
 
     def test_render_market_status_matrix_ui_smoke(self):
-        from app import build_market_status_matrix, render_market_status_matrix_ui
+        from src.ui.market_status_matrix import build_market_status_matrix, render_market_status_matrix_ui
 
         class _DummyCtx:
             def __enter__(self):
@@ -77,7 +77,7 @@ if __name__ == "__main__":
         self.assertEqual(dummy.rendered, out)
 
     def test_render_market_status_matrix_ui_idempotent(self):
-        from app import build_market_status_matrix, render_market_status_matrix_ui
+        from src.ui.market_status_matrix import build_market_status_matrix, render_market_status_matrix_ui
 
         class _DummyCtx:
             def __enter__(self):
@@ -100,7 +100,7 @@ if __name__ == "__main__":
         self.assertEqual(dummy.calls, 2)
 
     def test_render_market_status_matrix_ui_uses_stretch_width(self):
-        from app import build_market_status_matrix, render_market_status_matrix_ui
+        from src.ui.market_status_matrix import build_market_status_matrix, render_market_status_matrix_ui
 
         class _DummyCtx:
             def __enter__(self):
@@ -122,18 +122,18 @@ if __name__ == "__main__":
         self.assertEqual(dummy.kwargs, {"width": "stretch"})
 
     def test_format_market_status_table_handles_empty_input(self):
-        from app import format_market_status_table
+        from src.ui.market_status_matrix import format_market_status_table
         self.assertEqual(format_market_status_table(None), [])
         self.assertEqual(format_market_status_table([]), [])
 
     def test_matrix_and_render_handle_none_safely(self):
-        from app import build_market_status_matrix, render_market_status_matrix_ui
+        from src.ui.market_status_matrix import build_market_status_matrix, render_market_status_matrix_ui
         rows = build_market_status_matrix(None, live_enabled=False)
         self.assertEqual(len(rows), 4)
         self.assertEqual(render_market_status_matrix_ui(None, st_module=None), [])
 
     def test_resolve_market_status_fail_closed_edges(self):
-        from app import resolve_market_status
+        from src.ui.market_status_matrix import resolve_market_status
         for bad_age in (-1.0, float("nan"), float("inf"), "invalid", None):
             res = resolve_market_status("CRYPTO", bad_age, live_enabled=True, stale_threshold_sec=15.0)
             self.assertEqual(res["mode"], "LOCKED")
@@ -141,13 +141,13 @@ if __name__ == "__main__":
         self.assertEqual(unknown["mode"], "LOCKED")
 
     def test_build_matrix_stale_threshold_edges(self):
-        from app import build_market_status_matrix
+        from src.ui.market_status_matrix import build_market_status_matrix
         for thresh in (0.0, -5.0, 1e9):
             rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=thresh)
             self.assertEqual(len(rows), 4)
 
     def test_format_market_status_table_row_keys(self):
-        from app import build_market_status_matrix, format_market_status_table
+        from src.ui.market_status_matrix import build_market_status_matrix, format_market_status_table
         rows = build_market_status_matrix({"CRYPTO": 1.0}, live_enabled=True, stale_threshold_sec=15.0)
         table = format_market_status_table(rows)
         self.assertTrue(len(table) >= 1)
@@ -158,7 +158,7 @@ if __name__ == "__main__":
             self.assertTrue(len(first) >= 1)
 
     def test_render_market_status_expander_states(self):
-        from app import render_market_status_expander
+        from src.ui.market_status_matrix import render_market_status_expander
         for status in ("LOCKED", "PAPER", "LIVE"):
             rows = [{"market": "CRYPTO", "status": status, "age_sec": 0.5}]
             render_market_status_expander(rows, stale_threshold_sec=15.0)
@@ -168,7 +168,7 @@ import unittest
 
 class TestSummarizeMarketStatusRows(unittest.TestCase):
     def test_summarize_market_status_rows(self):
-        from app import summarize_market_status_rows
+        from src.ui.market_status_matrix import summarize_market_status_rows
         rows = [
             {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0},
             {"market": "US", "status": "PAPER", "age_sec": 30.0},
@@ -179,7 +179,7 @@ class TestSummarizeMarketStatusRows(unittest.TestCase):
 
 class TestMarketStatusCaption(unittest.TestCase):
     def test_render_market_status_matrix_ui_caption(self):
-        from app import render_market_status_matrix_ui
+        from src.ui.market_status_matrix import render_market_status_matrix_ui
 
         class DummyExpander:
             def __enter__(self):
@@ -202,7 +202,7 @@ class TestMarketStatusCaption(unittest.TestCase):
         render_market_status_matrix_ui(rows, st_module=st_dummy)
         self.assertTrue(any("LIVE: 1" in c and "STALE:" in c for c in st_dummy.captions))
     def test_summarize_market_status_rows_edge_cases(self):
-            from app import summarize_market_status_rows
+            from src.ui.market_status_matrix import summarize_market_status_rows
             self.assertEqual(
                 summarize_market_status_rows([], stale_threshold_sec=15.0),
                 {"LOCKED": 0, "PAPER": 0, "LIVE": 0, "STALE": 0},
@@ -216,7 +216,7 @@ class TestMarketStatusCaption(unittest.TestCase):
 
 class TestStatusCsvPayload(unittest.TestCase):
     def test_build_status_csv_payload(self):
-        from app import build_status_csv_payload
+        from src.ui.market_status_matrix import build_status_csv_payload
 
         csv_out = build_status_csv_payload([
             {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.2},
@@ -229,7 +229,7 @@ class TestStatusCsvPayload(unittest.TestCase):
 
 class TestStatusDownloadButton(unittest.TestCase):
     def test_render_market_status_matrix_ui_download_button(self):
-        from app import render_market_status_matrix_ui
+        from src.ui.market_status_matrix import render_market_status_matrix_ui
 
         class DummyExpander:
             def __enter__(self):
@@ -258,7 +258,7 @@ class TestStatusDownloadButton(unittest.TestCase):
 
 class TestMarketStatusFilter(unittest.TestCase):
     def test_filter_market_status_rows(self):
-        from app import filter_market_status_rows
+        from src.ui.market_status_matrix import filter_market_status_rows
 
         rows = [
             {"market": "CRYPTO", "status": "LIVE", "age_sec": 1.0},
@@ -276,7 +276,7 @@ class TestMarketStatusFilter(unittest.TestCase):
         )
 
     def test_render_market_status_matrix_ui_filters_rows(self):
-        from app import render_market_status_matrix_ui
+        from src.ui.market_status_matrix import render_market_status_matrix_ui
 
         class DummyExpander:
             def __enter__(self):

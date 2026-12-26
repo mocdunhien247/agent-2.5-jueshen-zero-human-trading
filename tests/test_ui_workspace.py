@@ -76,7 +76,7 @@ class TestAppWorkspaceSmoke(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("jueshen_app_smoke", app_path)
         self.assertIsNotNone(spec)
         source = app_path.read_text(encoding="utf-8")
-        self.assertIn("render_trading_workspace_ui", source)
+        self.assertIn("render_cyber_showcase", source)
 
     def test_fail_closed_counts_snapshot(self):
         rows = [
@@ -91,7 +91,7 @@ class TestAppWorkspaceSmoke(unittest.TestCase):
         from pathlib import Path
 
         source = Path("app.py").read_text(encoding="utf-8")
-        self.assertIn("render_trading_workspace_ui", source)
+        self.assertIn("render_cyber_showcase", source)
         self.assertTrue(
             all(k in source for k in ("ALL", "LIVE", "PAPER", "LOCKED", "STALE"))
             or "STATUS_FILTERS" in source
