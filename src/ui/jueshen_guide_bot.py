@@ -38,11 +38,19 @@ def _analyze_candlestick_image(uploaded_bytes: bytes, filename: str) -> str:
         tag = "🟢 XU HƯỚNG TÍCH CỰC (S0) · LỰC MUA ÁP ĐẢO"
         act = f"- **Khuyến nghị:** **AN TOÀN · CÓ THỂ GIẢI NGÂN THEO XU HƯỚNG** (lực cầu cụm nến cuối đạt **{100.0 - recent_bear:.0f}%**).\n- **Quản trị vốn:** Giải ngân từng phần tại vùng hỗ trợ, giữ khóa `PAPER_ONLY`."
 
+    sizing_note = ""
+    s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
+    if isinstance(s_ctx, dict):
+        if s_ctx.get("ood_alert"):
+            sizing_note = f"\n- **Chốt chặn OOD (`UQ = {s_ctx.get('uncertainty_uq', 0):.2f} > 0.35`):** Đang khóa quy mô mở mới về **0**."
+        else:
+            sizing_note = f"\n- **Định cỡ gợi ý ({s_ctx.get('asset_label', 'Tài sản')}):** {s_ctx.get('summary_text', '')}"
+
     return (
         f"**📊 Kết quả quét biểu đồ `{filename}` ({w}x{h} px):**\n"
         f"- **Trạng thái:** {tag}\n"
         f"- **Cung – Cầu toàn khung:** Mua **`{bull_pct:.1f}%`** vs Bán **`{bear_pct:.1f}%`** (Bán gần nhất: **`{recent_bear:.1f}%`**)\n"
-        f"{act}"
+        f"{act}{sizing_note}"
     )
 
 def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
@@ -52,6 +60,27 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     p_lock = ctx.get("p_lock_pct", 0.0)
     h_pct = ctx.get("h_star_pct", 0.0)
     spot_px = ctx.get("spot_px", 1315.0)
+
+    if any(k in q for k in ["bao nhiêu", "khối lượng", "định cỡ", "cắt lỗ", "vào lệnh", "sizing", "lô"]):
+        return _format_live_sizing_advice()
+
+    if any(k in q for k in ["webhook", "tradingview", "mt5", "ctrader", "kết nối", "api"]):
+        return (
+            "**🔗 Kết nối Bot ngoài qua Tường lửa Jueshen (`< 1.0 ms` SLA):**\n"
+            "- **TradingView Alert:** `POST /v1/webhook/tradingview`\n"
+            "- **MetaTrader 5 EA:** `POST /v1/webhook/mt5`\n"
+            "- **cTrader Bridge:** `POST /v1/webhook/ctrader`\n"
+            "- **Mẫu JSON chuẩn:** `{\"ticker\": \"BTCUSDT\", \"strategy_order_action\": \"long\", \"close\": 96500, \"contracts\": 0.5}`"
+        )
+
+    if any(k in q for k in ["ma sát", "phí", "spread", "trượt giá", "tương quan", "pháp lý", "quy trình", "sop", "thực chiến"]):
+        return (
+            "**🛡️ 4 Chốt Chặn Kỹ Thuật & Quy Trình Thực Chiến JUESHEN_ZERO:**\n"
+            "1. **Ma sát thực tế (Friction Guard):** Chặn lệnh nếu lợi nhuận kỳ vọng nhỏ hơn `Commission + Half-Spread + Slippage`.\n"
+            "2. **Chống dồn tương quan (Correlation Guard):** Khóa tỷ trọng nhóm tài sản tương quan cao ở mức `<= 40% NAV`.\n"
+            "3. **Tuân thủ pháp lý:** Áp đặt chuẩn `VN_HOSE_VSD`, `US_SEC_CASH` (`1.0x`) và `GLOBAL_CRYPTO_247` (`<= 2.0x`).\n"
+            "4. **Quy trình 4 bước:** Kiểm tra tiền phiên → Chạy ngầm Shadow Mode 2–4 tuần → Thử nghiệm 5–10% NAV → Kiểm toán SHA-256."
+        )
 
     if any(k in q for k in ["làm được gì", "chức năng", "tính năng", "giúp gì", "là gì", "ai"]):
         return (
@@ -215,6 +244,11 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         quick_prompt = "Ý nghĩa 3 đồng hồ đo trên màn hình là gì?"
     if q4.button("🛡️ Có mất tiền thật?", use_container_width=True, key="dlg_q4"):
         quick_prompt = "Dùng web này có mất tiền thật không?"
+    q5, q6 = st.columns(2)
+    if q5.button("📊 Nên vào bao nhiêu lệnh?", use_container_width=True, key="dlg_q5"):
+        quick_prompt = "Nên vào bao nhiêu lệnh theo quản trị vốn?"
+    if q6.button("🔗 Kết nối TradingView/MT5", use_container_width=True, key="dlg_q6"):
+        quick_prompt = "Hướng dẫn kết nối Webhook TradingView, MT5 và cTrader"
     active_q = quick_prompt or (typed_q.strip() if typed_q and typed_q.strip() else None)
     if active_q:
         st.session_state["jueshen_chat_turns"].append(
