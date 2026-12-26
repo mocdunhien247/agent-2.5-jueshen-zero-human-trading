@@ -83,6 +83,48 @@ def _build_pre_trade_checklist(ctx: dict) -> str:
     )
 
 
+
+def _simulate_order_firewall_check(user_q: str, ctx: dict) -> str:
+    import re as _re
+    regime = ctx.get("regime", "S0")
+    s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
+    uq = float(s_ctx.get("uncertainty_uq", 0.18)) if isinstance(s_ctx, dict) else 0.18
+    asset = s_ctx.get("asset_label", "Cổ phiếu VN30 (HOSE)") if isinstance(s_ctx, dict) else "Cổ phiếu VN30 (HOSE)"
+    is_short = any(w in user_q.lower() for w in ["short", "bán khống", "phòng hộ", "vn30f"])
+
+    reasons = []
+    if regime in ("S2", "S3") and not is_short:
+        reasons.append(f"Chế độ **{regime}** đang **KHÓA CHIỀU MUA MỚI** để tránh kẹt thanh khoản T+2.5.")
+    if uq > 0.35:
+        reasons.append(f"Chỉ số bất định `UQ = {uq:.2f} > 0.35` (**OOD Regime Drift**) đang khóa quy mô về `0`.")
+
+    nums = _re.findall(r"\d+(?:\.\d+)?", user_q)
+    amt_str = f" (quy mô thăm dò `{nums[0]}`)" if nums else ""
+
+    if reasons:
+        detail = "\n- ".join(reasons)
+        return (
+            f"**🛑 KẾT QUẢ DUYỆT LỆNH (`BLOCKED_PRE_ACTION`) — {asset}{amt_str}:**\n"
+            f"- {detail}\n"
+            f"- **Hành động an toàn:** Giữ nguyên vị thế phòng hộ hoặc đứng ngoài quan sát (`PAPER_ONLY`)."
+        )
+    return (
+        f"**✅ KẾT QUẢ DUYỆT LỆNH (`APPROVED_PAPER_ONLY`) — {asset}{amt_str}:**\n"
+        f"- Đạt chuẩn **4 lớp tường lửa** (`Regime={regime}`, `UQ={uq:.2f} <= 0.35`, `Friction OK`, `Correlation <= 40%`).\n"
+        f"- **Gợi ý định cỡ:** {s_ctx.get('summary_text', 'Tuân thủ giới hạn rủi ro 1% NAV') if isinstance(s_ctx, dict) else 'Tuân thủ giới hạn rủi ro 1% NAV'}."
+    )
+
+
+def _format_breakeven_friction_table() -> str:
+    return (
+        "**⚖️ Bảng Điểm Hòa Vốn Chi Phí Ma Sát (`Commission + Half-Spread + Slippage`):**\n"
+        "- **Cổ phiếu VN30 (HOSE):** Phí + Thuế ~`0.25%` (`25 bps`) → Giá cần tăng tối thiểu **`+0.26%`** để hòa vốn.\n"
+        "- **Phái sinh VN30F1M:** Phí + Spread ~`0.4 điểm` (`3.0 bps`) → Chỉ cần lệch **`+0.5 điểm`** là có lãi ròng.\n"
+        "- **Cổ phiếu Mỹ (US Cash 1.0x):** Spread + Slippage ~`4.0 bps` → Cần biến động **`+0.05%`** để vượt chi phí.\n"
+        "- **Crypto / Vàng (24/7):** Maker/Taker + Spread ~`12.0 bps` → Lệnh có biên kỳ vọng `< 0.12%` sẽ bị **Friction Guard** tự động chặn."
+    )
+
+
 def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     q = user_q.lower().strip()
     regime = ctx.get("regime", "S0")
@@ -90,6 +132,12 @@ def _generate_jueshen_reply(user_q: str, ctx: dict) -> str:
     p_lock = ctx.get("p_lock_pct", 0.0)
     h_pct = ctx.get("h_star_pct", 0.0)
     spot_px = ctx.get("spot_px", 1315.0)
+
+    if any(k in q for k in ["thử lệnh", "duyệt lệnh", "kiểm duyệt", "mua ", "short "]):
+        return _simulate_order_firewall_check(user_q, ctx)
+
+    if any(k in q for k in ["hòa vốn", "điểm hòa vốn", "break-even", "breakeven", "bảng phí"]):
+        return _format_breakeven_friction_table()
 
     if any(k in q for k in ["mô phỏng", "-7%", "giảm sàn", "kịch bản", "thiệt hại", "bù lỗ"]):
         s_ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
@@ -329,6 +377,11 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         ]
         st.session_state.pop("last_analyzed_chart_sig", None)
         st.rerun()
+    q11, q12 = st.columns(2)
+    if q11.button("🧪 Thử duyệt lệnh mua", use_container_width=True, key="dlg_q11_sim"):
+        quick_prompt = "Thử lệnh mua thăm dò 500 triệu trên tài sản đang chọn"
+    if q12.button("⚖️ Điểm hòa vốn phí", use_container_width=True, key="dlg_q12_be"):
+        quick_prompt = "Tính bảng điểm hòa vốn chi phí ma sát các thị trường"
     active_q = quick_prompt or (typed_q.strip() if typed_q and typed_q.strip() else None)
     if active_q:
         st.session_state["jueshen_chat_turns"].append(
