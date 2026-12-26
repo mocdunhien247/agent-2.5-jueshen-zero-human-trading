@@ -21,7 +21,27 @@ from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
 try:
     from live_board_feed import fetch_live_1s_board
 except Exception:
-    def fetch_live_1s_board(symbol: str, allow_live: bool = True) -> dict:
+    pass
+    
+SYMBOL_PRICE_FALLBACK = {
+    "VN30/VN30F1M": 1320.50,
+    "BTCUSDT": 96420.50,
+    "ETHUSDT": 3420.00,
+    "PAXGUSDT": 2650.00,
+}
+
+def resolve_symbol_price(symbol: str, live_price, last_good_price):
+    key = (symbol or "").strip().upper().replace(" ", "")
+    for v in (live_price, last_good_price):
+        try:
+            val = float(v)
+            if val > 0:
+                return val
+        except (TypeError, ValueError):
+            pass
+    return SYMBOL_PRICE_FALLBACK.get(key, 0.0)
+
+def fetch_live_1s_board(symbol: str, allow_live: bool = True) -> dict:
         return {}
 
 
@@ -321,3 +341,13 @@ def render_cyber_showcase(
             file_name=f"jueshen_policy_{regime.lower()}.json",
             mime="application/json",
         )
+
+
+def sync_regime_gauges(regime_key: str, gauges: tuple[float, float, float]):
+    cache = st.session_state.setdefault("_jueshen_gauge_cache", {})
+    prev = cache.get(regime_key)
+    cleaned = tuple(max(0.0, min(100.0, float(x))) for x in gauges)
+    if all(v == 0.0 for v in cleaned) and prev is not None and any(v > 0.0 for v in prev):
+        return prev
+    cache[regime_key] = cleaned
+    return cleaned
