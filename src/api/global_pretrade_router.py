@@ -6,6 +6,8 @@ from src.market_physics.global_exchange_registry import (
     validate_global_exchange_order,
 )
 from src.safety_gate.order_throttle_guard import ExchangeOrderThrottleGuard
+from src.market_physics.global_session_clock import get_global_exchange_session
+from src.risk.global_fx_portfolio_guard import evaluate_global_fx_portfolio_exposure
 
 @dataclass(frozen=True)
 class GlobalRoutedDecision:
@@ -43,6 +45,9 @@ class GlobalPreTradeRouter:
         leverage: float = 1.0,
         uncertainty_uq: float = 0.15,
         now_sec: float = 1.0,
+        enforce_session_hours: bool = False,
+        total_nav_usd: float | None = None,
+        current_global_exposure_usd: float = 0.0,
     ) -> GlobalRoutedDecision:
         key = (exchange_code or "").strip().upper()
         spec = self.get_exchange_spec(key)
@@ -50,6 +55,14 @@ class GlobalPreTradeRouter:
             return GlobalRoutedDecision(
                 False, key or "UNKNOWN", "Unknown Region", "UNKNOWN", "N/A", 0.0, "N/A", f"UNSUPPORTED_EXCHANGE({key})"
             )
+
+        if enforce_session_hours:
+            sess = get_global_exchange_session(spec.exchange_code)
+            if not sess.allow_new_orders:
+                return GlobalRoutedDecision(
+                    False, spec.exchange_code, spec.region, spec.regulator, spec.settlement_cycle,
+                    0.0, spec.circuit_breaker_rule, f"EXCHANGE_SESSION_LOCKED({sess.phase}:{sess.local_time_str})"
+                )
 
         if uncertainty_uq > 0.35:
             return GlobalRoutedDecision(
@@ -64,6 +77,19 @@ class GlobalPreTradeRouter:
                 False, spec.exchange_code, spec.region, spec.regulator, spec.settlement_cycle,
                 0.0, spec.circuit_breaker_rule, t_res.reason
             )
+
+        if total_nav_usd is not None:
+            fx_res = evaluate_global_fx_portfolio_exposure(
+                exchange_code=spec.exchange_code,
+                native_notional=qty * price,
+                current_global_exposure_usd=current_global_exposure_usd,
+                total_nav_usd=total_nav_usd,
+            )
+            if not fx_res.approved:
+                return GlobalRoutedDecision(
+                    False, spec.exchange_code, spec.region, spec.regulator, spec.settlement_cycle,
+                    0.0, spec.circuit_breaker_rule, fx_res.reason
+                )
 
         verdict = validate_global_exchange_order(
             exchange_code=spec.exchange_code,
