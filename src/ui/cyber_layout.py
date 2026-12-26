@@ -246,6 +246,42 @@ def _jueshen_ood_and_sizing(
             ),
         }
 
+    if ac == "BOND_ETF":
+        # Định cỡ Trái phiếu & ETF dựa trên Modified Duration (mặc định 6.5 năm) & cú sốc lãi suất
+        mod_duration = 6.5
+        yield_shock_bps = max(float(stop_loss_pct or 0.01) * 100.0, 0.25)  # vd: 1% -> cú sốc 100 bps (1.0%)
+        duration_drop_pct = min(mod_duration * (yield_shock_bps / 100.0), 0.50)
+        etf_px = max(float(price_vnd or 25_000.0), 100.0)
+        stop_dist_vnd = max(etf_px * duration_drop_pct, 1.0)
+        raw_units = risk_budget_vnd / stop_dist_vnd
+        cap_units = (nav * 1.0) / etf_px  # Trần tiền mặt 1.0x bảo toàn vốn gốc
+        units = 0 if ood_alert else int(min(raw_units, cap_units))
+        stop_price_vnd = max(0.0, etf_px * (1.0 - duration_drop_pct))
+        summary_text = (
+            f"Tối đa: {units:,} CCQ/Trái phiếu (Duration {mod_duration}y · Sốc lãi suất +{yield_shock_bps*100:.0f}bps) · "
+            f"Ngưỡng bảo vệ NAV: {stop_price_vnd:,.0f} VND"
+        )
+        return {
+            "uncertainty_uq": uq,
+            "ood_alert": ood_alert,
+            "banner": (
+                "Cảnh báo biến động lãi suất / lệch mô hình (Regime Drift) – Khóa tăng quy mô Bond/ETF"
+                if ood_alert
+                else "Trong vùng phân phối chuẩn (UQ <= 0.35) – Cho phép định cỡ Bond/ETF"
+            ),
+            "risk_budget_vnd": risk_budget_vnd,
+            "stop_price_vnd": stop_price_vnd,
+            "even_lot_qty": units,
+            "odd_lot_qty": units,
+            "max_qty": units,
+            "summary_text": summary_text,
+            "metrics_copy": (
+                "Độ trễ kiểm duyệt L2/OFI: 11.0 µs (p50) – 20.58 µs (p99) | "
+                "Chuỗi kiểm toán toàn vẹn: SHA-256 Hash-Chained | "
+                "Kiểm soát rủi ro lãi suất: Modified Duration 6.5y (Cash 1.0x)"
+            ),
+        }
+
     if ac == "US_EQUITIES":
         usd_rate = 25_400.0
         nav_usd = nav / usd_rate
@@ -526,13 +562,14 @@ def render_cyber_showcase(
         c_asset, c_risk, c_uq = st.columns([1.2, 1.4, 1.4])
         asset_label = c_asset.selectbox(
             "Lớp tài sản định cỡ",
-            ["Cổ phiếu VN30 (HOSE)", "Phái sinh VN30F1M", "Cổ phiếu Mỹ (US Fractional)", "Crypto / Vàng (24/7)"],
+            ["Cổ phiếu VN30 (HOSE)", "Phái sinh VN30F1M", "Cổ phiếu Mỹ (US Fractional)", "Trái phiếu / ETF (Duration)", "Crypto / Vàng (24/7)"],
             index=1 if regime in ("S2", "S3") else 0,
         )
         ac_map = {
             "Cổ phiếu VN30 (HOSE)": ("VN30_STOCK", 120_000.0, 0.02),
             "Phái sinh VN30F1M": ("VN30F1M", 1320.50, 0.01),
             "Cổ phiếu Mỹ (US Fractional)": ("US_EQUITIES", 225.00, 0.02),
+            "Trái phiếu / ETF (Duration)": ("BOND_ETF", 25_000.0, 0.01),
             "Crypto / Vàng (24/7)": ("CRYPTO_GOLD", 96420.50, 0.025),
         }
         ac_code, ref_px, default_sl = ac_map[asset_label]

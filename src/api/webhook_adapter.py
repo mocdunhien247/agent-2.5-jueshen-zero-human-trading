@@ -14,15 +14,16 @@ def normalize_external_webhook(payload: dict[str, Any], source: str = "tradingvi
         or payload.get("side")
         or payload.get("order_type")
         or payload.get("strategy_order_action")
+        or payload.get("tradeSide")
         or ""
     ).strip().upper()
 
-    raw_sym = str(payload.get("symbol") or payload.get("ticker") or "").upper()
+    raw_sym = str(payload.get("symbol") or payload.get("ticker") or payload.get("symbolName") or "").upper()
     action_map = {
         "BUY": "BUY",
         "LONG": "BUY",
         "OP_BUY": "BUY",
-        "SELL": "SELL",
+        "SELL": "SHORT_VN30F" if "VN30" in raw_sym else "SELL",
         "SHORT": "SHORT_VN30F" if "VN30" in raw_sym else "SELL",
         "OP_SELL": "SHORT_VN30F" if "VN30" in raw_sym else "SELL",
     }
@@ -30,9 +31,9 @@ def normalize_external_webhook(payload: dict[str, Any], source: str = "tradingvi
     if not norm_action:
         raise ValueError(f"Hành động lệnh không hợp lệ từ {src_tag}: {raw_action!r}")
 
-    symbol = str(payload.get("symbol") or payload.get("ticker") or "BTCUSDT").strip().upper()
-    price = float(payload.get("price") or payload.get("close") or payload.get("ask") or 0.0)
-    qty = float(payload.get("qty") or payload.get("volume") or payload.get("contracts") or 0.0)
+    symbol = str(payload.get("symbol") or payload.get("ticker") or payload.get("symbolName") or "BTCUSDT").strip().upper()
+    price = float(payload.get("price") or payload.get("close") or payload.get("ask") or payload.get("executionPrice") or 0.0)
+    qty = float(payload.get("qty") or payload.get("volume") or payload.get("contracts") or payload.get("volumeInUnits") or 0.0)
     size_usd = float(payload.get("size_usd") or (price * qty if price > 0 and qty > 0 else 0.0))
 
     if size_usd <= 0:

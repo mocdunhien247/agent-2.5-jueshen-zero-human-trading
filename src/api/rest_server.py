@@ -33,7 +33,7 @@ class JueshenAPIHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Endpoint not found"})
 
     def do_POST(self):
-        if self.path not in ("/v1/verify-order", "/v1/webhook/tradingview", "/v1/webhook/mt5"):
+        if self.path not in ("/v1/verify-order", "/v1/webhook/tradingview", "/v1/webhook/mt5", "/v1/webhook/ctrader"):
             self._send_json(404, {"error": "Endpoint not found"})
             return
         length = int(self.headers.get("Content-Length", 0))
@@ -52,8 +52,8 @@ class JueshenAPIHandler(BaseHTTPRequestHandler):
                 return
         try:
             data = json.loads(raw_body.decode("utf-8"))
-            if self.path in ("/v1/webhook/tradingview", "/v1/webhook/mt5"):
-                src_name = "mt5" if self.path.endswith("/mt5") else "tradingview"
+            if self.path in ("/v1/webhook/tradingview", "/v1/webhook/mt5", "/v1/webhook/ctrader"):
+                src_name = "ctrader" if self.path.endswith("/ctrader") else ("mt5" if self.path.endswith("/mt5") else "tradingview")
                 norm = normalize_external_webhook(data, source=src_name)
                 if "VN30" in norm["symbol"]:
                     data.setdefault("venue", "HOSE_VN30")
