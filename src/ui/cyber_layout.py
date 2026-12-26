@@ -118,8 +118,8 @@ def _gauge_svg(title: str, subtitle: str, pct: float, color: str) -> str:
     arc_len = 219.91
     dash_offset = arc_len * (1.0 - clamped / 100.0)
     return (
-        f'<div class="notranslate" translate="no" style="background:rgba(10,16,14,0.88);border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:16px;text-align:center;">'
-        f'<div style="font-family:Inter,sans-serif;font-size:13.5px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">{title}</div>'
+        f'<div class="notranslate" translate="no" style="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75));border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:16px;text-align:center;">'
+        f'<div style="font-family:Inter,sans-serif;font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">{title}</div>'
         f'<svg viewBox="0 0 180 102" style="width:175px;height:100px;margin:0 auto;display:block;">'
         f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="11" stroke-linecap="round"/>'
         f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{arc_len:.2f}" stroke-dashoffset="{dash_offset:.2f}"/>'
@@ -368,7 +368,7 @@ def render_cyber_showcase(
       header[data-testid="stHeader"] { background: transparent !important; }
       .block-container { padding-top: 2.0rem !important; max-width: 1240px !important; }
       button[kind="primary"] {
-        background-color: #10b981 !important;
+        background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75)) !important;
         border-color: #10b981 !important;
         color: #040706 !important;
         font-weight: 800 !important;
@@ -376,13 +376,13 @@ def render_cyber_showcase(
       .top-bar {
         display: flex; justify-content: space-between; align-items: center;
         padding: 14px 20px; border: 1px solid rgba(16, 185, 129, 0.3);
-        background: rgba(5, 10, 8, 0.95); border-radius: 10px; margin-bottom: 16px;
+        background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75)); border-radius: 10px; margin-bottom: 16px;
         font-family: 'Inter', sans-serif;
       }
     </style>
     <div class="top-bar notranslate" translate="no">
       <div>
-        <span style="background:#10b981;color:#040706;font-family:JetBrains Mono,monospace;font-weight:800;padding:3px 9px;border-radius:4px;margin-right:10px;">JUESHEN_ZERO</span>
+        <span style="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75));color:#040706;font-family:JetBrains Mono,monospace;font-weight:800;padding:3px 9px;border-radius:4px;margin-right:10px;">JUESHEN_ZERO</span>
         <span style="color:#0f172a;font-weight:800;font-size:16px;">Trợ Lý AI Tự Dò Sóng &amp; Bảo Vệ Tài Khoản Tự Động</span>
       </div>
       <div style="font-family:JetBrains Mono,monospace;font-size:12px;color:#10b981;border:1px solid rgba(16,185,129,0.4);padding:4px 10px;border-radius:5px;">
@@ -465,9 +465,9 @@ def render_cyber_showcase(
             advice = "Dòng tiền ổn định · Không cần phòng hộ"
 
         cards_html += (
-            f'<div style="background:rgba(10,16,14,0.92);border:1px solid {col}66;border-radius:12px;padding:14px 16px;">'
+            f'<div style="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75));border:1px solid {col}66;border-radius:12px;padding:14px 16px;">'
             f'<div style="font-size:12px;color:#0f172a;font-family:Inter,sans-serif;">{name_vi}</div>'
-            f'<div style="font-size:17px;font-weight:800;color:#ffffff;font-family:JetBrains Mono,monospace;margin:2px 0 8px 0;">{sym} · {px:,.2f}</div>'
+            f'<div style="font-size:17px;font-weight:800;color:#0f172a;font-family:JetBrains Mono,monospace;margin:2px 0 8px 0;">{sym} · {px:,.2f}</div>'
             f'<div style="background:{bg};color:{col};font-weight:800;font-size:12px;padding:5px 8px;border-radius:6px;margin-bottom:6px;font-family:Inter,sans-serif;">{title_rec}</div>'
             f'<div style="font-size:12.5px;color:#0f172a;font-family:Inter,sans-serif;">👉 {advice}</div>'
             f'</div>'
@@ -617,8 +617,8 @@ _st_pearl.markdown('''<style>
   .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label, .stApp span, .stApp div {
     color: #1e293b !important;
   }
-  span[style*="background:#dc2626"], span[style*="background:#059669"], span[style*="background: #dc2626"], span[style*="background: #059669"] {
-    color: #ffffff !important;
+  span[style*="background:#dc2626"], span[style*="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75))"], span[style*="background: #dc2626"], span[style*="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75))"] {
+    color: #0f172a !important;
   }
   /* Bọc kính ngọc trai sáng cho thanh Header trên cùng để chữ & huy hiệu sắc nét */
   div[data-testid="stVerticalBlock"] > div:first-child div[style*="justify-content:space-between"],
