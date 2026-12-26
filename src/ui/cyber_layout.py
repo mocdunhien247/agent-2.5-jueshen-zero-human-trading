@@ -599,3 +599,49 @@ def sync_regime_gauges(regime_key: str, gauges: tuple[float, float, float]):
         return prev
     cache[regime_key] = cleaned
     return cleaned
+
+# === PEARL HORIZON GLASSMORPHISM THEME ===
+import streamlit as _st_pearl
+_st_pearl.markdown('''
+<style>
+  [data-testid="stAppViewContainer"] {
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3czLm9yZyIgdmlld0JveD0iMCAwIDE0NDAgOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZjNlY2U5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjZmRmNmYwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNjIlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2U1Y2NjMyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0id2F0ZXIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZjhmMyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjM1JSIgc3RvcC1jb2xvcj0iI2U3YzZiYyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNjOWE1OWMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImR1bmUxIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNlOGUyZTYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjY2JjM2NhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkdW5lMiIgeDE9IjEiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZjRlZmYyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2QyY2JkMiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0icGVhcmwiIGN4PSIzNSUiIGN5PSIzMCUiIHI9IjcwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIzNSUiIHN0b3AtY29sb3I9IiNmNWVmZjIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI3MiUiIHN0b3AtY29sb3I9IiNjZmM0Y2MiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYjVhNmFmIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzdW5HbG93IiBjeD0iNTAlIiBjeT0iNTYlIiByPSIzNSUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuOTUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiNmZmU4ZDYiIHN0b3Atb3BhY2l0eT0iMC41Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iMTQ0MCIgaGVpZ2h0PSI1NDAiIGZpbGw9InVybCgjc2t5KSIvPgogIDxyZWN0IHk9IjU0MCIgd2lkdGg9IjE0NDAiIGhlaWdodD0iMzYwIiBmaWxsPSJ1cmwoI3dhdGVyKSIvPgogIDxyZWN0IHdpZHRoPSIxNDQwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzdW5HbG93KSIvPgogIDwhLS0gxJDhu5NpIG3DonkgbeG7i24gaGFpIGLDqm4gLS0+CiAgPHBhdGggZD0iTS04MCw1NDAgUTE4MCwyNjAgNTIwLDU0MCBaIiBmaWxsPSJ1cmwoI2R1bmUxKSIvPgogIDxwYXRoIGQ9Ik01NjAsNTQwIFExMDUwLDE4MCAxNTIwLDU0MCBaIiBmaWxsPSJ1cmwoI2R1bmUyKSIvPgogIDwhLS0gQ8OhYyBxdeG6oyBj4bqndSBuZ+G7jWMgdHJhaSAzRCBsxqEgbOG7rW5nIC0tPgogIDxjaXJjbGUgY3g9IjExODAiIGN5PSI3MCIgcj0iMTk1IiBmaWxsPSJ1cmwoI3BlYXJsKSIvPgogIDxjaXJjbGUgY3g9IjcxNSIgY3k9IjIxNSIgcj0iNDYiIGZpbGw9InVybCgjcGVhcmwpIi8+CiAgPGNpcmNsZSBjeD0iMzQ1IiBjeT0iMzk1IiByPSI4OCIgZmlsbD0idXJsKCNwZWFybCkiLz4KICA8Y2lyY2xlIGN4PSIxMDYwIiBjeT0iNDk1IiByPSIxMjgiIGZpbGw9InVybCgjcGVhcmwpIi8+CiAgPGNpcmNsZSBjeD0iNDMwIiBjeT0iNzYwIiByPSIyNDUiIGZpbGw9InVybCgjcGVhcmwpIi8+CiAgPCEtLSBUaOG6o20gY+G7jyB4w6FtIG3hu4tuIHRp4buBbiBj4bqjbmggLS0+CiAgPHBhdGggZD0iTTAsODI1IFE0ODAsNzk1IDk2MCw4MjAgVDE0NDAsODE1IEwxNDQwLDkwMCBMMCw5MDAgWiIgZmlsbD0iIzljOGQ5NCIvPgo8L3N2Zz4=") !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-attachment: fixed !important;
+    color: #1e293b !important;
+  }
+  [data-testid="stHeader"] {
+    background: rgba(255, 255, 255, 0.35) !important;
+    backdrop-filter: blur(12px) !important;
+  }
+  [data-testid="stAppViewContainer"] h1,
+  [data-testid="stAppViewContainer"] h2,
+  [data-testid="stAppViewContainer"] h3,
+  [data-testid="stAppViewContainer"] p,
+  [data-testid="stAppViewContainer"] label,
+  [data-testid="stAppViewContainer"] span {
+    color: #1e293b !important;
+  }
+  [data-testid="stExpander"],
+  div[data-testid="stMetric"],
+  div[style*="grid-template-columns"] > div {
+    background: rgba(255, 253, 251, 0.78) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    box-shadow: 0 8px 32px rgba(148, 130, 122, 0.15) !important;
+    border-radius: 18px !important;
+  }
+  button[kind="secondary"], button[kind="primary"] {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(203, 185, 175, 0.7) !important;
+    color: #1e293b !important;
+    border-radius: 12px !important;
+  }
+  button[kind="secondary"]:hover, button[kind="primary"]:hover {
+    border-color: #d97706 !important;
+    background: #ffffff !important;
+  }
+</style>
+''', unsafe_allow_html=True)

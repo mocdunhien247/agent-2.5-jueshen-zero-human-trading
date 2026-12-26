@@ -258,14 +258,14 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
     st.markdown("""
     <style>
       div[data-testid="stDialog"] div[role="dialog"] {
-        background: #08110e !important;
-        border: 1px solid rgba(16, 185, 129, 0.35) !important;
+        background: rgba(252, 249, 247, 0.94) !important; backdrop-filter: blur(18px) !important;
+        border: 1px solid rgba(217, 119, 6, 0.35) !important;
         border-radius: 16px !important;
       }
       div[data-testid="stDialog"] button[kind="secondary"] {
         background: rgba(16, 185, 129, 0.08) !important;
         border: 1px solid rgba(16, 185, 129, 0.28) !important;
-        color: #e2e8f0 !important;
+        color: #1e293b !important;
         border-radius: 8px !important;
         font-size: 12px !important;
         padding: 5px 8px !important;
@@ -294,7 +294,7 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         if turn.get("q"):
             q_safe = str(turn["q"]).replace("<", "&lt;").replace(">", "&gt;")
             turns_html.append(
-                f'<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;color:#f8fafc;">'
+                f'<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;color:#0f172a;">'
                 f'<b>👤 Bạn:</b> {q_safe}</div>'
             )
         if turn.get("img"):
@@ -304,7 +304,7 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
         a_raw = _re.sub(r"\*(.+?)\*", r"<i>\1</i>", a_raw)
         a_html = a_raw.replace("\n", "<br>")
         turns_html.append(
-            f'<div style="background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.28);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.5;color:#e2e8f0;">'
+            f'<div style="background:rgba(255,255,255,0.88);border:1px solid rgba(16,185,129,0.28);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.5;color:#1e293b;">'
             f'<b>🧠 Jueshen:</b><br>{a_html}</div>'
         )
 
