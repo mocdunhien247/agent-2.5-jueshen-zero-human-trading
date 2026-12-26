@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 import os as _os_hero
 from src.ui.intro_hero import render_intro_hero_gate
+from src.ui.global_exchange_panel import render_global_exchange_hub
 if _os_hero.environ.get('JUESHEN_SKIP_INTRO', '0') != '1':
     if not render_intro_hero_gate():
         st.stop()
@@ -32,3 +33,5 @@ def resolve_market_status(regime: str) -> str:
     return "BLOCKED_BUY_HEDGE" if (regime or "").upper() in ("S2", "S3") else "SAFE_PAPER_ONLY"
 
 STATUS_FILTERS = ("ALL", "LIVE", "PAPER", "LOCKED", "STALE")
+
+render_global_exchange_hub()
