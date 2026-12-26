@@ -17,20 +17,13 @@ from src.risk.hedge_engine import (
 from src.safety_gate.intent_verifier import bind_and_verify_intent
 from src.safety_gate.owner_guard import render_owner_lock_sidebar
 from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
-from src.ui.demo_consistency import build_stress_table, format_toggle_label, resolve_card_status, resolve_symbol_price
+from src.ui.demo_consistency import SYMBOL_PRICE_FALLBACK, build_stress_table, format_toggle_label, resolve_card_status, resolve_symbol_price
 
 try:
     from live_board_feed import fetch_live_1s_board
 except Exception:
     pass
     
-SYMBOL_PRICE_FALLBACK = {
-    "VN30/VN30F1M": 1320.50,
-    "BTCUSDT": 96420.50,
-    "ETHUSDT": 3420.00,
-    "PAXGUSDT": 2650.00,
-}
-
 def resolve_symbol_price(symbol: str, live_price, last_good_price):
     key = (symbol or "").strip().upper().replace(" ", "")
     for v in (live_price, last_good_price):
@@ -52,7 +45,7 @@ def _get_live_price_snapshot(sym: str) -> MicrostructureSnapshot:
     bid = float(res.get("bid") or (px * 0.9998 if px > 0 else 0.0))
     ask = float(res.get("ask") or (px * 1.0002 if px > 0 else 0.0))
     if px <= 0:
-        defaults = {"BTCUSDT": 96420.50, "ETHUSDT": 3415.80, "PAXGUSDT": 2658.40}
+        defaults = SYMBOL_PRICE_FALLBACK
         px = defaults.get(sym, 100.0)
         bid, ask = px * 0.9998, px * 1.0002
     return MicrostructureSnapshot(
@@ -135,6 +128,29 @@ def _gauge_svg(title: str, subtitle: str, pct: float, color: str) -> str:
         f'</div>'
     )
 
+
+
+def _jueshen_synced_stress_rows(spot_value_vnd: float, regime: str, hedge_ratio: float):
+    """Tính bảng kiểm thử khớp từng đồng: h_star=0% (S0) -> saved=0; S2/S3 -> động theo h_star."""
+    reg = (regime or "S0").upper()
+    h = 0.0 if reg == "S0" else max(0.0, float(hedge_ratio or 0.0))
+    rows = build_stress_table(spot_value_vnd, hedge_ratio=h)
+    synced = []
+    for r in rows:
+        item = dict(r)
+        if h == 0.0:
+            item["hedge_ratio"] = 0.0
+            item["saved_vnd"] = 0.0
+        synced.append(item)
+    return synced, h
+
+
+def _jueshen_card_sync(symbol: str, regime: str, is_stale: bool = False):
+    """Đồng bộ 1-1 nhãn nút & trạng thái thẻ theo regime (S0 vs S2/S3) và fail-closed."""
+    reg = (regime or "S0").upper()
+    card_state = resolve_card_status(symbol=symbol, regime=reg, is_stale=is_stale)
+    toggle_label = format_toggle_label(regime=reg, is_stale=is_stale)
+    return card_state, toggle_label
 
 def render_cyber_showcase(
     latency_us: float = 6.48,

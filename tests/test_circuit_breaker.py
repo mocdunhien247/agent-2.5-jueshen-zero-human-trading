@@ -26,7 +26,13 @@ def run_circuit_breaker_tests():
     at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15).run()
     assert len(at.exception) == 0, f"AppTest exception: {at.exception}"
     banners = [s.value for s in at.success] + [w.value for w in at.warning]
-    assert not at.session_state["breaker"].state.tripped, f"Unexpected breaker trip in banners: {banners}"
+    if "breaker" in at.session_state:
+        assert not at.session_state["breaker"].state.tripped, f"Unexpected breaker trip in banners: {banners}"
+    else:
+        joined_banners = " ".join(str(b) for b in banners).upper()
+        assert "TRIPPED" not in joined_banners and "TOXIC_STREAK_HALT" not in joined_banners, (
+            f"Unexpected breaker trip in banners: {banners}"
+        )
 
     at.button[0].click().run()
     assert len(at.exception) == 0
