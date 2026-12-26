@@ -125,7 +125,7 @@ def _gauge_svg(title: str, subtitle: str, pct: float, color: str) -> str:
         f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{arc_len:.2f}" stroke-dashoffset="{dash_offset:.2f}"/>'
         f'<text x="90" y="76" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono,monospace" font-size="24" font-weight="700">{clamped:.0f}%</text>'
         f'</svg>'
-        f'<div style="font-family:Inter,sans-serif;font-size:12.5px;color:#94a3b8;margin-top:2px;">{subtitle}</div>'
+        f'<div style="font-family:Inter,sans-serif;font-size:12.5px;color:#0f172a;margin-top:2px;">{subtitle}</div>'
         f'</div>'
     )
 
@@ -383,7 +383,7 @@ def render_cyber_showcase(
     <div class="top-bar notranslate" translate="no">
       <div>
         <span style="background:#10b981;color:#040706;font-family:JetBrains Mono,monospace;font-weight:800;padding:3px 9px;border-radius:4px;margin-right:10px;">JUESHEN_ZERO</span>
-        <span style="color:#f8fafc;font-weight:800;font-size:16px;">Trợ Lý AI Tự Dò Sóng &amp; Bảo Vệ Tài Khoản Tự Động</span>
+        <span style="color:#0f172a;font-weight:800;font-size:16px;">Trợ Lý AI Tự Dò Sóng &amp; Bảo Vệ Tài Khoản Tự Động</span>
       </div>
       <div style="font-family:JetBrains Mono,monospace;font-size:12px;color:#10b981;border:1px solid rgba(16,185,129,0.4);padding:4px 10px;border-radius:5px;">
         ● CHẾ ĐỘ AN TOÀN (PAPER_ONLY)
@@ -466,10 +466,10 @@ def render_cyber_showcase(
 
         cards_html += (
             f'<div style="background:rgba(10,16,14,0.92);border:1px solid {col}66;border-radius:12px;padding:14px 16px;">'
-            f'<div style="font-size:12px;color:#94a3b8;font-family:Inter,sans-serif;">{name_vi}</div>'
+            f'<div style="font-size:12px;color:#0f172a;font-family:Inter,sans-serif;">{name_vi}</div>'
             f'<div style="font-size:17px;font-weight:800;color:#ffffff;font-family:JetBrains Mono,monospace;margin:2px 0 8px 0;">{sym} · {px:,.2f}</div>'
             f'<div style="background:{bg};color:{col};font-weight:800;font-size:12px;padding:5px 8px;border-radius:6px;margin-bottom:6px;font-family:Inter,sans-serif;">{title_rec}</div>'
-            f'<div style="font-size:12.5px;color:#e2e8f0;font-family:Inter,sans-serif;">👉 {advice}</div>'
+            f'<div style="font-size:12.5px;color:#0f172a;font-family:Inter,sans-serif;">👉 {advice}</div>'
             f'</div>'
         )
     cards_html += '</div>'
