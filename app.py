@@ -10,7 +10,7 @@ if _os_hero.environ.get('JUESHEN_SKIP_INTRO', '0') != '1':
 from src.ui.cyber_layout import render_cyber_showcase
 
 st.set_page_config(
-    page_title="JUESHEN_ZERO · Trợ Lý AI Bảo Vệ Tài Khoản",
+    page_title="JUESHEN_ZERO · ",
     page_icon="🛡️",
     layout="wide",
 )

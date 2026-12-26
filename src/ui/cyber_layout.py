@@ -383,7 +383,7 @@ def render_cyber_showcase(
     <div class="top-bar notranslate" translate="no">
       <div>
         <span style="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75));color:#040706;font-family:JetBrains Mono,monospace;font-weight:800;padding:3px 9px;border-radius:4px;margin-right:10px;">JUESHEN_ZERO</span>
-        <span style="color:#0f172a;font-weight:800;font-size:16px;">Trợ Lý AI Quản Trị Rủi Ro &amp; Bảo Vệ Tài Khoản Tự Động</span>
+        <span style="color:#0f172a;font-weight:800;font-size:16px;"></span>
       </div>
       <div style="font-family:JetBrains Mono,monospace;font-size:12px;color:#10b981;border:1px solid rgba(16,185,129,0.4);padding:4px 10px;border-radius:5px;">
         ● CHẾ ĐỘ AN TOÀN (PAPER_ONLY)
