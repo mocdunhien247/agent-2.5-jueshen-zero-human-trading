@@ -67,7 +67,7 @@ def render_intro_hero_gate() -> bool:
       <div style="position:absolute;top:18px;right:22px;border:1px solid rgba(255,255,255,0.24);border-radius:4px;padding:5px 12px;font-family:monospace;font-size:11px;color:#d1d5db;z-index:10;">
         PAPER_ONLY &nbsp;&rarr;
       </div>
-      <div style="position:absolute;left:50%;top:59%;transform:translate(-50%,-50%);text-align:center;font-family:monospace;pointer-events:none;z-index:10;">
+      <div style="position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);text-align:center;font-family:monospace;pointer-events:none;z-index:10;">
         <div style="font-size:13px;color:#d1d5db;letter-spacing:0.06em;">jueshenOS 6.0.0</div>
         <div style="font-size:11px;color:#9ca3af;margin-top:8px;">by</div>
         <div style="font-size:13px;color:#e5e7eb;margin-top:6px;letter-spacing:0.04em;">JueshenBrain</div>
