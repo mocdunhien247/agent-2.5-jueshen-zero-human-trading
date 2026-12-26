@@ -9,7 +9,7 @@ def render_intro_hero_gate() -> bool:
     st.markdown('''
     <style>
       html, body, .stApp, [data-testid='stAppViewContainer'] {
-        background: #0c0c0d !important;
+        background: #0e0e10 !important;
         color: #e2e8f0 !important;
       }
       [data-testid='stHeader'] { background: transparent !important; }
@@ -18,8 +18,8 @@ def render_intro_hero_gate() -> bool:
         display: flex !important;
         justify-content: center !important;
         align-items: center !important;
-        margin-top: -332px !important;
-        margin-bottom: 260px !important;
+        margin-top: -348px !important;
+        margin-bottom: 274px !important;
         position: relative !important;
         z-index: 999 !important;
       }
@@ -28,7 +28,6 @@ def render_intro_hero_gate() -> bool:
         justify-content: center !important;
         width: auto !important;
       }
-      /* Nút tròn thủy tinh tối giản đồng tâm (không dùng dấu tam giác) */
       div.st-key-hero_enter_wrap button {
         width: 72px !important;
         height: 72px !important;
@@ -36,29 +35,31 @@ def render_intro_hero_gate() -> bool:
         border-radius: 50% !important;
         padding: 0 !important;
         margin: 0 auto !important;
-        background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.22), rgba(95,95,100,0.16)) !important;
+        background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.22), rgba(95,95,100,0.20)) !important;
         border: 1px solid rgba(255, 255, 255, 0.24) !important;
-        color: rgba(255, 255, 255, 0.85) !important;
-        font-size: 18px !important;
-        box-shadow: 0 6px 26px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255,255,255,0.3) !important;
+        color: rgba(255, 255, 255, 0.90) !important;
+        font-size: 13px !important;
+        font-family: monospace !important;
+        letter-spacing: 0.08em !important;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255,255,255,0.25) !important;
         transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease !important;
       }
       div.st-key-hero_enter_wrap button:hover {
-        transform: scale(1.09) !important;
-        background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.36), rgba(225,112,88,0.28)) !important;
-        border-color: rgba(255, 165, 140, 0.7) !important;
-        box-shadow: 0 0 36px rgba(225, 112, 88, 0.42) !important;
+        transform: scale(1.08) !important;
+        background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.36), rgba(215,105,80,0.30)) !important;
+        border-color: rgba(255, 165, 140, 0.72) !important;
+        box-shadow: 0 0 36px rgba(215, 105, 80, 0.45) !important;
       }
     </style>
     ''', unsafe_allow_html=True)
 
     canvas_html = '''
-    <div style='position:relative;width:100%;height:560px;overflow:hidden;background:#0c0c0d;'>
-      <canvas id='heroHandCanvas' style='width:100%;height:100%;display:block;'></canvas>
-      <div style='position:absolute;top:16px;right:20px;border:1px solid rgba(255,255,255,0.24);border-radius:4px;padding:5px 12px;font-family:monospace;font-size:11px;color:#d1d5db;'>
+    <div style='position:relative;width:100%;height:580px;overflow:hidden;background:#0e0e10;'>
+      <canvas id='glHandCanvas' style='width:100%;height:100%;display:block;'></canvas>
+      <div style='position:absolute;top:18px;right:22px;border:1px solid rgba(255,255,255,0.24);border-radius:4px;padding:5px 12px;font-family:monospace;font-size:11px;color:#d1d5db;'>
         PAPER_ONLY &nbsp;→
       </div>
-      <div style='position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);text-align:center;font-family:monospace;pointer-events:none;'>
+      <div style='position:absolute;left:50%;top:59%;transform:translate(-50%,-50%);text-align:center;font-family:monospace;pointer-events:none;'>
         <div style='font-size:13px;color:#d1d5db;letter-spacing:0.06em;'>jueshenOS 6.0.0</div>
         <div style='font-size:11px;color:#9ca3af;margin-top:8px;'>by</div>
         <div style='font-size:13px;color:#e5e7eb;margin-top:6px;letter-spacing:0.04em;'>JueshenBrain</div>
@@ -69,104 +70,175 @@ def render_intro_hero_gate() -> bool:
       </div>
     </div>
     <script>
-      const c = document.getElementById('heroHandCanvas');
-      const ctx = c.getContext('2d');
-      let mx = 0, my = 0;
+      const canvas = document.getElementById('glHandCanvas');
+      const ctx = canvas.getContext('2d');
+      let targetRx = 0, targetRy = 0, rx = 0, ry = 0;
       window.addEventListener('mousemove', e => {
-        const r = c.getBoundingClientRect();
-        mx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 26;
-        my = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 20;
+        const rect = canvas.getBoundingClientRect();
+        targetRy = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 0.42;
+        targetRx = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * -0.32;
       });
-      function resize() { c.width = c.offsetWidth; c.height = c.offsetHeight; }
+      function resize() { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; }
       resize(); window.addEventListener('resize', resize);
-      const stars = Array.from({length: 240}, () => ({
-        x: Math.random(), y: Math.random(), r: Math.random() * 1.15 + 0.2, a: Math.random() * 0.7 + 0.15, vy: Math.random() * 0.00022 + 0.00004
+
+      const stars = Array.from({length: 250}, () => ({
+        x: Math.random(), y: Math.random(), r: Math.random() * 1.1 + 0.25, a: Math.random() * 0.65 + 0.15, vy: Math.random() * 0.00018 + 0.00004
       }));
-      // Nội suy đường cong Catmull-Rom mượt mà cho từng đốt ngón tay 3D
-      function catmullRom(pts, samplesPerSeg) {
-        const out = [];
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p0 = pts[Math.max(0, i - 1)];
-          const p1 = pts[i];
-          const p2 = pts[i + 1];
-          const p3 = pts[Math.min(pts.length - 1, i + 2)];
-          for (let k = 0; k < samplesPerSeg; k++) {
-            const t = k / samplesPerSeg;
-            const t2 = t * t, t3 = t2 * t;
-            const x = 0.5 * ((2*p1[0]) + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
-            const y = 0.5 * ((2*p1[1]) + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
-            const r = p1[2] + (p2[2] - p1[2]) * t;
-            out.push([x, y, r]);
-          }
-        }
-        out.push(pts[pts.length - 1]);
-        return out;
-      }
-      function drawSmoothWireMesh(ctrlPts, samplesPerSeg, radialSegs) {
-        const samples = catmullRom(ctrlPts, samplesPerSeg);
+
+      const quads = [];
+      function addTube3D(spine, uSteps, vSteps, scaleW, scaleH) {
         const rings = [];
-        for (let i = 0; i < samples.length; i++) {
-          const [jx, jy, rad] = samples[i];
-          const prev = samples[Math.max(0, i - 1)];
-          const next = samples[Math.min(samples.length - 1, i + 1)];
-          const ang = Math.atan2(next[1] - prev[1], next[0] - prev[0]) + Math.PI / 2;
+        for (let i = 0; i <= uSteps; i++) {
+          const u = i / uSteps;
+          const f = u * (spine.length - 1);
+          const idx = Math.min(spine.length - 2, Math.floor(f));
+          const lt = f - idx;
+          const p0 = spine[idx], p1 = spine[idx + 1];
+          const cx = p0[0] + (p1[0] - p0[0]) * lt;
+          const cy = p0[1] + (p1[1] - p0[1]) * lt;
+          const cz = p0[2] + (p1[2] - p0[2]) * lt;
+          const rad = p0[3] + (p1[3] - p0[3]) * lt;
+          const tx = p1[0] - p0[0], ty = p1[1] - p0[1], tz = p1[2] - p0[2];
+          const tLen = Math.hypot(tx, ty, tz) || 1;
+          const ux = tx / tLen, uy = ty / tLen, uz = tz / tLen;
+          let nx = -uy, ny = ux, nz = 0;
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          nx /= nLen; ny /= nLen;
+          const bx = uy * nz - uz * ny;
+          const by = uz * nx - ux * nz;
+          const bz = ux * ny - uy * nx;
           const ring = [];
-          for (let s = 0; s <= radialSegs; s++) {
-            const phi = (s / radialSegs) * Math.PI;
-            const off = Math.cos(phi) * rad;
-            const depth = Math.sin(phi) * rad * 0.45;
-            ring.push([jx + Math.cos(ang) * off - Math.sin(ang) * depth, jy + Math.sin(ang) * off + Math.cos(ang) * depth]);
+          for (let j = 0; j < vSteps; j++) {
+            const theta = (j / vSteps) * Math.PI * 2;
+            const cosT = Math.cos(theta) * rad * scaleW;
+            const sinT = Math.sin(theta) * rad * scaleH;
+            ring.push([
+              cx + nx * cosT + bx * sinT,
+              cy + ny * cosT + by * sinT,
+              cz + nz * cosT + bz * sinT
+            ]);
           }
           rings.push(ring);
         }
-        rings.forEach(ring => {
-          ctx.beginPath();
-          ring.forEach(([x, y], idx) => idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-          ctx.stroke();
-        });
-        for (let s = 0; s <= radialSegs; s++) {
-          ctx.beginPath();
-          for (let i = 0; i < rings.length; i++) {
-            const [x, y] = rings[i][s];
-            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        for (let i = 0; i < uSteps; i++) {
+          for (let j = 0; j < vSteps; j++) {
+            const jn = (j + 1) % vSteps;
+            quads.push([rings[i][j], rings[i + 1][j], rings[i + 1][jn], rings[i][jn]]);
           }
-          ctx.stroke();
         }
       }
+
+      // Bàn tay 3D tư thế khung 0:04 (cổ tay thon dài từ góc trên trái, mu bàn tay vòm mềm, ngón trỏ & cái vươn chụm)
+      addTube3D([
+        [-2.75, -1.95, -0.50, 0.36],
+        [-2.05, -1.38, -0.30, 0.35],
+        [-1.42, -0.88, -0.10, 0.43],
+        [-0.92, -0.52,  0.06, 0.40]
+      ], 16, 18, 1.40, 0.52);
+
+      // Ngón trỏ (tư thế vươn chéo nhẹ từ trên xuống giống 0:04)
+      addTube3D([
+        [-0.95, -0.66,  0.14, 0.125],
+        [-0.56, -0.62,  0.30, 0.108],
+        [-0.22, -0.46,  0.42, 0.092],
+        [ 0.04, -0.25,  0.50, 0.078],
+        [ 0.18, -0.10,  0.52, 0.062]
+      ], 15, 12, 1.0, 0.95);
+
+      // Ngón cái (cong hướng sang phải phía dưới ngón trỏ giống 0:04)
+      addTube3D([
+        [-1.38, -0.66, -0.06, 0.155],
+        [-1.08, -0.26,  0.12, 0.128],
+        [-0.78,  0.04,  0.28, 0.106],
+        [-0.46,  0.16,  0.38, 0.086],
+        [-0.24,  0.14,  0.42, 0.072]
+      ], 14, 12, 1.05, 0.92);
+
+      // Ngón giữa (gập cong mềm mại ở khớp giữa giống 0:04)
+      addTube3D([
+        [-0.88, -0.50,  0.04, 0.122],
+        [-0.48, -0.42,  0.16, 0.106],
+        [-0.20, -0.20,  0.22, 0.090],
+        [-0.14,  0.04,  0.16, 0.076],
+        [-0.26,  0.18,  0.08, 0.062]
+      ], 15, 12, 1.0, 0.95);
+
+      // Ngón áp út
+      addTube3D([
+        [-0.94, -0.36, -0.08, 0.115],
+        [-0.60, -0.24,  0.02, 0.098],
+        [-0.36, -0.02,  0.04, 0.082],
+        [-0.36,  0.18, -0.04, 0.068]
+      ], 13, 11, 1.0, 0.95);
+
+      // Ngón út
+      addTube3D([
+        [-1.02, -0.22, -0.18, 0.100],
+        [-0.74, -0.08, -0.10, 0.085],
+        [-0.56,  0.10, -0.10, 0.072],
+        [-0.58,  0.24, -0.16, 0.058]
+      ], 12, 10, 1.0, 0.95);
+
+      function project(pt, rotX, rotY, timePhase) {
+        let [x, y, z] = pt;
+        y += Math.sin(timePhase) * 0.025;
+        x += Math.cos(timePhase * 0.8) * 0.018;
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+        const fov = 3.2;
+        const scale = fov / (fov - z2);
+        const unit = Math.min(canvas.width, canvas.height) * 0.35;
+        return [canvas.width * 0.43 + x1 * scale * unit, canvas.height * 0.45 + y2 * scale * unit, z2];
+      }
+
       let t = 0;
-      function render() {
-        t += 0.016;
-        const W = c.width, H = c.height;
+      function animate() {
+        t += 0.015;
+        rx += (targetRx - rx) * 0.06;
+        ry += (targetRy - ry) * 0.06;
+        const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
+
         stars.forEach(st => {
           st.y -= st.vy; if (st.y < 0) st.y = 1;
           ctx.fillStyle = `rgba(255,255,255,${st.a})`;
           ctx.fillRect(st.x * W, st.y * H, st.r, st.r);
         });
-        const ox = Math.sin(t) * 6 + mx * 0.55;
-        const oy = Math.cos(t * 0.85) * 5 + my * 0.55;
-        ctx.strokeStyle = 'rgba(218, 108, 86, 0.48)';
-        ctx.lineWidth = 0.68;
-        // Cổ tay & mu bàn tay uốn cong mềm mại theo đường cong Catmull-Rom
-        drawSmoothWireMesh([[-0.04*W+ox, 0.01*H+oy, 50], [0.05*W+ox, 0.11*H+oy, 46], [0.14*W+ox, 0.21*H+oy, 52], [0.22*W+ox, 0.30*H+oy, 44]], 9, 14);
-        // Ngón trỏ vươn mượt chạm gần nút tròn trung tâm
-        drawSmoothWireMesh([[0.21*W+ox, 0.24*H+oy, 14], [0.28*W+ox, 0.23*H+oy, 12], [0.35*W+ox, 0.26*H+oy, 10], [0.41*W+ox, 0.32*H+oy, 8], [0.458*W+ox, 0.402*H+oy, 6]], 8, 10);
-        // Ngón giữa
-        drawSmoothWireMesh([[0.23*W+ox, 0.29*H+oy, 13], [0.30*W+ox, 0.31*H+oy, 11], [0.36*W+ox, 0.36*H+oy, 9], [0.39*W+ox, 0.43*H+oy, 7], [0.37*W+ox, 0.49*H+oy, 5]], 8, 10);
-        // Ngón áp út
-        drawSmoothWireMesh([[0.21*W+ox, 0.34*H+oy, 12], [0.27*W+ox, 0.39*H+oy, 10], [0.31*W+ox, 0.45*H+oy, 8], [0.30*W+ox, 0.51*H+oy, 6]], 7, 9);
-        // Ngón út
-        drawSmoothWireMesh([[0.18*W+ox, 0.39*H+oy, 10], [0.23*W+ox, 0.45*H+oy, 8], [0.25*W+ox, 0.50*H+oy, 7], [0.23*W+ox, 0.55*H+oy, 5]], 7, 9);
-        // Ngón cái cong đối diện tạo thế chạm
-        drawSmoothWireMesh([[0.14*W+ox, 0.32*H+oy, 15], [0.20*W+ox, 0.41*H+oy, 13], [0.27*W+ox, 0.47*H+oy, 10], [0.345*W+ox, 0.465*H+oy, 8]], 7, 10);
-        requestAnimationFrame(render);
+
+        const projected = quads.map(q => {
+          const pts = q.map(p => project(p, rx, ry, t));
+          const avgZ = (pts[0][2] + pts[1][2] + pts[2][2] + pts[3][2]) * 0.25;
+          return { pts, avgZ };
+        });
+        projected.sort((a, b) => a.avgZ - b.avgZ);
+
+        ctx.lineWidth = 0.72;
+        for (let i = 0; i < projected.length; i++) {
+          const { pts, avgZ } = projected[i];
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(pts[1][0], pts[1][1]);
+          ctx.lineTo(pts[2][0], pts[2][1]);
+          ctx.lineTo(pts[3][0], pts[3][1]);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(14, 14, 16, 0.90)';
+          ctx.fill();
+          const alpha = Math.max(0.20, Math.min(0.68, 0.38 + avgZ * 0.30));
+          ctx.strokeStyle = `rgba(218, 108, 84, ${alpha.toFixed(2)})`;
+          ctx.stroke();
+        }
+        requestAnimationFrame(animate);
       }
-      render();
+      animate();
     </script>
     '''
-    components.html(canvas_html, height=565)
+    components.html(canvas_html, height=585)
     with st.container(key='hero_enter_wrap'):
-        if st.button('○', help='Nhấn để vào hệ thống JUESHEN_OS', key='hero_enter_btn'):
+        if st.button('START', help='Nhấn để vào hệ thống JUESHEN_OS', key='hero_enter_btn'):
             st.session_state['jueshen_entered'] = True
             st.rerun()
     return False
