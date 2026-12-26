@@ -580,6 +580,7 @@ def render_cyber_showcase(
             st.warning(f"⚠️ {sizing['banner']} (UQ = {sizing['uncertainty_uq']:.2f} > 0.35)")
         else:
             st.success(f"✅ {sizing['banner']} | {sizing['summary_text']}")
+        st.session_state["last_sizing_ctx"] = {"asset_label": asset_label, **sizing}
         st.caption(sizing["metrics_copy"])
 
         st.download_button(

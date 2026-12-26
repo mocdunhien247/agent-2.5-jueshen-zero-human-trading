@@ -225,6 +225,28 @@ def _open_floating_chat_dialog(ctx: dict) -> None:
             }
         )
         st.session_state["jueshen_chat_turns"] = st.session_state["jueshen_chat_turns"][-6:]
+
+def _format_live_sizing_advice() -> str:
+    ctx = st.session_state.get("last_sizing_ctx") if hasattr(st, "session_state") else None
+    if not isinstance(ctx, dict):
+        return (
+            "📊 **Gợi ý định cỡ vị thế:** Mở mục **Quản Trị Vốn Đa Tài Sản** bên dưới để chọn lớp tài sản "
+            "(VN30, VN30F1M, US Fractional, Trái phiếu/ETF, Crypto/Vàng) và điều chỉnh mức rủi ro 0.5%–2.0% NAV."
+        )
+    asset = ctx.get("asset_label", "Tài sản")
+    uq = float(ctx.get("uncertainty_uq", 0.0))
+    if ctx.get("ood_alert"):
+        return (
+            f"🛑 **Cảnh báo Lệch Mô Hình ({asset}):** Chỉ số bất định `UQ = {uq:.2f} > 0.35`. "
+            f"Jueshen đang kích hoạt chế độ **fail-closed**, khóa khối lượng mở mới về **0** để bảo vệ tài khoản!"
+        )
+    return (
+        f"✅ **Định cỡ an toàn cho {asset} (`UQ = {uq:.2f} <= 0.35`):**\n"
+        f"- {ctx.get('summary_text', '')}\n"
+        f"- Ngân sách rủi ro tối đa/lệnh: **{ctx.get('risk_budget_vnd', 0):,.0f} VND** (Chế độ `PAPER_ONLY`)."
+    )
+
+
 def render_jueshen_guide_chat(ctx: dict) -> None:
     st.markdown("""
     <style>
