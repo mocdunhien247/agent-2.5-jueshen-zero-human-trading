@@ -88,3 +88,50 @@ class PostQuantumMerkleAuditVault:
             hashlib.sha512,
         ).hexdigest()
         return hmac.compare_digest(receipt.pq_signature_sha512, expected_sig)
+
+    def generate_inclusion_proof(self, leaf_index: int) -> dict:
+        """Xuất bằng chứng nhánh Merkle O(log N) cho 1 lệnh duy nhất mà không lộ các lệnh khác trong danh mục."""
+        if leaf_index < 0 or leaf_index >= len(self._leaves):
+            raise IndexError("LEAF_INDEX_OUT_OF_RANGE")
+        idx = leaf_index
+        level = list(self._leaves)
+        siblings: list[dict[str, str]] = []
+        while len(level) > 1:
+            is_right = (idx % 2 == 1)
+            pair_idx = idx - 1 if is_right else (idx + 1 if idx + 1 < len(level) else idx)
+            siblings.append({
+                "position": "LEFT" if is_right else "RIGHT",
+                "hash_sha512": level[pair_idx],
+            })
+            next_level: list[str] = []
+            for i in range(0, len(level), 2):
+                left = level[i]
+                right = level[i + 1] if i + 1 < len(level) else left
+                next_level.append(_sha512_hex(f"NODE:{left}:{right}"))
+            level = next_level
+            idx //= 2
+        return {
+            "leaf_index": leaf_index,
+            "leaf_hash_sha512": self._leaves[leaf_index],
+            "merkle_root_sha512": level[0],
+            "proof_path": siblings,
+        }
+
+    @staticmethod
+    def verify_inclusion_proof(proof_obj: dict) -> bool:
+        """Bất kỳ kiểm toán viên độc lập nào cũng xác minh được lệnh thuộc cây Merkle chỉ bằng Root SHA-512."""
+        curr = str(proof_obj.get("leaf_hash_sha512", ""))
+        expected_root = str(proof_obj.get("merkle_root_sha512", ""))
+        path = proof_obj.get("proof_path", [])
+        if not curr or not expected_root:
+            return False
+        for step in path:
+            pos = step.get("position")
+            sib = str(step.get("hash_sha512", ""))
+            if pos == "LEFT":
+                curr = _sha512_hex(f"NODE:{sib}:{curr}")
+            elif pos == "RIGHT":
+                curr = _sha512_hex(f"NODE:{curr}:{sib}")
+            else:
+                return False
+        return hmac.compare_digest(curr, expected_root)
