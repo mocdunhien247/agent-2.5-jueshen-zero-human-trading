@@ -148,94 +148,83 @@ def render_intro_hero_gate() -> bool:
         return [canvas.width * 0.45 + x1 * scale * unit, canvas.height * 0.45 + y2 * scale * unit, z2];
       }
 
-      // Vẽ bàn tay người thật mềm mại, tự nhiên ở góc dưới bên phải chạm nhẹ vào nút tròn trung tâm
       function drawPhotorealisticRightHand(W, H, rotX, rotY, timePhase) {
         ctx.save();
-        const swayX = -Math.cos(timePhase * 0.85) * 5 - rotY * 32;
-        const swayY = -Math.sin(timePhase) * 5 + rotX * 26;
+        const swayX = -Math.cos(timePhase * 0.85) * 5 - rotY * 30;
+        const swayY = -Math.sin(timePhase) * 5 + rotX * 24;
         ctx.translate(swayX, swayY);
 
-        // Tọa độ đầu ngón trỏ chạm sát mép dưới nút tròn ở chính giữa (0.508W, 0.478H)
-        const tipX = W * 0.508, tipY = H * 0.478;
+        const tipX = W * 0.506, tipY = H * 0.476;
         const wristX = W * 1.04, wristY = H * 1.02;
 
-        // 1. Ngón áp út & ngón út phía sau (tối màu hơn tạo chiều sâu tự nhiên)
-        const backFingers = ctx.createLinearGradient(W * 0.62, H * 0.72, W * 0.88, H * 0.96);
-        backFingers.addColorStop(0, '#7c503e');
-        backFingers.addColorStop(0.5, '#593628');
-        backFingers.addColorStop(1, '#2b1912');
+        // 1. Ngón áp út & ngón út thanh mảnh phía sau (tông hồng ngà nhẹ)
+        const backFingers = ctx.createLinearGradient(W * 0.62, H * 0.70, W * 0.88, H * 0.96);
+        backFingers.addColorStop(0, '#d8beb7');
+        backFingers.addColorStop(0.55, '#b49790');
+        backFingers.addColorStop(1, '#755f5a');
         ctx.fillStyle = backFingers;
         ctx.beginPath();
-        ctx.moveTo(W * 0.74, H * 0.78);
-        ctx.bezierCurveTo(W * 0.66, H * 0.76, W * 0.60, H * 0.83, W * 0.63, H * 0.89);
-        ctx.bezierCurveTo(W * 0.65, H * 0.94, W * 0.71, H * 0.92, W * 0.76, H * 0.87);
-        ctx.bezierCurveTo(W * 0.70, H * 0.95, W * 0.73, H * 1.02, W * 0.82, H * 0.98);
+        ctx.moveTo(W * 0.74, H * 0.76);
+        ctx.bezierCurveTo(W * 0.65, H * 0.74, W * 0.60, H * 0.80, W * 0.64, H * 0.85);
+        ctx.bezierCurveTo(W * 0.67, H * 0.89, W * 0.72, H * 0.87, W * 0.77, H * 0.83);
+        ctx.bezierCurveTo(W * 0.71, H * 0.90, W * 0.74, H * 0.97, W * 0.83, H * 0.93);
         ctx.closePath();
         ctx.fill();
 
-        // 2. Ngón giữa uốn cong tự nhiên phía dưới ngón trỏ
-        const midGrad = ctx.createLinearGradient(W * 0.56, H * 0.63, W * 0.84, H * 0.88);
-        midGrad.addColorStop(0, '#b57b60');
-        midGrad.addColorStop(0.45, '#85533e');
-        midGrad.addColorStop(1, '#3b2218');
+        // 2. Ngón giữa thon dài uốn nhẹ phía dưới
+        const midGrad = ctx.createLinearGradient(W * 0.55, H * 0.60, W * 0.84, H * 0.86);
+        midGrad.addColorStop(0, '#edd6cf');
+        midGrad.addColorStop(0.5, '#cbb0a8');
+        midGrad.addColorStop(1, '#856d67');
         ctx.fillStyle = midGrad;
         ctx.beginPath();
-        ctx.moveTo(W * 0.73, H * 0.66);
-        ctx.bezierCurveTo(W * 0.64, H * 0.62, W * 0.56, H * 0.66, W * 0.55, H * 0.74);
-        ctx.bezierCurveTo(W * 0.54, H * 0.80, W * 0.59, H * 0.83, W * 0.63, H * 0.79);
-        ctx.bezierCurveTo(W * 0.65, H * 0.73, W * 0.69, H * 0.73, W * 0.75, H * 0.76);
+        ctx.moveTo(W * 0.73, H * 0.65);
+        ctx.bezierCurveTo(W * 0.63, H * 0.60, W * 0.56, H * 0.64, W * 0.56, H * 0.71);
+        ctx.bezierCurveTo(W * 0.56, H * 0.76, W * 0.60, H * 0.78, W * 0.64, H * 0.74);
+        ctx.bezierCurveTo(W * 0.66, H * 0.69, W * 0.70, H * 0.70, W * 0.76, H * 0.73);
         ctx.closePath();
         ctx.fill();
 
-        // 3. Khối chính liền mạch: Cổ tay -> Mu bàn tay -> Ngón trỏ vươn chạm nút tròn
+        // 3. Khối chính thanh mảnh: Cổ tay -> Mu bàn tay -> Ngón trỏ thon dài chạm nút START
         const skinGrad = ctx.createLinearGradient(tipX, tipY, wristX, wristY);
-        skinGrad.addColorStop(0.00, '#f3cbb4');
-        skinGrad.addColorStop(0.14, '#dfa486');
-        skinGrad.addColorStop(0.42, '#b97b5e');
-        skinGrad.addColorStop(0.75, '#7e4d38');
-        skinGrad.addColorStop(1.00, '#361f16');
+        skinGrad.addColorStop(0.00, '#fbf0ec');
+        skinGrad.addColorStop(0.18, '#efd9d2');
+        skinGrad.addColorStop(0.48, '#d7bcb4');
+        skinGrad.addColorStop(0.78, '#ab8f88');
+        skinGrad.addColorStop(1.00, '#6e5853');
 
         ctx.fillStyle = skinGrad;
         ctx.beginPath();
-        // Mép trên: từ cổ tay phải chạy lên mu bàn tay, qua khớp gốc ngón trỏ tới đầu ngón trỏ
-        ctx.moveTo(W * 1.06, H * 0.84);
-        ctx.bezierCurveTo(W * 0.92, H * 0.74, W * 0.82, H * 0.62, W * 0.72, H * 0.57);
-        ctx.bezierCurveTo(W * 0.64, H * 0.53, W * 0.57, H * 0.49, tipX + 6, tipY - 4);
-        // Đầu ngón trỏ bo tròn mềm mại chạm nút
-        ctx.bezierCurveTo(tipX - 3, tipY - 5, tipX - 5, tipY + 5, tipX + 5, tipY + 9);
-        // Mép dưới ngón trỏ chạy xuống khe ngón cái & lòng bàn tay
-        ctx.bezierCurveTo(W * 0.57, H * 0.54, W * 0.64, H * 0.58, W * 0.71, H * 0.63);
-        // Ngón cái hơi hé mở tự nhiên phía dưới
-        ctx.bezierCurveTo(W * 0.65, H * 0.64, W * 0.60, H * 0.68, W * 0.62, H * 0.72);
-        ctx.bezierCurveTo(W * 0.65, H * 0.75, W * 0.72, H * 0.73, W * 0.79, H * 0.75);
-        // Cạnh dưới cổ tay
-        ctx.bezierCurveTo(W * 0.86, H * 0.84, W * 0.92, H * 0.96, W * 0.98, H * 1.06);
-        ctx.lineTo(W * 1.12, H * 1.06);
+        ctx.moveTo(W * 1.05, H * 0.85);
+        ctx.bezierCurveTo(W * 0.91, H * 0.75, W * 0.81, H * 0.62, W * 0.72, H * 0.57);
+        ctx.bezierCurveTo(W * 0.63, H * 0.52, W * 0.57, H * 0.49, tipX + 5, tipY - 3);
+        ctx.bezierCurveTo(tipX - 2, tipY - 4, tipX - 4, tipY + 4, tipX + 4, tipY + 7);
+        ctx.bezierCurveTo(W * 0.57, H * 0.53, W * 0.64, H * 0.57, W * 0.71, H * 0.62);
+        ctx.bezierCurveTo(W * 0.65, H * 0.63, W * 0.61, H * 0.66, W * 0.63, H * 0.70);
+        ctx.bezierCurveTo(W * 0.66, H * 0.72, W * 0.72, H * 0.71, W * 0.79, H * 0.74);
+        ctx.bezierCurveTo(W * 0.86, H * 0.83, W * 0.92, H * 0.95, W * 0.98, H * 1.05);
+        ctx.lineTo(W * 1.11, H * 1.05);
         ctx.closePath();
         ctx.fill();
 
-        // 4. Vệt sáng ấm mịn dọc sống ngón trỏ & mu bàn tay (tạo khối 3D chân thực)
+        // 4. Điểm nhấn móng tay hồng nude bóng nhẹ ở đầu ngón trỏ
+        ctx.fillStyle = 'rgba(218, 168, 152, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(tipX + 4, tipY + 1, 5.5, 2.6, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. Viền sáng ngọc dọc sống ngón trỏ
         const rimGrad = ctx.createLinearGradient(tipX, tipY, W * 0.86, H * 0.72);
-        rimGrad.addColorStop(0, 'rgba(255, 236, 222, 0.62)');
-        rimGrad.addColorStop(0.5, 'rgba(245, 198, 170, 0.22)');
-        rimGrad.addColorStop(1, 'rgba(245, 198, 170, 0)');
+        rimGrad.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+        rimGrad.addColorStop(0.5, 'rgba(250, 235, 230, 0.28)');
+        rimGrad.addColorStop(1, 'rgba(250, 235, 230, 0)');
         ctx.strokeStyle = rimGrad;
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 2.4;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(tipX + 2, tipY - 1);
         ctx.bezierCurveTo(W * 0.58, H * 0.50, W * 0.66, H * 0.55, W * 0.76, H * 0.61);
         ctx.stroke();
-
-        // 5. Ánh sáng phản chiếu nhẹ tại điểm đầu ngón trỏ chạm vào nút tròn
-        const touchGlow = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, 22);
-        touchGlow.addColorStop(0, 'rgba(255, 244, 235, 0.75)');
-        touchGlow.addColorStop(0.5, 'rgba(255, 190, 155, 0.22)');
-        touchGlow.addColorStop(1, 'rgba(255, 190, 155, 0)');
-        ctx.fillStyle = touchGlow;
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, 22, 0, Math.PI * 2);
-        ctx.fill();
 
         ctx.restore();
       }
