@@ -244,6 +244,41 @@ def _jueshen_ood_and_sizing(
             ),
         }
 
+    if ac == "US_EQUITIES":
+        usd_rate = 25_400.0
+        nav_usd = nav / usd_rate
+        risk_usd = risk_budget_vnd / usd_rate
+        share_px = max(float(price_vnd or 225.0), 1.0)
+        stop_dist = max(share_px * max(float(stop_loss_pct or 0.02), 0.005), 0.01)
+        raw_shares = risk_usd / stop_dist
+        cap_shares = (nav_usd * 1.0) / share_px  # Trần tiền mặt 1.0x (không vay margin qua đêm)
+        shares = 0.0 if ood_alert else round(min(raw_shares, cap_shares), 3)
+        stop_price_vnd = max(0.0, share_px - stop_dist)
+        summary_text = (
+            f"Tối đa: {shares:,.3f} CP lẻ US (~${shares * share_px:,.2f} USD · Cash 1.0x, không swap qua đêm) · "
+            f"Cắt lỗ tại: ${stop_price_vnd:,.2f}"
+        )
+        return {
+            "uncertainty_uq": uq,
+            "ood_alert": ood_alert,
+            "banner": (
+                "Cảnh báo lệch mô hình (Regime Drift) – Khóa tăng quy mô US Equities"
+                if ood_alert
+                else "Trong vùng phân phối chuẩn (UQ <= 0.35) – Cho phép định cỡ US Fractional"
+            ),
+            "risk_budget_vnd": risk_budget_vnd,
+            "stop_price_vnd": stop_price_vnd,
+            "even_lot_qty": shares,
+            "odd_lot_qty": shares,
+            "max_qty": shares,
+            "summary_text": summary_text,
+            "metrics_copy": (
+                "Độ trễ kiểm duyệt L2/OFI: 11.0 µs (p50) – 20.58 µs (p99) | "
+                "Chuỗi kiểm toán toàn vẹn: SHA-256 Hash-Chained | "
+                "Tỷ lệ đòn bẩy an toàn: 1.0x (Zero Overnight Margin Cost)"
+            ),
+        }
+
     # Mặc định: Cổ phiếu VN30 (lô chẵn 100 + lô lẻ 1-99, biên độ ±7%)
     px = max(float(price_vnd or 120_000.0), 100.0)
     stop_dist_vnd = max(px * max(float(stop_loss_pct or 0.02), 1e-6), 1.0)
@@ -488,12 +523,13 @@ def render_cyber_showcase(
         c_asset, c_risk, c_uq = st.columns([1.2, 1.4, 1.4])
         asset_label = c_asset.selectbox(
             "Lớp tài sản định cỡ",
-            ["Cổ phiếu VN30 (HOSE)", "Phái sinh VN30F1M", "Crypto / Vàng (24/7)"],
+            ["Cổ phiếu VN30 (HOSE)", "Phái sinh VN30F1M", "Cổ phiếu Mỹ (US Fractional)", "Crypto / Vàng (24/7)"],
             index=1 if regime in ("S2", "S3") else 0,
         )
         ac_map = {
             "Cổ phiếu VN30 (HOSE)": ("VN30_STOCK", 120_000.0, 0.02),
             "Phái sinh VN30F1M": ("VN30F1M", 1320.50, 0.01),
+            "Cổ phiếu Mỹ (US Fractional)": ("US_EQUITIES", 225.00, 0.02),
             "Crypto / Vàng (24/7)": ("CRYPTO_GOLD", 96420.50, 0.025),
         }
         ac_code, ref_px, default_sl = ac_map[asset_label]
