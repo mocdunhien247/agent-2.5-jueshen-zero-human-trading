@@ -9,6 +9,7 @@ if _os_hero.environ.get('JUESHEN_SKIP_INTRO', '0') != '1':
     if not render_intro_hero_gate():
         st.stop()
 from src.ui.cyber_layout import render_cyber_showcase
+from src.ui.v101_council_panel import render_v101_council_bar
 
 st.set_page_config(
     page_title="JUESHEN_ZERO · ",
@@ -28,6 +29,7 @@ render_cyber_showcase(
     audit_blocks=942,
     spot_value_vnd=1_000_000_000.0,
 )
+render_v101_council_bar(tag="v103.0.0", commit="484d89b", spot_value_vnd=1_000_000_000.0)
 
 # Compatibility exports for legacy contract tests (fail-closed preserved)
 is_stale_feed = False  # stale-feed guard remains enforced in cyber_layout/live_board_feed
