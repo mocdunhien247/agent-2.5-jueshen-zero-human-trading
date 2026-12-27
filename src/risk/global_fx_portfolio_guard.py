@@ -12,9 +12,17 @@ DEFAULT_FX_PER_USD: dict[str, float] = {
     "GBP": 0.79,
     "KRW": 1380.0,
     "SGD": 1.34,
+    "INR": 84.5,
+    "AUD": 1.54,
+    "CAD": 1.39,
+    "TWD": 32.5,
     "GBP": 0.79,
     "KRW": 1380.0,
     "SGD": 1.34,
+    "INR": 84.5,
+    "AUD": 1.54,
+    "CAD": 1.39,
+    "TWD": 32.5,
 }
 
 EXCHANGE_NATIVE_CURRENCY: dict[str, str] = {
@@ -31,12 +39,24 @@ EXCHANGE_NATIVE_CURRENCY: dict[str, str] = {
     "KR_KRX": "KRW",
     "SG_SGX": "SGD",
     "GLOBAL_FX_SPOT": "USD",
+    "VN_DERIVATIVES": "VND",
+    "VN_MXV_COMMODITIES": "VND",
+    "IN_NSE": "INR",
+    "AU_ASX": "AUD",
+    "CA_TSX": "CAD",
+    "TW_TWSE": "TWD",
     "VN_HNX": "VND",
     "VN_UPCOM": "VND",
     "UK_LSE": "GBP",
     "KR_KRX": "KRW",
     "SG_SGX": "SGD",
     "GLOBAL_FX_SPOT": "USD",
+    "VN_DERIVATIVES": "VND",
+    "VN_MXV_COMMODITIES": "VND",
+    "IN_NSE": "INR",
+    "AU_ASX": "AUD",
+    "CA_TSX": "CAD",
+    "TW_TWSE": "TWD",
 }
 
 @dataclass(frozen=True)
