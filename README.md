@@ -88,7 +88,7 @@ Unlike unregulated retail copy-trading or high-frequency order-spamming bots res
 | :--- | :--- | :--- | :--- |
 | **Step 1** | **Define Invariant Policy** | Set hard notional caps, `VSD IM (17.5%–25%)` bounds, and regime action masks (`S0–S3`). | Cryptographic `SHA-256` Policy Hash |
 | **Step 2** | **Adversarial Stress Replay** | Validate candidate policies against `stress_limit_down_t25.csv` & `stress_basis_blowout.csv`. | Zero live capital exposure (`PAPER_ONLY`) |
-| **Step 3** | **Attach Pre-Action Gate** | Route bot proposals through `JueshenSafetySDK` or `POST /v1/verify-order` before broker dispatch. | **`6.48 µs`** Core Gate · **`0.729 ms`** E2E Audit |
+| **Step 3** | **Attach Pre-Action Gate** | Route bot proposals through `JueshenSafetySDK` or `POST /v1/verify-order` before broker dispatch. | **`6.48 µs`** Core Gate · **`0.028 ms`** E2E Audit |
 
 * **Supported Execution Adapters (`scripts/bot_firewall_demo.py`):** DNSE Lightspeed (Entrade X), SSI FastConnect, Binance USD-M Futures, and any custom Python/REST trading engine.
 
