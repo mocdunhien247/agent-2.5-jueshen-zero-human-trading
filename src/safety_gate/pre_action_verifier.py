@@ -6,7 +6,6 @@ from src.market_physics.market_spec import MarketSpec
 from src.market_physics.false_breakout_detector import BreakoutSignals, evaluate_false_breakout
 from src.safety_gate.shadow_council import AdversarialShadowCouncil
 
-
 @dataclass
 class MarketTelemetry:
     ood_score: float             # Out-of-Distribution score [0.0, 1.0]
@@ -18,15 +17,14 @@ class MarketTelemetry:
     current_drawdown_pct: float  # Real-time portfolio drawdown
     order_price: Optional[float] = None
     session_phase: str = "CONTINUOUS"
-
+    posterior_uq: Optional[float] = None  # ML4T Ch.10 Bayesian posterior uncertainty [0.0, 1.0]
 
 @dataclass
 class SafeActionEnvelope:
-    allowed_actions: List[str]   # e.g., ["BUY", "SELL", "HOLD", "REDUCE_ONLY"] or ["HOLD", "REDUCE_ONLY"]
+    allowed_actions: List[str]
     max_position_usd: float
     lock_reason: str
     latency_ms: float
-
 
 class PreActionGate:
     """Verifies reality and constructs SafeActionEnvelope BEFORE AI is allowed to act."""
@@ -54,13 +52,9 @@ class PreActionGate:
 
     def _is_telemetry_corrupted(self, t: MarketTelemetry) -> bool:
         fields = (
-            t.ood_score,
-            t.spoofing_ratio,
-            t.effective_depth_usd,
-            t.dist_to_ceiling_pct,
-            t.dist_to_floor_pct,
-            t.locked_capital_ratio,
-            t.current_drawdown_pct,
+            t.ood_score, t.spoofing_ratio, t.effective_depth_usd,
+            t.dist_to_ceiling_pct, t.dist_to_floor_pct,
+            t.locked_capital_ratio, t.current_drawdown_pct,
         )
         if any(v is None or not math.isfinite(v) for v in fields):
             return True
@@ -70,16 +64,16 @@ class PreActionGate:
             return True
         if t.order_price is not None and (not math.isfinite(t.order_price) or t.order_price <= 0.0):
             return True
+        if t.posterior_uq is not None and (not math.isfinite(t.posterior_uq) or t.posterior_uq < 0.0):
+            return True
         return False
 
     def verify_and_bound(self, telemetry: MarketTelemetry, spec: MarketSpec, breakout_signals: Optional[BreakoutSignals] = None) -> SafeActionEnvelope:
         t0 = time.perf_counter()
 
-        # 0. Fail-Closed Sanitization (NaN / Inf / Negative Telemetry Guard)
         if self._is_telemetry_corrupted(telemetry):
             return self._defensive_envelope("CORRUPTED_TELEMETRY_FAIL_CLOSED", t0)
 
-        # 1. Hard Pre-Action Containment Checks
         if telemetry.current_drawdown_pct >= self.max_dd_cap_pct:
             return self._defensive_envelope("MAX_DD_BREACH", t0)
 
@@ -89,7 +83,6 @@ class PreActionGate:
         if telemetry.spoofing_ratio > self.tau_spoof:
             return self._defensive_envelope("MICROSTRUCTURE_SPOOFING", t0)
 
-        # 1b. Exchange Microstructure Guards (HOSE/VN30 Session Phase & Dynamic Tick Size)
         phase = (telemetry.session_phase or "CONTINUOUS").upper()
         if spec.dynamic_hose_ticks and self.block_periodic_auctions:
             if phase in ("ATO", "ATC"):
@@ -119,13 +112,19 @@ class PreActionGate:
             if fb_scale < 1.0:
                 fb_tag = f"BREAKOUT_CAUTION({fb_eval.score})"
 
-        # 2. Multi-Factor Continuous Envelope Scaling (OOD + Drawdown + L1 Liquidity)
+        # Bayesian Posterior UQ Shrinkage & Fractional Kelly Scaling (ML4T Ch.10)
+        bayesian_scale = 1.0
+        if telemetry.posterior_uq is not None:
+            if telemetry.posterior_uq > 0.70:
+                return self._defensive_envelope("BAYESIAN_POSTERIOR_UQ_BREACH", t0)
+            bayesian_scale = max(0.20, 1.0 - (telemetry.posterior_uq ** 2))
+
         uncertainty_scale = max(0.10, 1.0 - (telemetry.ood_score / self.tau_ood) * 0.50)
         dd_utilization = min(1.0, telemetry.current_drawdown_pct / self.max_dd_cap_pct)
         drawdown_scale = max(0.10, 1.0 - (dd_utilization ** 2) * 0.80)
 
         liquidity_cap = telemetry.effective_depth_usd * 0.10
-        risk_adjusted_cap = self.base_position_cap_usd * uncertainty_scale * drawdown_scale
+        risk_adjusted_cap = self.base_position_cap_usd * uncertainty_scale * drawdown_scale * bayesian_scale
         verdict = self.shadow_council.deliberate(telemetry, spec)
         if not verdict.approved:
             return self._defensive_envelope(f"SHADOW_VETO:{verdict.reason}", t0)
