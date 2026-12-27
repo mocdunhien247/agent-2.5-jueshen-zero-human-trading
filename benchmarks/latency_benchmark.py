@@ -1,21 +1,18 @@
 from __future__ import annotations
 
 import math
-import sqlite3
 import statistics
 import tempfile
 import time
 from pathlib import Path
+from src.audit.forensic_logger import ForensicAuditLogger
 
 
 def percentile(values: list[float], p: float) -> float:
     s = sorted(values)
     k = (len(s) - 1) * p
-    f = math.floor(k)
-    c = math.ceil(k)
-    if f == c:
-        return s[int(k)]
-    return s[f] * (c - k) + s[c] * (k - f)
+    f, c = math.floor(k), math.ceil(k)
+    return s[int(k)] if f == c else s[f] * (c - k) + s[c] * (k - f)
 
 
 def core_decision_step(i: int) -> tuple[str, int]:
@@ -35,28 +32,34 @@ def run_benchmark(n: int = 2000) -> None:
     e2e_ms: list[float] = []
 
     with tempfile.TemporaryDirectory() as tmp:
-        db_path = Path(tmp) / "forensic_bench.db"
-        conn = sqlite3.connect(db_path)
-        conn.execute("CREATE TABLE audit (id INTEGER PRIMARY KEY, sig TEXT, n_f INTEGER)")
-        conn.commit()
+        db_path = str(Path(tmp) / "forensic_bench.db")
+        logger = ForensicAuditLogger(persist_path=db_path, synchronous_mode="NORMAL")
 
         for i in range(n):
             t0 = time.perf_counter()
             sig, nf = core_decision_step(i)
             t1 = time.perf_counter()
 
-            conn.execute("INSERT INTO audit (sig, n_f) VALUES (?, ?)", (sig, nf))
-            conn.commit()
+            logger.capture(
+                venue="HOSE_VN30",
+                telemetry_obj={"sig": sig, "i": i},
+                envelope_obj={"max_position_usd": 100000.0},
+                proposal_obj={"contracts": nf},
+                decision_obj={"status": "APPROVED"},
+            )
             t2 = time.perf_counter()
 
             core_us.append((t1 - t0) * 1e6)
-            e2e_ms.append((t2 - t1) * 1e3 + (t1 - t0) * 1e3)
+            e2e_ms.append((t2 - t0) * 1e3)
 
-        conn.close()
+        t_flush_start = time.perf_counter()
+        logger.flush()
+        flush_ms = (time.perf_counter() - t_flush_start) * 1e3
+        logger.close()
 
     print(f"Core logic (N={n}): p50={percentile(core_us, 0.50):.2f} us | p95={percentile(core_us, 0.95):.2f} us | p99={percentile(core_us, 0.99):.2f} us")
-    print(f"E2E + SQLite commit (N={n}): p50={percentile(e2e_ms, 0.50):.3f} ms | p95={percentile(e2e_ms, 0.95):.3f} ms | p99={percentile(e2e_ms, 0.99):.3f} ms")
-    print(f"Core mean={statistics.mean(core_us):.2f} us | E2E mean={statistics.mean(e2e_ms):.3f} ms")
+    print(f"E2E Gate + RAM SHA-256 + WAL Enqueue (N={n}): p50={percentile(e2e_ms, 0.50):.3f} ms | p95={percentile(e2e_ms, 0.95):.3f} ms | p99={percentile(e2e_ms, 0.99):.3f} ms")
+    print(f"Core mean={statistics.mean(core_us):.2f} us | E2E mean={statistics.mean(e2e_ms):.3f} ms | Final WAL drain={flush_ms:.2f} ms")
 
 
 if __name__ == "__main__":
