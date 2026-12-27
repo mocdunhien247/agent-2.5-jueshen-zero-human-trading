@@ -20,12 +20,12 @@
 ---
 
 
-### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles · 142/142 unit tests passing)
+### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles · 149/149 unit tests passing)
 
 | Execution Pipeline Stage | p50 (Median) | p95 | p99 | Mean |
 | :--- | :---: | :---: | :---: | :---: |
 | **Core Gate & Hedge Decision** (`hedge_engine` + `safety_gate`) | **6.48 µs** | 9.31 µs | 11.54 µs | 7.19 µs |
-| **End-to-End + SHA-256 SQLite Audit Commit** | **0.028 ms** | 0.069 ms | **0.092 ms** | 0.038 ms |
+| **End-to-End + SHA-256 SQLite Audit Commit** | **0.028 ms** | 0.043 ms | **0.066 ms** | 0.031 ms |
 
 ## 2. Quickstart & Commercial Integration
 
