@@ -20,7 +20,7 @@
 ---
 
 
-### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles · 193/193 unit tests passing)
+### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles · 197/197 unit tests passing)
 
 | Execution Pipeline Stage | p50 (Median) | p95 | p99 | Mean |
 | :--- | :---: | :---: | :---: | :---: |
