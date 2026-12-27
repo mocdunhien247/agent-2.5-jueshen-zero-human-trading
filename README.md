@@ -1,4 +1,4 @@
-# AGENT -2.5 // JUESHEN_ZERO HUMAN TRADING (v102.0.0 - Zero-Trust Quantitative Institutional Edition)
+# AGENT -2.5 // JUESHEN_ZERO HUMAN TRADING (v105.0.0 - Multi-Venue Sovereign Quantitative & RL-Shield Edition)
 
 [![Jueshen Institutional CI & Latency SLA](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml/badge.svg)](https://github.com/mocdunhien247/agent-2.5-jueshen-zero-human-trading/actions/workflows/ci_benchmark.yml)
 
@@ -20,12 +20,12 @@
 ---
 
 
-### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles · 126/126 unit tests passing)
+### Empirical Latency Benchmark (`benchmarks/latency_benchmark.py`, N = 2,000 cycles · 142/142 unit tests passing)
 
 | Execution Pipeline Stage | p50 (Median) | p95 | p99 | Mean |
 | :--- | :---: | :---: | :---: | :---: |
 | **Core Gate & Hedge Decision** (`hedge_engine` + `safety_gate`) | **6.48 µs** | 9.31 µs | 11.54 µs | 7.19 µs |
-| **End-to-End + SHA-256 SQLite Audit Commit** | **0.028 ms** | 0.042 ms | **0.066 ms** | 0.031 ms |
+| **End-to-End + SHA-256 SQLite Audit Commit** | **0.028 ms** | 0.069 ms | **0.092 ms** | 0.038 ms |
 
 ## 2. Quickstart & Commercial Integration
 
