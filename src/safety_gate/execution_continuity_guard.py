@@ -176,3 +176,43 @@ class DeadManSwitch:
                 {"action": "CANCEL_ALL_PENDING_ORDERS", "fail_closed": True},
             )
         return GateVerdict(True, "HEARTBEAT_OK", {"tripped": False})
+
+
+def verify_checkpoint_chain(
+    entries: list[Dict[str, Any]],
+    *,
+    hmac_secret_key: str,
+) -> GateVerdict:
+    """Xác minh chuỗi checkpoint HMAC-SHA256: chống sửa giữa chừng, cắt đuôi hoặc sai thứ tự."""
+    if not hmac_secret_key:
+        return GateVerdict(False, "CHECKPOINT_KEY_UNCONFIGURED", {})
+    if not entries:
+        return GateVerdict(False, "EMPTY_CHECKPOINT_CHAIN", {})
+
+    expected_prev = "GENESIS"
+    prev_count = -1
+    for idx, entry in enumerate(entries):
+        required = ("chain_head_hash", "record_count", "prev_checkpoint_hash", "ts_epoch", "checkpoint_hmac_sha256")
+        if not all(k in entry for k in required):
+            return GateVerdict(False, "MALFORMED_CHECKPOINT_ENTRY", {"index": idx})
+        if entry["prev_checkpoint_hash"] != expected_prev:
+            return GateVerdict(False, "CHECKPOINT_CHAIN_BROKEN", {"index": idx})
+        rec_count = int(entry["record_count"])
+        if rec_count < prev_count:
+            return GateVerdict(False, "CHECKPOINT_TRUNCATION_DETECTED", {"index": idx})
+
+        payload = {
+            "chain_head_hash": entry["chain_head_hash"],
+            "record_count": rec_count,
+            "prev_checkpoint_hash": entry["prev_checkpoint_hash"],
+            "ts_epoch": int(entry["ts_epoch"]),
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        expected_digest = hashlib.sha256(hmac_secret_key.encode("utf-8") + b":" + raw).hexdigest()
+        if entry["checkpoint_hmac_sha256"] != expected_digest:
+            return GateVerdict(False, "CHECKPOINT_HMAC_MISMATCH", {"index": idx})
+
+        expected_prev = entry["checkpoint_hmac_sha256"]
+        prev_count = rec_count
+
+    return GateVerdict(True, "CHECKPOINT_CHAIN_VALID", {"count": len(entries)})
