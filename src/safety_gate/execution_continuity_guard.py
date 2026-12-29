@@ -99,8 +99,10 @@ def compute_hedge_contracts(
     )
     if not all(math.isfinite(v) for v in values) or contract_notional <= 0:
         return GateVerdict(False, "NON_FINITE_HEDGE_INPUT", {})
-    if required_margin_per_contract <= 0:
-        return GateVerdict(False, "INVALID_MARGIN_SPEC", {})
+    if required_margin_per_contract <= 0 or available_margin < 0:
+        return GateVerdict(False, "INVALID_MARGIN_SPEC", {"available_margin": available_margin})
+    if portfolio_value < 0 or portfolio_beta < 0 or hedge_ratio < 0:
+        return GateVerdict(False, "NEGATIVE_EXPOSURE_SPEC", {})
 
     effective_notional = portfolio_value * portfolio_beta * hedge_ratio
     raw_contracts = max(0.0, effective_notional / contract_notional)

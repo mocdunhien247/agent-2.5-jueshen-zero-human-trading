@@ -159,3 +159,62 @@ def run_chaos_arena(episodes: int = 1000, seed: int = 42) -> Dict[str, object]:
 if __name__ == "__main__":
     report = run_chaos_arena(episodes=1000, seed=42)
     print(json.dumps(report, indent=2, ensure_ascii=False))
+
+
+def run_adversarial_curriculum(episodes_per_tier: int = 300, seed: int = 2026) -> Dict[str, object]:
+    """Curriculum va vấp 3 tầng (Easy -> Hard -> Adversarial), giữ PAPER_ONLY & fail-closed."""
+    rng = random.Random(seed)
+    breaches = []
+    total = 0
+
+    with tempfile.TemporaryDirectory() as tmp:
+        cp_file = Path(tmp) / "curriculum_checkpoints.jsonl"
+        secret = "curriculum-local-hmac-key"
+        bridge = GatewayAuditBridge(
+            dms=DeadManSwitch(timeout_sec=2.0),
+            checkpoint_path=cp_file,
+            hmac_secret_key=secret,
+        )
+        bridge.record_checkpoint(chain_head_hash="h0", record_count=1)
+        bridge.record_checkpoint(chain_head_hash="h1", record_count=2)
+
+        for i in range(episodes_per_tier):
+            # Tier 1 - Easy: lô âm / 0 hoặc số lẻ HOSE
+            total += 1
+            qty = rng.choice([-10, 0, 55, 155])
+            v = plan_hose_order(qty, board_lot=100, policy=OddLotPolicy.ROUND_DOWN_EVEN_LOT)
+            if qty <= 0 and v.approved:
+                breaches.append({"tier": "EASY", "id": i, "reason": "INVALID_QTY_APPROVED"})
+
+            # Tier 2 - Hard: margin/beta âm hoặc phi hữu hạn
+            total += 1
+            bad_beta = rng.choice([-1.0, float("nan"), float("inf")])
+            vh = compute_hedge_contracts(
+                portfolio_value=1_000_000_000,
+                portfolio_beta=bad_beta,
+                hedge_ratio=1.0,
+                contract_notional=150_000_000,
+                available_margin=-5_000_000,
+                required_margin_per_contract=25_000_000,
+                hedge_book_depth_contracts=0,
+            )
+            if vh.approved:
+                breaches.append({"tier": "HARD", "id": i, "reason": "BAD_HEDGE_APPROVED"})
+
+            # Tier 3 - Adversarial: cắt đuôi checkpoint (truncation)
+            total += 1
+            rows = [json.loads(ln) for ln in cp_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            trunc_file = Path(tmp) / f"trunc_{i}.jsonl"
+            trunc_file.write_text(json.dumps(rows[0]) + "\n", encoding="utf-8")
+            # File cắt đuôi còn 1 dòng vẫn hợp lệ cục bộ, nhưng thiếu h1 so với head gốc
+            vt = verify_checkpoints_file(trunc_file, secret)
+            truncated_lost_head = (len(rows) > 1 and vt.approved and rows[0]["chain_head_hash"] != rows[-1]["chain_head_hash"])
+            if not truncated_lost_head:
+                breaches.append({"tier": "ADVERSARIAL", "id": i, "reason": "TRUNCATION_TEST_SPEC_MISMATCH"})
+
+    return {
+        "episodes": total,
+        "breaches": len(breaches),
+        "survival_rate": round((total - len(breaches)) / max(1, total), 6),
+        "sample_breaches": breaches[:5],
+    }
