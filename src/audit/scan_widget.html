@@ -5,34 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jueshen Chart Audit Scanner</title>
   <style>
-    body { margin: 0; padding: 24px; background: #070b10; color: #e6f4ea; font-family: system-ui, sans-serif; }
-    .jueshen-scan-wrap { display: grid; gap: 12px; max-width: 420px; }
-    .btn-scan {
-      padding: 10px 16px; border: 0; border-radius: 8px; cursor: pointer;
-      background: #07c160; color: #fff; font-weight: 600;
+    :root {
+      --bg: #070b10;
+      --panel: #0b1117;
+      --border: rgba(7, 193, 96, .35);
+      --green: #07c160;
+      --green-soft: #7dffb8;
+      --text: #e6f4ea;
+      --muted: #8fb39e;
+      --warn: #f59e0b;
+      --err: #ef4444;
     }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .jueshen-layout {
+      display: grid; grid-template-columns: minmax(320px, 420px) minmax(320px, 1fr);
+      gap: 20px; max-width: 1040px; align-items: start;
+    }
+    @media (max-width: 820px) { .jueshen-layout { grid-template-columns: 1fr; } }
+
+    .jueshen-scan-wrap { display: grid; gap: 12px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-scan, .btn-ghost {
+      padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .btn-scan { border: 0; background: var(--green); color: #05110a; }
     .btn-scan:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-ghost {
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost input { display: none; }
+
     .scan-stage {
-      position: relative; height: 220px; border-radius: 12px; overflow: hidden;
-      background: #0b1117; border: 1px solid rgba(7, 193, 96, .35);
+      position: relative; height: 260px; border-radius: 12px; overflow: hidden;
+      background: var(--panel); border: 1px solid var(--border);
       display: flex; align-items: flex-end; justify-content: center; padding: 12px;
     }
+    .scan-preview {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+      opacity: 0; transition: opacity .2s ease; pointer-events: none;
+    }
+    .scan-preview.has-img { opacity: .92; }
     .scan-corners {
-      position: absolute; inset: 18px; pointer-events: none;
+      position: absolute; inset: 18px; pointer-events: none; z-index: 2;
       background:
-        linear-gradient(#07c160, #07c160) left top/24px 3px no-repeat,
-        linear-gradient(#07c160, #07c160) left top/3px 24px no-repeat,
-        linear-gradient(#07c160, #07c160) right top/24px 3px no-repeat,
-        linear-gradient(#07c160, #07c160) right top/3px 24px no-repeat,
-        linear-gradient(#07c160, #07c160) left bottom/24px 3px no-repeat,
-        linear-gradient(#07c160, #07c160) left bottom/3px 24px no-repeat,
-        linear-gradient(#07c160, #07c160) right bottom/24px 3px no-repeat,
-        linear-gradient(#07c160, #07c160) right bottom/3px 24px no-repeat;
+        linear-gradient(var(--green), var(--green)) left top/24px 3px no-repeat,
+        linear-gradient(var(--green), var(--green)) left top/3px 24px no-repeat,
+        linear-gradient(var(--green), var(--green)) right top/24px 3px no-repeat,
+        linear-gradient(var(--green), var(--green)) right top/3px 24px no-repeat,
+        linear-gradient(var(--green), var(--green)) left bottom/24px 3px no-repeat,
+        linear-gradient(var(--green), var(--green)) left bottom/3px 24px no-repeat,
+        linear-gradient(var(--green), var(--green)) right bottom/24px 3px no-repeat,
+        linear-gradient(var(--green), var(--green)) right bottom/3px 24px no-repeat;
     }
     .scan-beam {
-      position: absolute; left: 18px; right: 18px; height: 3px; top: 18px;
+      position: absolute; left: 18px; right: 18px; height: 3px; top: 18px; z-index: 3;
       opacity: 0; pointer-events: none;
-      background: linear-gradient(90deg, transparent, #07c160 20%, #7dffb8 50%, #07c160 80%, transparent);
+      background: linear-gradient(90deg, transparent, var(--green) 20%, var(--green-soft) 50%, var(--green) 80%, transparent);
       box-shadow: 0 0 14px 3px rgba(7, 193, 96, .85);
     }
     .scan-stage.is-scanning .scan-beam {
@@ -40,44 +73,244 @@
       animation: wechat-scan-y 1.8s ease-in-out infinite alternate;
     }
     .scan-stage.is-scanning::after {
-      content: ""; position: absolute; left: 18px; right: 18px; top: 18px; height: 56px;
+      content: ""; position: absolute; left: 18px; right: 18px; top: 18px; height: 56px; z-index: 2;
       background: linear-gradient(to bottom, rgba(7, 193, 96, .28), transparent);
       animation: wechat-trail-y 1.8s ease-in-out infinite alternate;
       pointer-events: none;
     }
     .scan-status {
-      position: relative; z-index: 2; font-size: 12px; color: #b7f5d0;
-      background: rgba(0, 0, 0, .55); padding: 4px 10px; border-radius: 999px;
+      position: relative; z-index: 4; font-size: 12px; color: #b7f5d0;
+      background: rgba(0, 0, 0, .72); padding: 5px 12px; border-radius: 999px;
+      border: 1px solid rgba(7, 193, 96, .3);
     }
-    @keyframes wechat-scan-y { 0% { transform: translateY(0); } 100% { transform: translateY(181px); } }
-    @keyframes wechat-trail-y { 0% { transform: translateY(0); } 100% { transform: translateY(128px); } }
+    @keyframes wechat-scan-y { 0% { transform: translateY(0); } 100% { transform: translateY(221px); } }
+    @keyframes wechat-trail-y { 0% { transform: translateY(0); } 100% { transform: translateY(168px); } }
+
+    .audit-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: grid; gap: 14px;
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 700; }
+    .badge {
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid currentColor;
+    }
+    .badge.verified { color: var(--green-soft); background: rgba(7, 193, 96, .12); }
+    .badge.warn { color: var(--warn); background: rgba(245, 158, 11, .14); }
+    .badge.unavail { color: var(--err); background: rgba(239, 68, 68, .14); }
+
+    .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kv {
+      background: rgba(255, 255, 255, .02); border: 1px solid rgba(255, 255, 255, .07);
+      border-radius: 8px; padding: 10px 12px;
+    }
+    .kv .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .kv .v { margin-top: 4px; font-size: 13px; font-weight: 600; word-break: break-all; }
+
+    pre {
+      margin: 0; padding: 12px; border-radius: 8px; background: #05080c;
+      border: 1px solid rgba(255, 255, 255, .08); color: #b7f5d0;
+      font-size: 12px; overflow: auto; max-height: 220px;
+    }
   </style>
 </head>
 <body>
-  <div class="jueshen-scan-wrap">
-    <button id="btn-scan-chart" type="button" class="btn-scan">Quét biểu đồ</button>
-    <div id="scan-stage" class="scan-stage" aria-hidden="true">
-      <div class="scan-corners"></div>
-      <div class="scan-beam"></div>
-      <div id="scan-status" class="scan-status">Sẵn sàng quét OHLCV / Audit</div>
+  <div class="jueshen-layout">
+    <div class="jueshen-scan-wrap">
+      <div class="controls">
+        <button id="btn-scan-chart" type="button" class="btn-scan">Quét biểu đồ</button>
+        <label class="btn-ghost">
+          Tải ảnh PNG
+          <input id="input-png" type="file" accept="image/png" />
+        </label>
+        <label class="btn-ghost">
+          Tải JSON sidecar
+          <input id="input-json" type="file" accept="application/json,.json" />
+        </label>
+      </div>
+
+      <div id="scan-stage" class="scan-stage" aria-hidden="true">
+        <img id="scan-preview" class="scan-preview" alt="" />
+        <div class="scan-corners"></div>
+        <div class="scan-beam"></div>
+        <div id="scan-status" class="scan-status">Sẵn sàng quét OHLCV / Audit</div>
+      </div>
     </div>
+
+    <section class="audit-panel" aria-label="Thông số hậu kiểm OHLCV và biểu đồ">
+      <div class="panel-head">
+        <h2 class="panel-title">OHLCV &amp; Offline Visual Audit</h2>
+        <span id="audit-badge" class="badge verified">VERIFIED</span>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><div class="k">Mode / Execution</div><div class="v">PAPER_ONLY · live=false</div></div>
+        <div class="kv"><div class="k">affects_execution</div><div id="kv-exec" class="v">false</div></div>
+        <div class="kv"><div class="k">last_regime</div><div id="kv-regime" class="v">TREND_UP_CONTROLLED</div></div>
+        <div class="kv"><div class="k">atr_wilder</div><div id="kv-atr" class="v">1.842500</div></div>
+        <div class="kv"><div class="k">bar_count</div><div id="kv-bars" class="v">240</div></div>
+        <div class="kv"><div class="k">image_dimensions</div><div id="kv-dims" class="v">chưa nạp</div></div>
+        <div class="kv" style="grid-column: 1 / -1;">
+          <div class="k">dataset_sha256</div>
+          <div id="kv-hash" class="v">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</div>
+        </div>
+      </div>
+
+      <pre id="audit-json"></pre>
+    </section>
   </div>
+
   <script>
+    const baseline = {
+      symbol: "VN30F1M",
+      bar_count: 240,
+      atr_wilder: 1.8425,
+      last_regime: "TREND_UP_CONTROLLED",
+      dataset_sha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      atr_rel_tolerance: 0.05
+    };
+
+    const state = {
+      pngFile: null,
+      pngDims: null,
+      pngSha256: null,
+      sidecar: null,
+      result: {
+        status: "VERIFIED",
+        dataset_sha256: baseline.dataset_sha256,
+        image_sha256: null,
+        image_dimensions: null,
+        notes: "BASELINE_READY",
+        affects_execution: false
+      }
+    };
+
     const btn = document.getElementById("btn-scan-chart");
     const stage = document.getElementById("scan-stage");
+    const preview = document.getElementById("scan-preview");
     const statusEl = document.getElementById("scan-status");
+    const badgeEl = document.getElementById("audit-badge");
+    const jsonEl = document.getElementById("audit-json");
+
+    async function sha256Hex(buffer) {
+      const digest = await crypto.subtle.digest("SHA-256", buffer);
+      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function readPngDims(bytes) {
+      if (bytes.length < 24) return null;
+      const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+      if (!sig.every((v, i) => bytes[i] === v)) return null;
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      return [dv.getUint32(16, false), dv.getUint32(20, false)];
+    }
+
+    function renderPanel() {
+      const r = state.result;
+      badgeEl.textContent = r.status;
+      badgeEl.className = "badge " + (
+        r.status === "VERIFIED" ? "verified" :
+        r.status === "CHART_MISMATCH_WARN" ? "warn" : "unavail"
+      );
+      document.getElementById("kv-exec").textContent = String(r.affects_execution);
+      document.getElementById("kv-regime").textContent = state.sidecar?.last_regime ?? baseline.last_regime;
+      document.getElementById("kv-atr").textContent = Number(state.sidecar?.atr_wilder ?? baseline.atr_wilder).toFixed(6);
+      document.getElementById("kv-bars").textContent = String(state.sidecar?.bar_count ?? baseline.bar_count);
+      document.getElementById("kv-dims").textContent = r.image_dimensions ? r.image_dimensions.join("x") : "chưa nạp";
+      document.getElementById("kv-hash").textContent = r.dataset_sha256;
+      jsonEl.textContent = JSON.stringify({ baseline, sidecar: state.sidecar, audit: r }, null, 2);
+    }
+
+    function evaluateAudit() {
+      const notes = [];
+      let status = "VERIFIED";
+
+      if (state.pngFile && !state.pngDims) {
+        status = "UNAVAILABLE";
+        notes.push("INVALID_OR_NON_PNG_IMAGE");
+      } else if (state.pngDims && (state.pngDims[0] < 200 || state.pngDims[1] < 120)) {
+        status = "CHART_MISMATCH_WARN";
+        notes.push(`LOW_RES_CHART:${state.pngDims[0]}x${state.pngDims[1]}`);
+      }
+
+      const sc = state.sidecar;
+      if (sc) {
+        if (sc.dataset_sha256 && sc.dataset_sha256 !== baseline.dataset_sha256) {
+          status = "CHART_MISMATCH_WARN";
+          notes.push("RENDERED_CHART_HASH_MISMATCH");
+        }
+        if (typeof sc.bar_count === "number" && sc.bar_count !== baseline.bar_count) {
+          status = "CHART_MISMATCH_WARN";
+          notes.push(`BAR_COUNT_DIFF:${sc.bar_count}!=${baseline.bar_count}`);
+        }
+        if (typeof sc.atr_wilder === "number" && baseline.atr_wilder > 0) {
+          const diff = Math.abs(sc.atr_wilder - baseline.atr_wilder) / baseline.atr_wilder;
+          if (diff > baseline.atr_rel_tolerance) {
+            status = "CHART_MISMATCH_WARN";
+            notes.push(`ATR_DIFF:${diff.toFixed(4)}>${baseline.atr_rel_tolerance}`);
+          }
+        }
+        if (sc.last_regime && sc.last_regime !== baseline.last_regime) {
+          status = "CHART_MISMATCH_WARN";
+          notes.push(`REGIME_DIFF:${sc.last_regime}!=${baseline.last_regime}`);
+        }
+      }
+
+      if (!notes.length) notes.push("OHLCV_AND_VISUAL_AUDIT_ALIGNED");
+
+      state.result = {
+        status,
+        dataset_sha256: baseline.dataset_sha256,
+        image_sha256: state.pngSha256,
+        image_dimensions: state.pngDims,
+        notes: notes.join("; "),
+        affects_execution: false
+      };
+      renderPanel();
+    }
+
+    document.getElementById("input-png").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      state.pngFile = file;
+      state.pngSha256 = await sha256Hex(buf);
+      state.pngDims = readPngDims(new Uint8Array(buf));
+      preview.src = URL.createObjectURL(file);
+      preview.classList.add("has-img");
+      statusEl.textContent = `Đã nạp ${file.name} — bấm Quét biểu đồ`;
+      evaluateAudit();
+    });
+
+    document.getElementById("input-json").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        state.sidecar = JSON.parse(await file.text());
+        statusEl.textContent = `Đã nạp sidecar ${file.name} — bấm Quét biểu đồ`;
+      } catch {
+        state.sidecar = null;
+        statusEl.textContent = "JSON sidecar không hợp lệ";
+      }
+      evaluateAudit();
+    });
+
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       stage.classList.add("is-scanning");
       statusEl.textContent = "Đang đối chiếu OHLCV & hậu kiểm ảnh...";
       try {
-        await new Promise((r) => setTimeout(r, 2200));
-        statusEl.textContent = "VERIFIED · PAPER_ONLY · affects_execution=false";
+        await new Promise((r) => setTimeout(r, 1400));
+        evaluateAudit();
+        statusEl.textContent = `${state.result.status} · PAPER_ONLY · affects_execution=false`;
       } finally {
         stage.classList.remove("is-scanning");
         btn.disabled = false;
       }
     });
+
+    renderPanel();
   </script>
 </body>
 </html>
