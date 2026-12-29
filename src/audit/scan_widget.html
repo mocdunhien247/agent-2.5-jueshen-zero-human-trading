@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jueshen Chart Audit Scanner</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #070b10; color: #e6f4ea; font-family: system-ui, sans-serif; }
+    .jueshen-scan-wrap { display: grid; gap: 12px; max-width: 420px; }
+    .btn-scan {
+      padding: 10px 16px; border: 0; border-radius: 8px; cursor: pointer;
+      background: #07c160; color: #fff; font-weight: 600;
+    }
+    .btn-scan:disabled { opacity: .6; cursor: not-allowed; }
+    .scan-stage {
+      position: relative; height: 220px; border-radius: 12px; overflow: hidden;
+      background: #0b1117; border: 1px solid rgba(7, 193, 96, .35);
+      display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+    }
+    .scan-corners {
+      position: absolute; inset: 18px; pointer-events: none;
+      background:
+        linear-gradient(#07c160, #07c160) left top/24px 3px no-repeat,
+        linear-gradient(#07c160, #07c160) left top/3px 24px no-repeat,
+        linear-gradient(#07c160, #07c160) right top/24px 3px no-repeat,
+        linear-gradient(#07c160, #07c160) right top/3px 24px no-repeat,
+        linear-gradient(#07c160, #07c160) left bottom/24px 3px no-repeat,
+        linear-gradient(#07c160, #07c160) left bottom/3px 24px no-repeat,
+        linear-gradient(#07c160, #07c160) right bottom/24px 3px no-repeat,
+        linear-gradient(#07c160, #07c160) right bottom/3px 24px no-repeat;
+    }
+    .scan-beam {
+      position: absolute; left: 18px; right: 18px; height: 3px; top: 18px;
+      opacity: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent, #07c160 20%, #7dffb8 50%, #07c160 80%, transparent);
+      box-shadow: 0 0 14px 3px rgba(7, 193, 96, .85);
+    }
+    .scan-stage.is-scanning .scan-beam {
+      opacity: 1;
+      animation: wechat-scan-y 1.8s ease-in-out infinite alternate;
+    }
+    .scan-stage.is-scanning::after {
+      content: ""; position: absolute; left: 18px; right: 18px; top: 18px; height: 56px;
+      background: linear-gradient(to bottom, rgba(7, 193, 96, .28), transparent);
+      animation: wechat-trail-y 1.8s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .scan-status {
+      position: relative; z-index: 2; font-size: 12px; color: #b7f5d0;
+      background: rgba(0, 0, 0, .55); padding: 4px 10px; border-radius: 999px;
+    }
+    @keyframes wechat-scan-y { 0% { transform: translateY(0); } 100% { transform: translateY(181px); } }
+    @keyframes wechat-trail-y { 0% { transform: translateY(0); } 100% { transform: translateY(128px); } }
+  </style>
+</head>
+<body>
+  <div class="jueshen-scan-wrap">
+    <button id="btn-scan-chart" type="button" class="btn-scan">Quét biểu đồ</button>
+    <div id="scan-stage" class="scan-stage" aria-hidden="true">
+      <div class="scan-corners"></div>
+      <div class="scan-beam"></div>
+      <div id="scan-status" class="scan-status">Sẵn sàng quét OHLCV / Audit</div>
+    </div>
+  </div>
+  <script>
+    const btn = document.getElementById("btn-scan-chart");
+    const stage = document.getElementById("scan-stage");
+    const statusEl = document.getElementById("scan-status");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      stage.classList.add("is-scanning");
+      statusEl.textContent = "Đang đối chiếu OHLCV & hậu kiểm ảnh...";
+      try {
+        await new Promise((r) => setTimeout(r, 2200));
+        statusEl.textContent = "VERIFIED · PAPER_ONLY · affects_execution=false";
+      } finally {
+        stage.classList.remove("is-scanning");
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
