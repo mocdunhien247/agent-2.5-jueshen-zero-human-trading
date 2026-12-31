@@ -232,3 +232,4 @@ audit_autopilot_*.json
 *.sqlite
 *.sqlite3
 artifacts/
+.streamlit_static/
