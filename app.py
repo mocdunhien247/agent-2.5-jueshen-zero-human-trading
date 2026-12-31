@@ -70,7 +70,7 @@ def _render_jueshen_audit_tab() -> None:
         widget_path = Path("src/audit/scan_widget.html")
         if hasattr(st, "iframe") and widget_path.exists():
             try:
-                st.iframe(str(widget_path), height=560)
+                st.iframe(widget_path, height=560)
                 return
             except TypeError:
                 pass
