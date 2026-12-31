@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from typing import Literal
 from collections import deque
 from dataclasses import dataclass
 
@@ -31,3 +33,37 @@ class ExchangeOrderThrottleGuard:
 
         self._timestamps.append(ts)
         return ThrottleCheckResult(True, cnt_1s + 1, cnt_60s + 1, 'ORDER_RATE_COMPLIANT')
+
+@dataclass(frozen=True)
+class ThrottleDecision:
+    allowed: bool
+    reason: str
+    lane: Literal["RISK_REDUCING", "ENTRY"]
+    affects_execution: bool = False
+
+
+def evaluate_order_admission(
+    *,
+    lane: Literal["RISK_REDUCING", "ENTRY"],
+    in_flight: int,
+    max_in_flight: int,
+    queue_depth: int,
+    max_queue_depth: int,
+    duplicate_intent: bool,
+    intent_expired: bool,
+    circuit_open: bool,
+    position_desync: bool,
+) -> ThrottleDecision:
+    if position_desync and lane == "ENTRY":
+        return ThrottleDecision(False, "FAIL_CLOSED_POSITION_DESYNC", lane)
+    if duplicate_intent:
+        return ThrottleDecision(False, "DROP_DUPLICATE_IDEMPOTENCY_KEY", lane)
+    if intent_expired:
+        return ThrottleDecision(False, "DROP_STALE_INTENT", lane)
+    if circuit_open and lane == "ENTRY":
+        return ThrottleDecision(False, "CIRCUIT_OPEN_BLOCK_ENTRY", lane)
+    if in_flight >= max_in_flight and lane == "ENTRY":
+        return ThrottleDecision(False, "IN_FLIGHT_CAP_EXCEEDED", lane)
+    if queue_depth >= max_queue_depth and lane == "ENTRY":
+        return ThrottleDecision(False, "BOUNDED_QUEUE_FULL", lane)
+    return ThrottleDecision(True, "ADMITTED_PAPER_ONLY", lane)
