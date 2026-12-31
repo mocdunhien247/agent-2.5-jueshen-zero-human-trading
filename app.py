@@ -39,3 +39,44 @@ def resolve_market_status(regime: str) -> str:
 
 STATUS_FILTERS = ("ALL", "LIVE", "PAPER", "LOCKED", "STALE")
 
+# === JUESHEN_AUDIT_BRIDGE_V1 ===
+def _render_jueshen_audit_tab() -> None:
+    try:
+        from pathlib import Path
+        import streamlit as st
+        from src.audit.streamlit_audit_bridge import (
+            build_invariant_snapshot,
+            dump_snapshot_json,
+            load_scan_widget_html,
+            run_pre_patch_audit,
+        )
+    except Exception:
+        return
+
+    with st.expander("Jueshen Chart Audit & Pre-Patch Gate (PAPER_ONLY)", expanded=False):
+        snap = build_invariant_snapshot()
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Mode", snap["mode"])
+        c2.metric("live_execution", str(snap["live_execution"]).lower())
+        c3.metric("affects_execution", str(snap["affects_execution"]).lower())
+
+        if st.button("Chạy Pre-Patch Risk Predictor", key="jueshen_pre_patch_btn"):
+            st.session_state["jueshen_pre_patch_rows"] = run_pre_patch_audit()
+
+        rows = st.session_state.get("jueshen_pre_patch_rows")
+        if rows is not None:
+            st.code(dump_snapshot_json(rows), language="json")
+
+        widget_path = Path("src/audit/scan_widget.html")
+        if hasattr(st, "iframe") and widget_path.exists():
+            try:
+                st.iframe(str(widget_path), height=560)
+                return
+            except TypeError:
+                pass
+
+        import streamlit.components.v1 as components
+        components.html(load_scan_widget_html(widget_path), height=560, scrolling=True)
+
+_render_jueshen_audit_tab()
+

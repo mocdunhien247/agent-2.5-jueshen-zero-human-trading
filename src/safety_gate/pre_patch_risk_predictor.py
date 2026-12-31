@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -23,6 +24,9 @@ class PrePatchRiskReport:
     affects_execution: bool = False
 
 
+_BUILTIN_NAMES: frozenset[str] = frozenset(dir(builtins)) | {"True", "False", "None"}
+
+
 def _collect_imported_names(tree: ast.AST) -> set[str]:
     names: set[str] = set()
     for node in ast.walk(tree):
@@ -35,12 +39,31 @@ def _collect_imported_names(tree: ast.AST) -> set[str]:
     return names
 
 
+def _collect_assigned_names(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    assigned: set[str] = {a.arg for a in fn.args.args + fn.args.kwonlyargs}
+    if fn.args.vararg:
+        assigned.add(fn.args.vararg.arg)
+    if fn.args.kwarg:
+        assigned.add(fn.args.kwarg.arg)
+
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            assigned.add(node.id)
+        elif isinstance(node, (ast.ExceptHandler,)) and node.name:
+            assigned.add(node.name)
+        elif isinstance(node, (ast.comprehension,)):
+            for t in ast.walk(node.target):
+                if isinstance(t, ast.Name):
+                    assigned.add(t.id)
+    return assigned
+
+
 def predict_python_patch_risks(
     source: str,
     target: str = "<memory>",
     required_symbols_in_returns: Iterable[tuple[str, str]] = (),
 ) -> PrePatchRiskReport:
-    """Predict static/semantic regressions before writing or committing a Python patch."""
+    """Deterministic AST risk predictor before writing, running pytest, or committing."""
     findings: list[PatchRiskFinding] = []
 
     try:
@@ -62,75 +85,47 @@ def predict_python_patch_risks(
 
     imported = _collect_imported_names(tree)
     module_defined: set[str] = set()
+    func_nodes: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+
     for top in tree.body:
         if isinstance(top, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             module_defined.add(top.name)
+            if isinstance(top, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                func_nodes[top.name] = top
         elif isinstance(top, ast.Assign):
             for t in top.targets:
                 if isinstance(t, ast.Name):
                     module_defined.add(t.id)
         elif isinstance(top, ast.AnnAssign) and isinstance(top.target, ast.Name):
             module_defined.add(top.target.id)
-    builtins_names = {
-        "True", "False", "None", "round", "len", "min", "max", "sum", "abs",
-        "float", "int", "str", "bool", "dict", "list", "set", "tuple",
-        "isinstance", "getattr", "hasattr", "enumerate", "zip", "any", "all",
-    }
 
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            func = node.func
-            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
-                if func.value.id == "math" and "math" not in imported:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if isinstance(node.func.value, ast.Name):
+                mod_name = node.func.value.id
+                if mod_name in {"math", "hashlib", "json", "pathlib"} and mod_name not in imported:
                     findings.append(
                         PatchRiskFinding(
-                            code="MISSING_IMPORT_MATH",
+                            code=f"MISSING_IMPORT_{mod_name.upper()}",
                             severity="BLOCK",
-                            symbol=func.attr,
+                            symbol=node.func.attr,
                             line=node.lineno,
-                            message="Uses math.* without importing math",
-                        )
-                    )
-                if func.value.id == "hashlib" and "hashlib" not in imported:
-                    findings.append(
-                        PatchRiskFinding(
-                            code="MISSING_IMPORT_HASHLIB",
-                            severity="BLOCK",
-                            symbol=func.attr,
-                            line=node.lineno,
-                            message="Uses hashlib.* without importing hashlib",
-                        )
-                    )
-                if func.value.id == "json" and "json" not in imported:
-                    findings.append(
-                        PatchRiskFinding(
-                            code="MISSING_IMPORT_JSON",
-                            severity="BLOCK",
-                            symbol=func.attr,
-                            line=node.lineno,
-                            message="Uses json.* without importing json",
+                            message=f"Uses {mod_name}.* without importing {mod_name}",
                         )
                     )
 
-        if isinstance(node, ast.FunctionDef):
-            assigned: set[str] = set()
-            args_names = {a.arg for a in node.args.args}
-            for child in ast.walk(node):
-                if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
-                    assigned.add(child.id)
-                elif isinstance(child, ast.Assign):
-                    for t in child.targets:
-                        if isinstance(t, ast.Name):
-                            assigned.add(t.id)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            assigned = _collect_assigned_names(node)
+            defined = imported | module_defined | _BUILTIN_NAMES | assigned
 
             for child in ast.walk(node):
                 if isinstance(child, ast.Return) and child.value is not None:
-                    used_names = {
-                        n.id for n in ast.walk(child.value)
+                    used = {
+                        n.id
+                        for n in ast.walk(child.value)
                         if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
                     }
-                    defined = imported | module_defined | builtins_names | args_names | assigned
-                    for sym in sorted(used_names - defined):
+                    for sym in sorted(used - defined):
                         findings.append(
                             PatchRiskFinding(
                                 code="UNBOUND_RETURN_SYMBOL",
@@ -145,21 +140,28 @@ def predict_python_patch_risks(
     for item in required_symbols_in_returns:
         if isinstance(item, (tuple, list)) and len(item) == 2:
             normalized_required.append((str(item[0]), str(item[1])))
+
     for func_name, sym_name in normalized_required:
-        matched = False
-        for node in tree.body:
-            if isinstance(node, ast.FunctionDef) and node.name == func_name:
-                fn_src = ast.get_source_segment(source, node) or ""
-                if sym_name in fn_src:
-                    matched = True
-                break
-        if not matched:
+        fn = func_nodes.get(func_name)
+        if fn is None:
+            findings.append(
+                PatchRiskFinding(
+                    code="MISSING_CONTRACT_FUNC",
+                    severity="WARN",
+                    symbol=func_name,
+                    line=1,
+                    message=f"Function '{func_name}' not found",
+                )
+            )
+            continue
+        fn_src = ast.get_source_segment(source, fn) or ""
+        if sym_name not in fn_src:
             findings.append(
                 PatchRiskFinding(
                     code="MISSING_CONTRACT_SYMBOL",
                     severity="WARN",
                     symbol=sym_name,
-                    line=1,
+                    line=fn.lineno,
                     message=f"Expected '{sym_name}' inside {func_name}",
                 )
             )
@@ -184,3 +186,12 @@ def predict_file_risk(path: str | Path) -> PrePatchRiskReport:
         target=str(p),
         required_symbols_in_returns=required,
     )
+
+
+def predict_staged_or_paths(paths: Iterable[str | Path]) -> list[PrePatchRiskReport]:
+    reports: list[PrePatchRiskReport] = []
+    for raw in paths:
+        p = Path(raw)
+        if p.suffix == ".py" and p.exists():
+            reports.append(predict_file_risk(p))
+    return reports
