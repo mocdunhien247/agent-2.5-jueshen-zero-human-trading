@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 _BG_CSS = """
 <style>
@@ -78,4 +77,4 @@ _PARTICLE_JS = """
 
 def apply_jueshen_background() -> None:
     st.markdown(_BG_CSS, unsafe_allow_html=True)
-    components.html(_PARTICLE_JS, height=0, width=0)
+    st.iframe(_PARTICLE_JS, height=0, width=0)
