@@ -39,3 +39,23 @@ def resolve_market_status(regime: str) -> str:
 
 STATUS_FILTERS = ("ALL", "LIVE", "PAPER", "LOCKED", "STALE")
 
+# --- READ-ONLY IMAGE & OCR SCANNER (affects_execution=false) ---
+import io as _io_scanner
+from PIL import Image as _PILImage
+
+with st.expander("📷 Quét / Tải ảnh (Read-only · Local OCR)", expanded=False):
+    st.caption("Chế độ chỉ đọc (PAPER_ONLY · affects_execution=false). Dùng để đối chiếu ảnh chụp màn hình lệnh/sổ cái cục bộ.")
+    uploaded_img = st.file_uploader(
+        "Chọn ảnh (PNG, JPG, WEBP)",
+        type=["png", "jpg", "jpeg", "webp"],
+        key="kb_image_scanner",
+    )
+    if uploaded_img is not None:
+        img = _PILImage.open(_io_scanner.BytesIO(uploaded_img.getvalue()))
+        st.image(img, caption=uploaded_img.name, width="stretch")
+        try:
+            import pytesseract
+            text = pytesseract.image_to_string(img)
+            st.text_area("Văn bản quét được (OCR cục bộ)", value=text, height=180)
+        except Exception:
+            st.caption("Chưa bật OCR (cần cài `pytesseract` + `tesseract-ocr` cục bộ); hiện chỉ hiển thị ảnh đọc-chỉ.")
