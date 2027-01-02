@@ -26,56 +26,56 @@ from src.ui.frontier_defense_panel import render_frontier_defense_lab
 from src.ui.global_exchange_panel import render_global_exchange_hub
 from src.ui.v101_council_panel import render_v101_council_bar
 
-st.markdown(
-    """<script>document.documentElement.setAttribute("translate", "no");document.body.classList.add("notranslate");</script>
-    <style>
-      .jueshen-topbar {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #064e3b 100%);
-        color: #f8fafc;
-        padding: 16px 22px;
-        border-radius: 14px;
-        margin-bottom: 14px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
-      }
-      .jueshen-badge {
-        background: rgba(16, 185, 129, 0.2);
-        border: 1px solid #34d399;
-        color: #6ee7b7;
-        padding: 4px 12px;
-        border-radius: 999px;
-        font-size: 12.5px;
-        font-weight: 700;
-        font-family: 'JetBrains Mono', monospace;
-      }
-      div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.85);
-        border: 1px solid rgba(15, 23, 42, 0.09);
-        padding: 12px 16px;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-      }
-      .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background: rgba(255, 255, 255, 0.82);
-        padding: 6px 8px;
-        border-radius: 12px;
-        border: 1px solid rgba(15, 23, 42, 0.09);
-      }
-      .stTabs [data-baseweb="tab"] {
-        height: 42px;
-        border-radius: 8px;
-        font-weight: 700;
-        font-size: 14px;
-        padding: 0 18px;
-      }
-    </style>""",
-    unsafe_allow_html=True,
-)
+_APP_STYLE = """
+<script>document.documentElement.setAttribute("translate", "no");document.body.classList.add("notranslate");</script>
+<style>
+.jueshen-topbar {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #064e3b 100%);
+  color: #f8fafc;
+  padding: 16px 22px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+.jueshen-badge {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid #34d399;
+  color: #6ee7b7;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+div[data-testid="stMetric"] {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  padding: 12px 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.stTabs [data-baseweb="tab-list"] {
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.82);
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+}
+.stTabs [data-baseweb="tab"] {
+  height: 42px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 0 18px;
+}
+</style>
+"""
+st.markdown(_APP_STYLE, unsafe_allow_html=True)
 
 with st.sidebar:
     st.markdown("### ⚙️ Điều Khiển Nhanh")
@@ -87,21 +87,19 @@ with st.sidebar:
         st.rerun()
 
 now_vn_str = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%H:%M:%S · %d/%m/%Y (ICT)")
-st.markdown(
-    f"""
-    <div class="jueshen-topbar notranslate" translate="no">
-      <div>
-        <div style="font-size:20px;font-weight:800;letter-spacing:0.4px;">🛡️ JUESHEN_ZERO · SOVEREIGN RISK FIREWALL</div>
-        <div style="font-size:13px;color:#cbd5e1;margin-top:2px;">Hệ thống chốt chặn trước thực thi, phòng hộ T+2.5 &amp; kiểm toán bất biến SHA-256</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span class="jueshen-badge">● FAIL-CLOSED · PAPER_ONLY</span>
-        <span style="font-size:12.5px;color:#e2e8f0;font-family:'JetBrains Mono',monospace;">🕒 {now_vn_str}</span>
-      </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+_TOPBAR_HTML = f"""
+<div class="jueshen-topbar notranslate" translate="no">
+<div>
+<div style="font-size:20px;font-weight:800;letter-spacing:0.4px;">🛡️ JUESHEN_ZERO · SOVEREIGN RISK FIREWALL</div>
+<div style="font-size:13px;color:#cbd5e1;margin-top:2px;">Hệ thống chốt chặn trước thực thi, phòng hộ T+2.5 &amp; kiểm toán bất biến SHA-256</div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+<span class="jueshen-badge">● FAIL-CLOSED · PAPER_ONLY</span>
+<span style="font-size:12.5px;color:#e2e8f0;font-family:'JetBrains Mono',monospace;">🕒 {now_vn_str}</span>
+</div>
+</div>
+"""
+st.markdown(_TOPBAR_HTML, unsafe_allow_html=True)
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Chế độ thực thi", "PAPER_ONLY", "Khóa lệnh thật 100%")
