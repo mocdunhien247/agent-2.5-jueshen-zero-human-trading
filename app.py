@@ -29,9 +29,17 @@ from src.ui.v101_council_panel import render_v101_council_bar
 _APP_STYLE = """
 <script>document.documentElement.setAttribute("translate", "no");document.body.classList.add("notranslate");</script>
 <style>
+.jueshen-topbar, .jueshen-topbar div, .jueshen-topbar span {
+  color: #f8fafc !important;
+}
+.jueshen-topbar .jueshen-badge {
+  color: #6ee7b7 !important;
+  background: rgba(16, 185, 129, 0.22) !important;
+  border: 1px solid #34d399 !important;
+}
 .jueshen-topbar {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #064e3b 100%);
-  color: #f8fafc;
+  color: #f8fafc !important;
   padding: 16px 22px;
   border-radius: 14px;
   margin-bottom: 14px;
@@ -85,6 +93,11 @@ with st.sidebar:
     if st.button("🎬 Xem lại màn hình Intro Hero", width="stretch"):
         st.session_state["jueshen_entered"] = False
         st.rerun()
+    st.divider()
+    st.markdown("### 🔌 Kết Nối Sàn Thật (DNSE LightSpeed)")
+    st.caption("Nhập thông tin từ tài khoản Entrade X / DNSE (lưu tạm trong RAM phiên làm việc, không ghi xuống ổ đĩa).")
+    st.text_input("Số tiểu khoản DNSE", value=_os_hero.environ.get("DNSE_ACCOUNT_NO", ""), key="dnse_account_no")
+    st.caption("🔒 Chế độ thực thi bị khóa cứng `PAPER_ONLY` (`dry_run=True`, `live_execution=False`).")
 
 now_vn_str = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%H:%M:%S · %d/%m/%Y (ICT)")
 _TOPBAR_HTML = f"""
@@ -117,6 +130,167 @@ tab_ops, tab_exchanges, tab_defense, tab_ocr = st.tabs(
 )
 
 with tab_ops:
+    h_left, h_right1, h_right2 = st.columns([2.5, 1.2, 1.0])
+    h_left.markdown("### 📡 Bảng Giá Thị Trường Trực Tiếp & Đặt Lệnh JUESHEN_ZERO (VN30 · HOSE · DNSE)")
+    auto_stream = h_right1.toggle("⚡ Tự động nhảy giá (0.5s)", value=True, key="board_auto_stream")
+    if h_right2.button("🔄 Làm mới ngay", width="stretch", key="btn_refresh_vn_board"):
+        from src.market_physics.share_affordability import _QUOTE_CACHE
+        _QUOTE_CACHE.clear()
+        st.rerun()
+
+    @st.fragment(run_every=0.5 if auto_stream else None)
+    def _render_live_jueshen_board() -> None:
+        from src.execution.vn_broker_adapter import DNSEBrokerClient, build_vn_orders_by_shares
+        from src.market_physics.share_affordability import (
+            apply_live_or_247_tick_stream,
+            calculate_share_affordability,
+            evaluate_custom_share_order,
+            fetch_full_vn_stock_board,
+            fetch_real_vn_stock_quote,
+        )
+
+        c_b1, c_b2, c_b3 = st.columns([1.1, 1.3, 0.8])
+        budget_vnd = c_b1.number_input(
+            "Nhập ngân sách dự kiến (VND) — VD: 500000 = 500 nghìn",
+            min_value=0,
+            max_value=100_000_000_000,
+            value=500_000,
+            step=50_000,
+            format="%d",
+            key="calc_budget_vnd",
+        )
+        custom_ticker_input = c_b2.text_input(
+            "Gõ mã cổ phiếu bất kỳ (VD: FPT, MBB, DGC, STB) hoặc bấm chọn dòng trên bảng",
+            value="",
+            placeholder="Để trống để chọn trực tiếp từ bảng...",
+            key="calc_custom_ticker",
+        ).strip()
+        filter_affordable = c_b3.checkbox(
+            "Chỉ hiện mã đủ tiền mua (>= 1 CP)",
+            value=False,
+            key="board_only_affordable",
+        )
+
+        raw_board_rows = fetch_full_vn_stock_board(budget_vnd=float(budget_vnd), allow_network=True)
+        board_rows = apply_live_or_247_tick_stream(raw_board_rows, enable_after_hours_stream=auto_stream)
+        for _r in board_rows:
+            _aff = calculate_share_affordability(float(budget_vnd), float(_r["Giá Khớp"]))
+            _r["Mua tối đa (CP)"] = _aff["max_shares"]
+        display_rows = [r for r in board_rows if (not filter_affordable or r["Mua tối đa (CP)"] >= 1)]
+        if not display_rows:
+            display_rows = board_rows
+
+        up_cnt = sum(1 for r in display_rows if r["+/-"] > 0)
+        down_cnt = sum(1 for r in display_rows if r["+/-"] < 0)
+        ref_cnt = len(display_rows) - up_cnt - down_cnt
+        now_tick = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%H:%M:%S.%f")[:-5]
+        stream_tag = "🟢 Nhảy giá trực tiếp mỗi 0.5 giây" if auto_stream else "⏸️ Đang tạm dừng"
+        st.caption(
+            f"🕒 Tick **{now_tick}** ({stream_tag}) · "
+            f"🟢 Tăng: **{up_cnt}** · 🔴 Giảm: **{down_cnt}** · 🟡 Đứng giá: **{ref_cnt}** · "
+            f"Ngân sách: **{budget_vnd:,.0f} VND**"
+        )
+
+        table_cols = ["Mã CK", "Tên Doanh Nghiệp", "Tham chiếu", "Trần (+7%)", "Sàn (-7%)", "Giá Khớp", "+/-", "%", "Khối lượng", "Giá 1 CP (VND)", "Mua tối đa (CP)", "Nguồn"]
+        table_view = [{k: r[k] for k in table_cols} for r in display_rows]
+
+        event = st.dataframe(
+            table_view,
+            width="stretch",
+            hide_index=True,
+            on_select="rerun",
+            selection_mode="single-row",
+            column_config={
+                "Mã CK": st.column_config.TextColumn("Mã CK", pinned=True, width="small"),
+                "Tên Doanh Nghiệp": st.column_config.TextColumn("Tên Doanh Nghiệp", width="medium"),
+                "Giá Khớp": st.column_config.NumberColumn("Giá Khớp", format="%.2f"),
+                "+/-": st.column_config.NumberColumn("+/-", format="%+.2f"),
+                "%": st.column_config.NumberColumn("%", format="%+.2f%%"),
+                "Giá 1 CP (VND)": st.column_config.NumberColumn("Giá 1 CP (VND)", format="%d đ"),
+                "Mua tối đa (CP)": st.column_config.NumberColumn("Mua tối đa (CP)", format="%d CP"),
+            },
+            key="vn_live_stock_board",
+        )
+
+        selected_rows = event.selection.rows if (event and getattr(event, "selection", None)) else []
+        if custom_ticker_input:
+            target_symbol = custom_ticker_input
+        elif selected_rows and selected_rows[0] < len(display_rows):
+            target_symbol = display_rows[selected_rows[0]]["symbol"]
+        else:
+            target_symbol = display_rows[0]["symbol"]
+
+        q_info = fetch_real_vn_stock_quote(target_symbol, allow_network=True)
+        matched_row = next((_r for _r in board_rows if _r["symbol"] == q_info["symbol"]), None)
+        if matched_row is not None:
+            q_info["board_price_k"] = float(matched_row["Giá Khớp"])
+            q_info["change_k"] = float(matched_row["+/-"])
+            q_info["pct_change"] = float(matched_row["%"])
+            q_info["volume"] = int(matched_row["Khối lượng"])
+            q_info["price_per_share_vnd"] = float(matched_row["Giá 1 CP (VND)"])
+        calc_res = calculate_share_affordability(budget_vnd, q_info["board_price_k"])
+
+        st.markdown(f"#### 🎯 Chi Tiết Cổ Phiếu Đang Chọn: **{q_info['ticker']}** — {q_info['name']} (`{q_info['session_phase']}`)")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric(f"Giá 1 cổ phiếu {q_info['ticker']}", f"{calc_res['price_per_share_vnd']:,.0f} VND", f"Khớp: {q_info['board_price_k']:.2f}k ({q_info['pct_change']:+.2f}%)")
+        m2.metric("Số cổ phiếu tối đa mua được", f"{calc_res['max_shares']:,} CP", f"Lô chẵn: {calc_res['even_lot_shares']} · Lô lẻ: {calc_res['odd_lot_shares']}")
+        m3.metric("Tổng tiền mua tối đa (ước tính)", f"{calc_res['total_cost_vnd']:,.0f} VND", f"Phí mua tham khảo 0.15%: {calc_res['est_fee_vnd']:,.0f} VND")
+        m4.metric("Tiền mặt còn dư", f"{calc_res['remaining_cash_vnd']:,.0f} VND", f"Trần {q_info['ceiling_k']:.2f} · Sàn {q_info['floor_k']:.2f}")
+        st.info(f"📌 **Quy cách đặt lệnh (tham khảo):** {calc_res['order_type_note']} (Ước tính tham khảo với phí mua 0.15%, chưa gồm thuế bán/VAT/phí lưu ký nếu có).")
+
+        c_qty, c_detail = st.columns([1, 2.2])
+        desired_qty = c_qty.number_input("Chọn số cổ phiếu muốn đặt lẻ/chẵn (từ 1 CP trở lên)", min_value=1, max_value=1_000_000, value=max(1, int(calc_res["max_shares"])), step=1, format="%d", key="calc_desired_qty")
+        custom_eval = evaluate_custom_share_order(budget_vnd, q_info["board_price_k"], int(desired_qty))
+        if custom_eval["is_affordable"]:
+            box_bg, box_bd, box_fg, box_icon, box_msg = (
+                "#ecfdf5", "#10b981", "#065f46", "✅",
+                f"Sẵn sàng đặt {custom_eval['desired_shares']:,} CP {q_info['ticker']} ({custom_eval['lot_label']}): Giá trị CP {custom_eval['gross_cost_vnd']:,.0f} VND + Phí 0.15% {custom_eval['est_fee_vnd']:,.0f} VND = {custom_eval['total_cost_vnd']:,.0f} VND → Còn dư {custom_eval['balance_diff_vnd']:,.0f} VND.",
+            )
+        else:
+            box_bg, box_bd, box_fg, box_icon, box_msg = (
+                "#fffbeb", "#f59e0b", "#92400e", "⚠️",
+                f"Kiểm tra đặt {custom_eval['desired_shares']:,} CP {q_info['ticker']} ({custom_eval['lot_label']}): Cần tổng {custom_eval['total_cost_vnd']:,.0f} VND (đang thiếu {abs(custom_eval['balance_diff_vnd']):,.0f} VND so với ngân sách {budget_vnd:,.0f} VND).",
+            )
+        c_detail.markdown(
+            f'<div class="notranslate" translate="no" style="background:{box_bg};border:1px solid {box_bd};color:{box_fg};padding:12px 14px;border-radius:10px;font-size:13.5px;font-weight:600;margin-top:4px;">{box_icon} {box_msg}</div>',
+            unsafe_allow_html=True,
+        )
+
+        dnse_acc = st.session_state.get("dnse_account_no", "").strip()
+        limit_px_vnd = st.number_input(
+            f"Giá đặt lệnh LO chuẩn HOSE cho {q_info['ticker']} (VND / 1 CP)",
+            min_value=100,
+            max_value=10_000_000,
+            value=max(100, int(custom_eval["price_per_share_vnd"])),
+            step=50,
+            format="%d",
+            key="dnse_limit_px_vnd",
+        )
+
+        if st.button(
+            f"🔍 TẠO & KIỂM TRA GÓI TIN LỆNH {int(desired_qty):,} CP {q_info['ticker']} (PAPER_ONLY · DRY-RUN)",
+            type="primary",
+            width="stretch",
+            key="btn_submit_vn_order",
+        ):
+            vn_orders = build_vn_orders_by_shares(
+                symbol=q_info["ticker"],
+                side="BUY",
+                quantity_shares=int(desired_qty),
+                price_vnd=float(limit_px_vnd),
+            )
+            if not vn_orders:
+                st.error("Số lượng cổ phiếu hoặc giá đặt không hợp lệ.")
+            else:
+                # Khóa cứng dry_run=True, tuyệt đối không gửi lệnh thật qua mạng (PAPER_ONLY · fail-closed)
+                client = DNSEBrokerClient(jwt_token="", trading_token="", account_no=dnse_acc, dry_run=True)
+                exec_res = client.submit_orders(vn_orders)
+                st.info("🔒 Gói tin lệnh chuẩn HOSE/DNSE (chế độ đọc-chỉ PAPER_ONLY · dry_run=True · affects_execution=False):")
+                st.json(exec_res)
+
+    _render_live_jueshen_board()
+    st.divider()
+
     render_cyber_showcase(
         latency_us=6.48,
         audit_blocks=942,
@@ -201,13 +375,16 @@ with tab_ocr:
         if m_base and m_curr:
             audit_res = compare_and_audit_reports(m_base, m_curr, base_label=lbl_base, curr_label=lbl_curr)
             st.code(f"SHA-256 Audit Digest: {audit_res['audit_sha256']}", language="text")
-            for f_item in audit_res["findings"]:
-                if f_item.severity == "CRITICAL":
-                    st.error(f"🚨 [{f_item.code}] {f_item.message}")
-                elif f_item.severity == "WARNING":
-                    st.warning(f"⚠️ [{f_item.code}] {f_item.message}")
-                else:
-                    st.success(f"✅ [{f_item.code}] {f_item.message}")
+            crit_items = [x for x in audit_res["findings"] if x.severity == "CRITICAL"]
+            warn_items = [x for x in audit_res["findings"] if x.severity == "WARNING"]
+            for f_item in crit_items:
+                st.error(f"🚨 [{f_item.code}] {f_item.message}")
+            if warn_items:
+                with st.expander(f"⚠️ Có {len(warn_items)} lưu ý biến động & dòng tiền cần rà soát (Bấm xem chi tiết)", expanded=(len(warn_items) <= 3)):
+                    for f_item in warn_items:
+                        st.warning(f"⚠️ [{f_item.code}] {f_item.message}")
+            if not crit_items and not warn_items:
+                st.success("✅ Không phát hiện sai lệch cân đối hoặc bất thường trọng yếu.")
 
             tab_tbl, tab_ratios = st.tabs(["📋 Bảng Đối Chiếu Chỉ Tiêu", "📈 6 Chỉ Số Sức Khỏe Tài Chính"])
             with tab_tbl:
