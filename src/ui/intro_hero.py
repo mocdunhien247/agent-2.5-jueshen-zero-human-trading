@@ -1,7 +1,8 @@
 from __future__ import annotations
+
 from pathlib import Path
+
 import streamlit as st
-import streamlit.components.v1 as components
 
 
 def render_intro_hero_gate() -> bool:
@@ -25,7 +26,7 @@ def render_intro_hero_gate() -> bool:
         padding: 0 !important;
         margin: 0 !important;
       }
-      iframe[title="streamlit_components_v1.html"] {
+      iframe[title="st.iframe"], [data-testid="stIFrame"] iframe {
         width: 100vw !important;
         height: 100vh !important;
         display: block !important;
@@ -262,7 +263,7 @@ def render_intro_hero_gate() -> bool:
     </script>
     """
     )
-    components.html(canvas_html, height=800)
+    st.iframe(canvas_html, width="stretch", height=800)
     with st.container(key="hero_enter_wrap"):
         if st.button("START", help="Nhấn để vào hệ thống JUESHEN_OS", key="hero_enter_btn"):
             st.session_state["jueshen_entered"] = True

@@ -1,9 +1,10 @@
 from __future__ import annotations
-import math
 
 import csv
 import json
+import math
 from pathlib import Path
+
 import streamlit as st
 
 from src.alerts.telegram_notifier import send_investor_alert
@@ -17,24 +18,19 @@ from src.risk.hedge_engine import (
 )
 from src.safety_gate.intent_verifier import bind_and_verify_intent
 from src.safety_gate.owner_guard import render_owner_lock_sidebar
+from src.ui.demo_consistency import (
+    SYMBOL_PRICE_FALLBACK,
+    build_stress_table,
+    format_toggle_label,
+    resolve_card_status,
+    resolve_symbol_price,
+)
 from src.ui.jueshen_guide_bot import render_jueshen_guide_chat
-from src.ui.demo_consistency import SYMBOL_PRICE_FALLBACK, build_stress_table, format_toggle_label, resolve_card_status, resolve_symbol_price
 
 try:
     from live_board_feed import fetch_live_1s_board
 except Exception:
     pass
-    
-def resolve_symbol_price(symbol: str, live_price, last_good_price):
-    key = (symbol or "").strip().upper().replace(" ", "")
-    for v in (live_price, last_good_price):
-        try:
-            val = float(v)
-            if val > 0:
-                return val
-        except (TypeError, ValueError):
-            pass
-    return SYMBOL_PRICE_FALLBACK.get(key, 0.0)
 
 def fetch_live_1s_board(symbol: str, allow_live: bool = True) -> dict:
         return {}
@@ -121,9 +117,9 @@ def _gauge_svg(title: str, subtitle: str, pct: float, color: str) -> str:
         f'<div class="notranslate" translate="no" style="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75));border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:16px;text-align:center;">'
         f'<div style="font-family:Inter,sans-serif;font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">{title}</div>'
         f'<svg viewBox="0 0 180 102" style="width:175px;height:100px;margin:0 auto;display:block;">'
-        f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="11" stroke-linecap="round"/>'
+        f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="rgba(15,23,42,0.12)" stroke-width="11" stroke-linecap="round"/>'
         f'<path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{arc_len:.2f}" stroke-dashoffset="{dash_offset:.2f}"/>'
-        f'<text x="90" y="76" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono,monospace" font-size="24" font-weight="700">{clamped:.0f}%</text>'
+        f'<text x="90" y="76" text-anchor="middle" fill="#0f172a" font-family="JetBrains Mono,monospace" font-size="25" font-weight="800">{clamped:.0f}%</text>'
         f'</svg>'
         f'<div style="font-family:Inter,sans-serif;font-size:12.5px;color:#0f172a;margin-top:2px;">{subtitle}</div>'
         f'</div>'
@@ -450,7 +446,7 @@ def render_cyber_showcase(
         scan_items.append((sym, name_vi, s_l.spot, s_r, s_h, 0))
 
     cards_html = '<div class="notranslate" translate="no" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;">'
-    for sym, name_vi, px, st_code, h_val, cnt in scan_items:
+    for sym, name_vi, px, st_code, _h_val, cnt in scan_items:
         if st_code in ("S2", "S3"):
             col, bg = "#f43f5e", "rgba(244,63,94,0.14)"
             title_rec = "🔴 CẤM MUA · PHÒNG HỘ"
@@ -460,9 +456,13 @@ def render_cyber_showcase(
             title_rec = "🟡 THẬN TRỌNG"
             advice = "Biến động mạnh · Chỉ mua thăm dò nhỏ"
         else:
-            col, bg = "#10b981", "rgba(16,185,129,0.12)"
             title_rec, _rec_tone = resolve_card_status(regime, "🟢 AN TOÀN · CÓ THỂ MUA")
-            advice = "Dòng tiền ổn định · Không cần phòng hộ"
+            if "CẤM" in title_rec or "PHÒNG HỘ" in title_rec:
+                col, bg = "#f43f5e", "rgba(244,63,94,0.14)"
+                advice = "Khóa mở mới theo cảnh báo toàn thị trường"
+            else:
+                col, bg = "#10b981", "rgba(16,185,129,0.12)"
+                advice = "Dòng tiền ổn định · Không cần phòng hộ"
 
         cards_html += (
             f'<div style="background:linear-gradient(135deg,rgba(255,255,255,0.88),rgba(252,246,243,0.75));border:1px solid {col}66;border-radius:12px;padding:14px 16px;">'
@@ -485,13 +485,13 @@ def render_cyber_showcase(
     im_used_pct = min(100.0, (n_contracts * snap.future * 100_000.0 * vsd_im_rate) / max(1.0, spot_value_vnd) * 100.0) if not is_live else 12.0
 
     if regime in ("S2", "S3") and not is_live:
-        banner_bg, banner_bd, banner_col = "rgba(244,63,94,0.14)", "rgba(244,63,94,0.45)", "#fda4af"
+        banner_bg, banner_bd, banner_col = "rgba(244,63,94,0.14)", "rgba(244,63,94,0.45)", "#9f1239"
         banner_msg = f"🚨 <b>CẢNH BÁO SẬP SÀN ({regime}):</b> Thị trường đang mất thanh khoản. Jueshen tự động <b>KHÓA CHIỀU MUA MỚI</b> và đề xuất <b>Bán khống (Short) {n_contracts} hợp đồng VN30F1M</b> để bảo vệ danh mục."
     elif regime == "S1":
-        banner_bg, banner_bd, banner_col = "rgba(251,191,36,0.14)", "rgba(251,191,36,0.45)", "#fde047"
+        banner_bg, banner_bd, banner_col = "rgba(251,191,36,0.14)", "rgba(251,191,36,0.45)", "#854d0e"
         banner_msg = "⚠️ <b>THỊ TRƯỜNG RUNG LẮC (S1):</b> Áp lực bán đang tăng, Jueshen khuyến nghị hạ tỷ trọng cổ phiếu và chưa mở thêm vị thế lớn."
     else:
-        banner_bg, banner_bd, banner_col = "rgba(16,185,129,0.14)", "rgba(16,185,129,0.45)", "#6ee7b7"
+        banner_bg, banner_bd, banner_col = "rgba(16,185,129,0.14)", "rgba(16,185,129,0.45)", "#065f46"
         banner_msg = "✅ <b>THỊ TRƯỜNG BÌNH THƯỜNG (S0):</b> Thanh khoản ổn định, an toàn để giao dịch theo kế hoạch."
 
     st.markdown(
@@ -602,6 +602,7 @@ def sync_regime_gauges(regime_key: str, gauges: tuple[float, float, float]):
 
 # === PEARL HORIZON GLASSMORPHISM THEME ===
 import streamlit as _st_pearl
+
 _st_pearl.markdown('''<style>
   html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stAppViewBlockContainer"] {
     background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDkwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJza3kiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2YyZTllNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ2JSIgc3RvcC1jb2xvcj0iI2ZkZjRlZSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjYwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNlM2MzYjkiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9IndhdGVyIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmY5ZjUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIyOCUiIHN0b3AtY29sb3I9IiNlOGJmYjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI2OCUiIHN0b3AtY29sb3I9IiNjZmEzOWEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYjQ4YTg0Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkdW5lTCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZWJlNWU5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjZDVjZGQ0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2I4YWZiOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZHVuZVIiIHgxPSIwIiB5MT0iMC4yIiB4Mj0iMC44IiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI0MCUiIHN0b3AtY29sb3I9IiNlYmU0ZTkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYzNiYWMzIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPCEtLSBHcmFkaWVudCBuZ+G7jWMgdHJhaSAzRCBiw7NuZyBnxrDGoW5nIHBo4bqjbiBjaGnhur91IGNow6JuIHRy4budaSDhuqVtIC0tPgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJwZWFybEdsb3NzIiBjeD0iMzQlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxOCUiIHN0b3AtY29sb3I9IiNmZGY4ZmEiIHN0b3Atb3BhY2l0eT0iMC45OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ4JSIgc3RvcC1jb2xvcj0iI2RjZDJkYSIgc3RvcC1vcGFjaXR5PSIwLjk2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNzYlIiBzdG9wLWNvbG9yPSIjYzlhOGEyIiBzdG9wLW9wYWNpdHk9IjAuOTYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI5MiUiIHN0b3AtY29sb3I9IiNiMzliYTQiIHN0b3Atb3BhY2l0eT0iMC45OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNmN2ViZTgiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDwhLS0gxJBp4buDbSBsw7NhIHPDoW5nIHNwZWN1bGFyIHPhuq9jIG7DqXQgdHLDqm4gYuG7gSBt4bq3dCBiw7NuZyAtLT4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0ic3BlY1Nwb3QiIGN4PSI1MCUiIGN5PSI1MCUiIHI9IjUwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMC45NSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ1JSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjM1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPCEtLSBE4bqjaSBwaOG6o24gY2hp4bq/dSBjaMOibiB0cuG7nWkgY2FtIGjhu5NuZyBiw6puIHRyb25nIGzDsm5nIHF14bqjIGPhuqd1IC0tPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJob3Jpem9uUmVmbCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI0OCUiIHN0b3AtY29sb3I9IiNmZmU2ZDkiIHN0b3Atb3BhY2l0eT0iMC40NSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjY4JSIgc3RvcC1jb2xvcj0iI2Q5OWI4YyIgc3RvcC1vcGFjaXR5PSIwLjQyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzllODc5MSIgc3RvcC1vcGFjaXR5PSIwLjM1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzdW5CbG9vbSIgY3g9IjUwJSIgY3k9IjU4JSIgcj0iMzYlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIxIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDAlIiBzdG9wLWNvbG9yPSIjZmZlYmQ5IiBzdG9wLW9wYWNpdHk9IjAuNjUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgoKICA8cmVjdCB3aWR0aD0iMTQ0MCIgaGVpZ2h0PSI1MzUiIGZpbGw9InVybCgjc2t5KSIvPgogIDxyZWN0IHk9IjUzNSIgd2lkdGg9IjE0NDAiIGhlaWdodD0iMzY1IiBmaWxsPSJ1cmwoI3dhdGVyKSIvPgogIDxyZWN0IHdpZHRoPSIxNDQwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzdW5CbG9vbSkiLz4KCiAgPCEtLSBW4buHdCBu4bqvbmcgbOG6pXAgbMOhbmggcGjhuqNuIGNoaeG6v3UgdHLDqm4gbeG6t3Qgbsaw4bubYyAtLT4KICA8ZWxsaXBzZSBjeD0iNzIwIiBjeT0iNTYwIiByeD0iMjYwIiByeT0iMTgiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuODUiLz4KICA8ZWxsaXBzZSBjeD0iNzEwIiBjeT0iNTk1IiByeD0iMTkwIiByeT0iMTIiIGZpbGw9IiNmZmY2ZWQiIG9wYWNpdHk9IjAuNzUiLz4KICA8ZWxsaXBzZSBjeD0iNzM1IiBjeT0iNjM1IiByeD0iMjMwIiByeT0iMTQiIGZpbGw9IiNmZmU5ZDYiIG9wYWNpdHk9IjAuNTUiLz4KICA8ZWxsaXBzZSBjeD0iNjk1IiBjeT0iNjgwIiByeD0iMTYwIiByeT0iMTAiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuNDUiLz4KCiAgPCEtLSDEkOG7k2kgbcOieSBt4buLbiAtLT4KICA8cGF0aCBkPSJNLTgwLDUzNSBRMTgwLDI1NSA1MjAsNTM1IFoiIGZpbGw9InVybCgjZHVuZUwpIi8+CiAgPHBhdGggZD0iTTU0MCw1MzUgUTEwNDAsMTc1IDE1MjAsNTM1IFoiIGZpbGw9InVybCgjZHVuZVIpIi8+CgogIDwhLS0gUXXhuqMgY+G6p3UgMTogR8OzYyB0csOqbiBwaOG6o2kgLS0+CiAgPGc+CiAgICA8Y2lyY2xlIGN4PSIxMTg1IiBjeT0iNjUiIHI9IjE5OCIgZmlsbD0idXJsKCNwZWFybEdsb3NzKSIvPgogICAgPGNpcmNsZSBjeD0iMTE4NSIgY3k9IjY1IiByPSIxOTgiIGZpbGw9InVybCgjaG9yaXpvblJlZmwpIi8+CiAgICA8ZWxsaXBzZSBjeD0iMTExNSIgY3k9IjE1IiByeD0iNzUiIHJ5PSI0MiIgdHJhbnNmb3JtPSJyb3RhdGUoLTI0IDExMTUgMTUpIiBmaWxsPSJ1cmwoI3NwZWNTcG90KSIvPgogIDwvZz4KCiAgPCEtLSBRdeG6oyBj4bqndSAyOiBHaeG7r2EgdHLDqm4gLS0+CiAgPGc+CiAgICA8Y2lyY2xlIGN4PSI3MTUiIGN5PSIyMTIiIHI9IjQ2IiBmaWxsPSJ1cmwoI3BlYXJsR2xvc3MpIi8+CiAgICA8Y2lyY2xlIGN4PSI3MTUiIGN5PSIyMTIiIHI9IjQ2IiBmaWxsPSJ1cmwoI2hvcml6b25SZWZsKSIvPgogICAgPGVsbGlwc2UgY3g9IjcwMCIgY3k9IjE5NSIgcng9IjE2IiByeT0iOSIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDcwMCAxOTUpIiBmaWxsPSJ1cmwoI3NwZWNTcG90KSIvPgogIDwvZz4KCiAgPCEtLSBRdeG6oyBj4bqndSAzOiBUcsOhaSBnaeG7r2EgLS0+CiAgPGc+CiAgICA8Y2lyY2xlIGN4PSIzNDIiIGN5PSIzOTIiIHI9Ijg4IiBmaWxsPSJ1cmwoI3BlYXJsR2xvc3MpIi8+CiAgICA8Y2lyY2xlIGN4PSIzNDIiIGN5PSIzOTIiIHI9Ijg4IiBmaWxsPSJ1cmwoI2hvcml6b25SZWZsKSIvPgogICAgPGVsbGlwc2UgY3g9IjMxMiIgY3k9IjM1OCIgcng9IjMyIiByeT0iMTgiIHRyYW5zZm9ybT0icm90YXRlKC0yNSAzMTIgMzU4KSIgZmlsbD0idXJsKCNzcGVjU3BvdCkiLz4KICA8L2c+CgogIDwhLS0gUXXhuqMgY+G6p3UgNDogUGjhuqNpIG3hurd0IG7GsOG7m2MgLS0+CiAgPGc+CiAgICA8Y2lyY2xlIGN4PSIxMDYyIiBjeT0iNDk1IiByPSIxMjgiIGZpbGw9InVybCgjcGVhcmxHbG9zcykiLz4KICAgIDxjaXJjbGUgY3g9IjEwNjIiIGN5PSI0OTUiIHI9IjEyOCIgZmlsbD0idXJsKCNob3Jpem9uUmVmbCkiLz4KICAgIDxlbGxpcHNlIGN4PSIxMDE4IiBjeT0iNDQ1IiByeD0iNDYiIHJ5PSIyNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDEwMTggNDQ1KSIgZmlsbD0idXJsKCNzcGVjU3BvdCkiLz4KICA8L2c+CgogIDwhLS0gUXXhuqMgY+G6p3UgNTogVGnhu4FuIGPhuqNuaCBs4bubbiBnw7NjIGTGsOG7m2kgdHLDoWkgLS0+CiAgPGc+CiAgICA8Y2lyY2xlIGN4PSI0MzAiIGN5PSI3NjUiIHI9IjI0OCIgZmlsbD0idXJsKCNwZWFybEdsb3NzKSIvPgogICAgPGNpcmNsZSBjeD0iNDMwIiBjeT0iNzY1IiByPSIyNDgiIGZpbGw9InVybCgjaG9yaXpvblJlZmwpIi8+CiAgICA8ZWxsaXBzZSBjeD0iMzQ1IiBjeT0iNjY1IiByeD0iOTIiIHJ5PSI0OCIgdHJhbnNmb3JtPSJyb3RhdGUoLTI0IDM0NSA2NjUpIiBmaWxsPSJ1cmwoI3NwZWNTcG90KSIvPgogIDwvZz4KCiAgPCEtLSBUaOG6o20gY+G7jyB4w6FtIG3hu4tuIHRp4buBbiBj4bqjbmggLS0+CiAgPHBhdGggZD0iTTAsODI1IFE0ODAsNzk1IDk2MCw4MjAgVDE0NDAsODE1IEwxNDQwLDkwMCBMMCw5MDAgWiIgZmlsbD0iIzk2ODc4ZSIvPgo8L3N2Zz4=") !important;
