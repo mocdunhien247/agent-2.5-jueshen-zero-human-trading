@@ -1,7 +1,7 @@
 import json
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -74,3 +74,26 @@ class DNSEBrokerClient:
                 with urllib.request.urlopen(req, timeout=3.0) as resp:
                     results.append({"status": "LIVE_SUBMITTED", "board": ord_item.board_type, "response": json.loads(resp.read().decode())})
         return results
+
+def build_vn_orders_by_shares(
+    symbol: str,
+    side: str,
+    quantity_shares: int,
+    price_vnd: float,
+    now_vn: datetime = None,
+) -> list[VNOrderPayload]:
+    """Tạo danh sách lệnh chuẩn HOSE/DNSE từ số lượng cổ phiếu thực tế (>= 1 CP), tự tách lô chẵn & lô lẻ."""
+    qty = int(quantity_shares)
+    if qty < 1 or price_vnd <= 0:
+        return []
+    clean_sym = symbol.upper().replace(".VN", "")
+    tick_px = round_hose_tick(price_vnd)
+    even_shares = (qty // 100) * 100
+    odd_shares = qty % 100
+    even_otype, sess = detect_hose_session(now_vn)
+    orders: list[VNOrderPayload] = []
+    if even_shares >= 100:
+        orders.append(VNOrderPayload(clean_sym, side.upper(), even_otype, even_shares, tick_px, sess, "EVEN_LOT"))
+    if odd_shares >= 1:
+        orders.append(VNOrderPayload(clean_sym, side.upper(), "LO", odd_shares, tick_px, sess, "ODD_LOT"))
+    return orders
